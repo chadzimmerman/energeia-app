@@ -81,6 +81,17 @@ describe("isVersionAtLeast", () => {
     },
   );
 
+  it("blocks nobody when a part of the minimum is absurdly long", () => {
+    for (const minimum of ["9".repeat(400), `1.${"9".repeat(400)}`, "10000.0.0"]) {
+      expect(isVersionAtLeast("1.2.0", minimum)).toBe(true);
+    }
+  });
+
+  it("still enforces a high but plausible minimum", () => {
+    expect(isVersionAtLeast("1.2.0", "99.0.0")).toBe(false);
+    expect(isVersionAtLeast("1.2.0", "9999.0.0")).toBe(false);
+  });
+
   it("does not block a build whose own version is unreadable", () => {
     expect(isVersionAtLeast("dev", "1.0.0")).toBe(true);
   });

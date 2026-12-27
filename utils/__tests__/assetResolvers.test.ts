@@ -155,6 +155,28 @@ describe("remote item images", () => {
     for (const uri of elsewhere) expect(resolveItemImage(uri)).toBe(placeholder);
   });
 
+  it("shows the placeholder for a path that could leave public storage", () => {
+    const paths = [
+      "../private/candle.png",
+      "items/../../candle.png",
+      "items/..",
+      "items/..?v=1",
+      "items/..\\candle.png",
+      "items/.\t./candle.png",
+      "%2e%2e/candle.png",
+      "items/.%2E/candle.png",
+      "items%2F..%2fcandle.png",
+      "items%5Ccandle.png",
+    ];
+    for (const path of paths) expect(resolveItemImage(PUBLIC_STORAGE + path)).toBe(placeholder);
+  });
+
+  it("still loads ordinary names with dots and encoded spaces", () => {
+    for (const path of ["items/candle..old.png", "items/my%20candle.v2.png"]) {
+      expect(resolveItemImage(PUBLIC_STORAGE + path)).toEqual({ uri: PUBLIC_STORAGE + path });
+    }
+  });
+
   it("trusts no URL when the project URL is not configured", () => {
     delete process.env.EXPO_PUBLIC_SUPABASE_URL;
     expect(resolveItemImage(`${PUBLIC_STORAGE}items/candle.png`)).toBe(placeholder);

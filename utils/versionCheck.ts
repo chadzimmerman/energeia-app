@@ -2,10 +2,13 @@ import * as Application from "expo-application";
 import { Platform } from "react-native";
 import { supabase } from "./supabase";
 
-/** The numeric parts of a dotted version, or null if the text is not one. */
+/**
+ * The numeric parts of a dotted version, or null if the text is not one. A part
+ * longer than four digits is a mistake, not a version.
+ */
 const parseVersion = (version: string): number[] | null => {
   const text = version.trim();
-  return /^\d+(\.\d+)*$/.test(text) ? text.split(".").map(Number) : null;
+  return /^\d{1,4}(\.\d{1,4})*$/.test(text) ? text.split(".").map(Number) : null;
 };
 
 /**
