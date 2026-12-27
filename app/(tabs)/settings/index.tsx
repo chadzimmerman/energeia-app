@@ -247,7 +247,9 @@ const CautionSection = ({
                 const { error } = await supabase.rpc("delete_user");
                 if (error) throw error;
                 await onAccountDeleted();
-                await supabase.auth.signOut();
+                // Local scope clears the stored session even when the network is down.
+                const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
+                if (signOutError) console.warn("Local sign-out failed:", signOutError.message);
                 // onAuthStateChange in _layout.tsx redirects to /login
               } catch (e: any) {
                 Alert.alert("Error", e.message);

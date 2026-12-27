@@ -52,6 +52,18 @@ describe("deleting the account", () => {
     await expect(AsyncStorage.getAllKeys()).resolves.toEqual([]);
   });
 
+  it("signs out locally, so the session goes even when the server cannot be reached", async () => {
+    supabase.rpc = jest.fn(async () => ({ error: null })) as never;
+    await AsyncStorage.setItem("sb-session", "token");
+    supabase.auth.signOut = jest.fn(async ({ scope }: { scope?: string } = {}) => {
+      if (scope === "local") await AsyncStorage.removeItem("sb-session");
+      return { error: scope === "local" ? null : new Error("network down") };
+    }) as never;
+    await confirm("Delete Account");
+    expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+    await expect(AsyncStorage.getItem("sb-session")).resolves.toBeNull();
+  });
+
   it("changes nothing on the device when the deletion fails", async () => {
     supabase.rpc = jest.fn(async () => ({ error: new Error("offline") })) as never;
     await confirm("Delete Account");

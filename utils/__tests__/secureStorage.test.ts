@@ -41,6 +41,34 @@ describe("storing a session", () => {
     await expect(secureStorage.getItem(KEY)).resolves.toBe(long);
   });
 
+  it("stores multi-byte text as ASCII chunks and gives back the exact original", async () => {
+    const text = JSON.stringify({ name: "Zoë Müller 🧙‍♀️ café ".repeat(400) });
+    await secureStorage.setItem(KEY, text);
+    expect(mockVault.size).toBeGreaterThan(1);
+    for (const chunk of mockVault.values()) {
+      expect(chunk).toMatch(/^[\x00-\x7F]*$/);
+      expect(chunk.length).toBeLessThanOrEqual(2000);
+    }
+    await expect(secureStorage.getItem(KEY)).resolves.toBe(text);
+  });
+
+  it("removes leftover chunks of an earlier failed write", async () => {
+    const store = async (key: string, value: string) => void mockVault.set(key, value);
+    jest
+      .mocked(SecureStore.setItemAsync)
+      .mockImplementationOnce(store)
+      .mockImplementationOnce(store)
+      .mockImplementationOnce(async () => {
+        throw new Error("interrupted");
+      });
+    await expect(secureStorage.setItem(KEY, session("first", 5000))).rejects.toThrow("interrupted");
+    expect(mockVault.size).toBe(2);
+
+    await secureStorage.setItem(KEY, session("second"));
+    expect([...mockVault.keys()]).toEqual([`${KEY}.a.0`]);
+    await expect(secureStorage.getItem(KEY)).resolves.toBe(session("second"));
+  });
+
   it("keeps an empty value apart from no value", async () => {
     await secureStorage.setItem(KEY, "");
     await expect(secureStorage.getItem(KEY)).resolves.toBe("");
