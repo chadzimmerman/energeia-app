@@ -54,6 +54,7 @@ describe("isVersionAtLeast", () => {
 
   it("handles double digit majors", () => {
     expect(isVersionAtLeast("10.0.0", "9.0.0")).toBe(true);
+    expect(isVersionAtLeast("9.0.0", "10.0.0")).toBe(false);
   });
 
   it("counts a missing part as zero, on either side", () => {
