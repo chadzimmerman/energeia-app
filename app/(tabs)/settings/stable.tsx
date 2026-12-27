@@ -3,11 +3,18 @@ import { grantAchievement } from "@/utils/grantAchievement";
 import {
   MAX_PET_NAME_LENGTH,
   canRenamePet,
-  consumesFreeRename,
   isActualRename,
   resolvePetDisplayName,
   validatePetName,
 } from "@/utils/petNaming";
+import { renamePet } from "@/utils/renamePet";
+import {
+  happinessAfterDecay,
+  toStableAnimal,
+  type AnimalRow,
+  type OwnedAnimalRow,
+  type StableAnimal,
+} from "@/utils/stable";
 import { useProfile } from "@/contexts/ProfileContext";
 import { useSeason } from "@/contexts/SeasonContext";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
@@ -62,27 +69,6 @@ const getCurrentSeason = (): string => {
   if (month >= 8 && month <= 10) return "Autumn";
   return "Winter";
 };
-
-// ── Types ─────────────────────────────────────────────────────────────────────
-
-interface StableAnimal {
-  id: string; // item_master_id
-  name: string;
-  defaultPetName: string;
-  customPetName: string | null; // user's rename, overrides defaultPetName
-  imageSource: ImageSourcePropType;
-  price: number;
-  flavorText: string;
-  description: string;
-  isSeasonal: boolean;
-  season: string | null;
-  isSubscriberOnly: boolean;
-  inventoryId: string | null; // null = not owned
-  isEquipped: boolean;
-  happiness: number;
-  /** How many times the player has renamed this animal. First one is free. */
-  renameCount: number;
-}
 
 // ── Layout constants ──────────────────────────────────────────────────────────
 
@@ -160,6 +146,56 @@ const OwnedAnimalCard: React.FC<{
   );
 };
 
+// ── Shop view ─────────────────────────────────────────────────────────────────
+
+const ShopView = ({
+  animal,
+  playerEnergeia,
+  onBuy,
+}: {
+  animal: StableAnimal;
+  playerEnergeia: number;
+  onBuy: () => void;
+}) => {
+  const canAfford = playerEnergeia >= animal.price;
+  const isLocked = animal.isSubscriberOnly;
+
+  return (
+    <>
+      <View style={modal.currencyChip}>
+        <FontAwesome name="flash" size={14} color="#FFC800" />
+        <Text style={modal.currencyText}>{playerEnergeia}</Text>
+      </View>
+
+      <Image source={animal.imageSource} style={modal.image} resizeMode="contain" />
+      <Text style={modal.name}>{animal.defaultPetName}</Text>
+      <Text style={modal.flavor}>{animal.flavorText}</Text>
+      <Text style={modal.desc}>{animal.description}</Text>
+
+      <TouchableOpacity
+        style={[modal.buyBtn, isLocked ? modal.subscriberBtn : !canAfford && modal.disabledBtn]}
+        onPress={onBuy}
+        disabled={isLocked || !canAfford}
+      >
+        {isLocked ? (
+          <>
+            <FontAwesome name="star" size={15} color="#fff" />
+            <Text style={modal.buyText}>SUBSCRIBERS ONLY</Text>
+          </>
+        ) : (
+          <>
+            <Text style={modal.buyText}>{canAfford ? "ADOPT" : "CANNOT AFFORD"}</Text>
+            <View style={modal.priceTag}>
+              <FontAwesome name="flash" size={13} color="#A06E00" />
+              <Text style={modal.priceTagText}>{animal.price}</Text>
+            </View>
+          </>
+        )}
+      </TouchableOpacity>
+    </>
+  );
+};
+
 // ── Purchase / Equip Modal ────────────────────────────────────────────────────
 
 const AnimalModal: React.FC<{
@@ -207,8 +243,6 @@ const AnimalModal: React.FC<{
 
   if (!animal) return null;
 
-  const canAfford = playerEnergeia >= animal.price;
-  const isLocked = animal.isSubscriberOnly;
   const isOwned = animal.inventoryId !== null;
 
   const handleBuy = async () => {
@@ -356,37 +390,19 @@ const AnimalModal: React.FC<{
 
     setIsSavingName(true);
     try {
-      // Re-read the count rather than trusting the mirrored state. Another
-      // device may have renamed this pet since this screen loaded, and a blind
-      // renameCount + 1 would write 1 again instead of 2 — handing out a second
-      // free rename, which is the loophole the count exists to close.
-      const { data: liveRow, error: readError } = await supabase
-        .from("user_inventory")
-        .select("pet_rename_count")
-        .eq("id", animal.inventoryId)
-        .single();
-      if (readError) throw readError;
-
-      const liveCount = liveRow?.pet_rename_count ?? 0;
-      const liveVerdict = canRenamePet(liveCount, isSubscriber);
-      if (!liveVerdict.allowed) {
-        setRenameCount(liveCount);
+      const { renamed, renameCount: liveCount } = await renamePet(
+        animal.inventoryId,
+        nextName,
+        isSubscriber,
+      );
+      setRenameCount(liveCount);
+      if (!renamed) {
         showRenameUpsell();
         return;
       }
 
-      // A subscriber's rename does not spend the free one.
-      const nextCount = consumesFreeRename(liveVerdict) ? liveCount + 1 : liveCount;
-
-      const { error } = await supabase
-        .from("user_inventory")
-        .update({ pet_name: nextName, pet_rename_count: nextCount })
-        .eq("id", animal.inventoryId);
-      if (error) throw error;
-
       setSavedName(nextName);
       setNameInput(nextName);
-      setRenameCount(nextCount);
       setIsEditingName(false);
       onEquipSuccess();
     } catch (e: any) {
@@ -497,47 +513,36 @@ const AnimalModal: React.FC<{
             </ScrollView>
           ) : (
             // ── Unowned animal — shop view ────────────────────────────
-            <>
-              <View style={modal.currencyChip}>
-                <FontAwesome name="flash" size={14} color="#FFC800" />
-                <Text style={modal.currencyText}>{playerEnergeia}</Text>
-              </View>
-
-              <Image source={animal.imageSource} style={modal.image} resizeMode="contain" />
-              <Text style={modal.name}>{animal.defaultPetName}</Text>
-              <Text style={modal.flavor}>{animal.flavorText}</Text>
-              <Text style={modal.desc}>{animal.description}</Text>
-
-              <TouchableOpacity
-                style={[
-                  modal.buyBtn,
-                  isLocked ? modal.subscriberBtn : !canAfford && modal.disabledBtn,
-                ]}
-                onPress={handleBuy}
-                disabled={isLocked || !canAfford}
-              >
-                {isLocked ? (
-                  <>
-                    <FontAwesome name="star" size={15} color="#fff" />
-                    <Text style={modal.buyText}>SUBSCRIBERS ONLY</Text>
-                  </>
-                ) : (
-                  <>
-                    <Text style={modal.buyText}>{canAfford ? "ADOPT" : "CANNOT AFFORD"}</Text>
-                    <View style={modal.priceTag}>
-                      <FontAwesome name="flash" size={13} color="#A06E00" />
-                      <Text style={modal.priceTagText}>{animal.price}</Text>
-                    </View>
-                  </>
-                )}
-              </TouchableOpacity>
-            </>
+            <ShopView animal={animal} playerEnergeia={playerEnergeia} onBuy={handleBuy} />
           )}
         </View>
       </TouchableOpacity>
     </Modal>
   );
 };
+
+// ── Happiness decay ───────────────────────────────────────────────────────────
+
+type DecayingRow = OwnedAnimalRow & { happiness_decay_date: string | null };
+
+/** Writes today's decay for every row not yet checked today, and returns them updated. */
+async function applyHappinessDecay(rows: DecayingRow[]): Promise<DecayingRow[]> {
+  const today = new Date().toISOString().split("T")[0];
+  const updated: DecayingRow[] = [];
+  for (const row of rows) {
+    if (row.happiness_decay_date === today) {
+      updated.push(row);
+      continue;
+    }
+    const happiness = happinessAfterDecay(row, today);
+    await supabase
+      .from("user_inventory")
+      .update({ happiness, happiness_decay_date: today })
+      .eq("id", row.id);
+    updated.push({ ...row, happiness });
+  }
+  return updated;
+}
 
 // ── Main Screen ───────────────────────────────────────────────────────────────
 
@@ -585,70 +590,20 @@ export default function StableScreen() {
       // animals the player already bought.
       if (inventoryError) throw inventoryError;
 
-      // Apply happiness decay for any owned animals not yet checked today
-      const today = new Date().toISOString().split("T")[0];
-      for (const inv of (inventory ?? []) as any[]) {
-        if (inv.happiness_decay_date === today) continue;
-        let daysDecay = 0;
-        if (inv.last_pet_tap_date) {
-          const diffMs = new Date(today).getTime() - new Date(inv.last_pet_tap_date).getTime();
-          const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-          daysDecay = Math.max(0, diffDays - 1);
-        }
-        const newHappiness = Math.max(0, (inv.happiness ?? 5) - daysDecay);
-        await supabase
-          .from("user_inventory")
-          .update({ happiness: newHappiness, happiness_decay_date: today })
-          .eq("id", inv.id);
-        inv.happiness = newHappiness;
-      }
+      const owned = await applyHappinessDecay((inventory ?? []) as DecayingRow[]);
+      const ownedByItem = new Map(owned.map((row) => [row.item_master_id, row]));
 
-      // Build a map: item_master_id → owned data
-      const ownedMap: Record<
-        string,
-        {
-          inventoryId: string;
-          isEquipped: boolean;
-          happiness: number;
-          customPetName: string | null;
-          renameCount: number;
-        }
-      > = {};
-      (inventory ?? []).forEach((inv: any) => {
-        ownedMap[inv.item_master_id] = {
-          inventoryId: inv.id,
-          isEquipped: inv.is_equipped ?? false,
-          happiness: inv.happiness ?? 5,
-          customPetName: inv.pet_name ?? null,
-          renameCount: inv.pet_rename_count ?? 0,
-        };
-      });
-
-      const currentSeason = getCurrentSeason();
-
-      const mapped = (items ?? []).map((item) => {
-        const isOutOfSeason =
-          !item.is_permanent && !!item.season && !item.season.startsWith(currentSeason);
-        return {
-          id: item.id,
-          name: item.name,
-          defaultPetName: item.default_pet_name ?? item.name,
-          customPetName: ownedMap[item.id]?.customPetName ?? null,
-          imageSource: resolveAnimalImage(item.image_path ?? ""),
-          price: item.base_energeia_cost,
-          flavorText: item.flavor_text,
-          description: item.description,
-          isSeasonal: !item.is_permanent,
-          season: item.season ?? null,
-          isSubscriberOnly: (item.is_subscriber_only ?? false) || isOutOfSeason,
-          inventoryId: ownedMap[item.id]?.inventoryId ?? null,
-          isEquipped: ownedMap[item.id]?.isEquipped ?? false,
-          happiness: ownedMap[item.id]?.happiness ?? 5,
-          renameCount: ownedMap[item.id]?.renameCount ?? 0,
-        };
-      });
-
-      setAnimals(mapped);
+      const season = getCurrentSeason();
+      setAnimals(
+        ((items ?? []) as (AnimalRow & { image_path: string | null })[]).map((item) =>
+          toStableAnimal(
+            item,
+            ownedByItem.get(item.id),
+            season,
+            resolveAnimalImage(item.image_path ?? ""),
+          ),
+        ),
+      );
     } catch (e: any) {
       console.error("Stable load error:", e.message);
       // Showing an empty stable with no explanation reads as "you own nothing",
