@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useRouter } from "expo-router";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { type ComponentProps, useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
   Dimensions,
@@ -13,6 +13,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  type ViewStyle,
 } from "react-native";
 import { useSeason } from "@/contexts/SeasonContext";
 
@@ -298,6 +299,74 @@ const buildLastStepBody = (_playerClass?: string): React.ReactNode => (
   </>
 );
 
+const CARD_POSITION: Record<TutorialStep["cardSide"], ViewStyle> = {
+  top: { top: Platform.OS === "ios" ? 96 : 52 },
+  bottom: { bottom: 56 },
+  center: { top: H * 0.22 },
+};
+
+/** A ring centered on the thing the step is talking about. */
+const SpotlightRing = ({
+  spotlight,
+  style,
+}: {
+  spotlight: Spotlight;
+  style: ComponentProps<typeof Animated.View>["style"];
+}) => {
+  const diameter = spotlight.r * 2 + 24;
+  return (
+    <Animated.View
+      style={[
+        style,
+        {
+          width: diameter,
+          height: diameter,
+          borderRadius: diameter / 2,
+          left: spotlight.cx * W - diameter / 2,
+          top: spotlight.cy * H - diameter / 2,
+        },
+      ]}
+    />
+  );
+};
+
+const StepNavigation = ({
+  isFirst,
+  isLast,
+  onBack,
+  onNext,
+  styles,
+}: {
+  isFirst: boolean;
+  isLast: boolean;
+  onBack: () => void;
+  onNext: () => void;
+  styles: ReturnType<typeof makeStyles>;
+}) => (
+  <View style={styles.navRow}>
+    <TouchableOpacity
+      style={[styles.backButton, isFirst && { opacity: 0 }]}
+      onPress={onBack}
+      disabled={isFirst}
+      accessibilityLabel="Previous step"
+    >
+      <FontAwesome name="chevron-left" size={13} color="rgba(255,255,255,0.5)" />
+      <Text style={styles.backText}>Back</Text>
+    </TouchableOpacity>
+
+    <TouchableOpacity
+      style={styles.nextButton}
+      onPress={onNext}
+      accessibilityLabel={isLast ? "Begin journey" : "Next step"}
+    >
+      <Text style={styles.nextText}>{isLast ? "Begin  ☩" : "Next"}</Text>
+      {!isLast && (
+        <FontAwesome name="chevron-right" size={13} color="#fff" style={{ marginLeft: 6 }} />
+      )}
+    </TouchableOpacity>
+  </View>
+);
+
 export default function TutorialOverlay({
   visible,
   onDismiss,
@@ -452,20 +521,7 @@ export default function TutorialOverlay({
 
   if (!visible) return null;
 
-  // Spotlight geometry
-  const sp = step.spotlight;
-  const ringDiameter = sp ? sp.r * 2 + 24 : 0;
-  const ringLeft = sp ? sp.cx * W - ringDiameter / 2 : 0;
-  const ringTop = sp ? sp.cy * H - ringDiameter / 2 : 0;
-
-  // Card vertical anchor
-  const topOffset = Platform.OS === "ios" ? 96 : 52;
-  const cardStyle =
-    step.cardSide === "top"
-      ? { top: topOffset }
-      : step.cardSide === "bottom"
-        ? { bottom: 56 }
-        : { top: H * 0.22 };
+  const isCardOnTop = step.cardSide === "top";
 
   return (
     <Modal visible={visible} transparent animationType="none" statusBarTranslucent>
@@ -476,20 +532,10 @@ export default function TutorialOverlay({
         </TouchableOpacity>
 
         {/* ── Spotlight ring ───────────────────────────────────── */}
-        {sp && (
-          <Animated.View
-            style={[
-              styles.ring,
-              {
-                width: ringDiameter,
-                height: ringDiameter,
-                borderRadius: ringDiameter / 2,
-                left: ringLeft,
-                top: ringTop,
-                transform: [{ scale: pulseScale }],
-                opacity: pulseOpacity,
-              },
-            ]}
+        {step.spotlight && (
+          <SpotlightRing
+            spotlight={step.spotlight}
+            style={[styles.ring, { transform: [{ scale: pulseScale }], opacity: pulseOpacity }]}
           />
         )}
 
@@ -497,7 +543,7 @@ export default function TutorialOverlay({
         <Animated.View
           style={[
             styles.card,
-            cardStyle,
+            CARD_POSITION[step.cardSide],
             {
               opacity: cardOpacity,
               transform: [{ translateY: cardTranslate }],
@@ -509,14 +555,14 @@ export default function TutorialOverlay({
             source={require("../assets/sprites/animals/new_animals/hen.png")}
             style={[
               styles.henryMascot,
-              step.cardSide === "top" ? { bottom: -112 } : { top: -112 },
+              isCardOnTop ? { bottom: -112 } : { top: -112 },
               { transform: [{ translateY: jumpAnim }] },
             ]}
             resizeMode="contain"
           />
 
           {/* Speech bubble tail — flips direction with Henry */}
-          <View style={step.cardSide === "top" ? styles.speechTailBottom : styles.speechTail} />
+          <View style={isCardOnTop ? styles.speechTailBottom : styles.speechTail} />
 
           {/* Step counter */}
           <Text style={styles.stepCounter}>
@@ -545,34 +591,13 @@ export default function TutorialOverlay({
             ))}
           </View>
 
-          {/* Back / Next */}
-          <View style={styles.navRow}>
-            <TouchableOpacity
-              style={[styles.backButton, isFirst && { opacity: 0 }]}
-              onPress={goBack}
-              disabled={isFirst}
-              accessibilityLabel="Previous step"
-            >
-              <FontAwesome name="chevron-left" size={13} color="rgba(255,255,255,0.5)" />
-              <Text style={styles.backText}>Back</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.nextButton}
-              onPress={goNext}
-              accessibilityLabel={isLast ? "Begin journey" : "Next step"}
-            >
-              <Text style={styles.nextText}>{isLast ? "Begin  ☩" : "Next"}</Text>
-              {!isLast && (
-                <FontAwesome
-                  name="chevron-right"
-                  size={13}
-                  color="#fff"
-                  style={{ marginLeft: 6 }}
-                />
-              )}
-            </TouchableOpacity>
-          </View>
+          <StepNavigation
+            isFirst={isFirst}
+            isLast={isLast}
+            onBack={goBack}
+            onNext={goNext}
+            styles={styles}
+          />
         </Animated.View>
       </Animated.View>
     </Modal>

@@ -231,17 +231,15 @@ const checkStoryDrop = async (
 
             if (rewardItem) {
               rewardItemName = rewardItem.name;
-              await supabase
-                .from("user_inventory")
-                .upsert(
-                  {
-                    user_id: userId,
-                    item_master_id: rewardItem.id,
-                    quantity: 1,
-                    is_equipped: false,
-                  },
-                  { onConflict: "user_id, item_master_id", ignoreDuplicates: true },
-                );
+              await supabase.from("user_inventory").upsert(
+                {
+                  user_id: userId,
+                  item_master_id: rewardItem.id,
+                  quantity: 1,
+                  is_equipped: false,
+                },
+                { onConflict: "user_id, item_master_id", ignoreDuplicates: true },
+              );
             }
           }
         }

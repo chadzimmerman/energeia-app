@@ -37,6 +37,29 @@ function snapDifficulty(value: number): number {
   return 10;
 }
 
+/** Whether the habit can be scored up, or down. A habit can be both. */
+const SignToggle = ({
+  label,
+  icon,
+  isActive,
+  onToggle,
+  styles,
+}: {
+  label: string;
+  icon: "plus" | "minus";
+  isActive: boolean;
+  onToggle: () => void;
+  styles: ReturnType<typeof makeStyles>;
+}) => (
+  <TouchableOpacity
+    style={[styles.controlButton, isActive && styles.activeControl]}
+    onPress={onToggle}
+  >
+    <FontAwesome name={icon} size={30} color={isActive ? "#fff" : Colors.light.tint} />
+    <Text style={[styles.controlText, isActive && styles.activeControlText]}>{label}</Text>
+  </TouchableOpacity>
+);
+
 export default function HabitEditModal({
   isVisible,
   onClose,
@@ -175,25 +198,20 @@ export default function HabitEditModal({
         <View style={styles.controlSection}>
           <Text style={styles.sectionTitle}>CONTROLS</Text>
           <View style={styles.controlRow}>
-            <TouchableOpacity
-              style={[styles.controlButton, isPositive && styles.activeControl]}
-              onPress={() => setIsPositive((prev) => !prev)}
-            >
-              <FontAwesome name="plus" size={30} color={isPositive ? "#fff" : Colors.light.tint} />
-              <Text style={[styles.controlText, isPositive && styles.activeControlText]}>
-                Positive
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.controlButton, isNegative && styles.activeControl]}
-              onPress={() => setIsNegative((prev) => !prev)}
-            >
-              <FontAwesome name="minus" size={30} color={isNegative ? "#fff" : Colors.light.tint} />
-              <Text style={[styles.controlText, isNegative && styles.activeControlText]}>
-                Negative
-              </Text>
-            </TouchableOpacity>
+            <SignToggle
+              label="Positive"
+              icon="plus"
+              isActive={isPositive}
+              onToggle={() => setIsPositive((prev) => !prev)}
+              styles={styles}
+            />
+            <SignToggle
+              label="Negative"
+              icon="minus"
+              isActive={isNegative}
+              onToggle={() => setIsNegative((prev) => !prev)}
+              styles={styles}
+            />
           </View>
         </View>
 

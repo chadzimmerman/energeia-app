@@ -17,6 +17,7 @@ import { supabase } from "@/utils/supabase";
 import { grantAchievement } from "@/utils/grantAchievement";
 import { resolveCharacterImage } from "@/utils/resolveCharacterImage";
 import { resolveItemImage } from "@/utils/resolveItemImage";
+import { energeiaForLevel } from "@/utils/leveling";
 import { useFocusEffect } from "expo-router";
 
 const CLASS_HUB_LABEL: Record<string, string> = {
@@ -93,7 +94,7 @@ const MiniBar = ({ value, max, color }: { value: number; max: number; color: str
 
 // ── Member card ────────────────────────────────────────────────────────────
 const MemberCard = ({ member }: { member: Member }) => {
-  const maxEnergy = 100 + (member.level - 1) * 20;
+  const maxEnergy = energeiaForLevel(member.level);
   const charImg = resolveCharacterImage(member.character_image_path, member.level);
   const classLabel = member.player_class
     ? member.player_class.charAt(0).toUpperCase() + member.player_class.slice(1)
@@ -130,6 +131,160 @@ const MemberCard = ({ member }: { member: Member }) => {
   );
 };
 
+// ── Quest card ─────────────────────────────────────────────────────────────
+const ActiveQuestCard = ({ quest, onAbandon }: { quest: ActiveQuest; onAbandon: () => void }) => {
+  const image = quest.quest_image ? QUEST_IMAGE_MAP[quest.quest_image] : null;
+  const isFight = quest.quest_type === "fight";
+  return (
+    <View style={s.questCard}>
+      {image && <Image source={image} style={s.questImage} resizeMode="contain" />}
+      <Text style={s.questTitle}>{quest.title}</Text>
+      <Text style={s.questMeta}>
+        Part {quest.part_number} ·{" "}
+        {isFight ? `Boss Fight (Difficulty ${quest.boss_difficulty})` : "Collection"}
+      </Text>
+      <Text style={s.questItemLabel}>
+        {quest.required_item_name}: {quest.current_count}/{quest.required_count}
+      </Text>
+      <View style={s.questBarTrack}>
+        <View
+          style={[
+            s.questBarFill,
+            {
+              width: `${Math.min((quest.current_count / quest.required_count) * 100, 100)}%`,
+              backgroundColor: isFight ? "#C81E32" : "#9370DB",
+            },
+          ]}
+        />
+      </View>
+      <TouchableOpacity style={s.abandonBtn} onPress={onAbandon}>
+        <Text style={s.abandonBtnText}>Abandon Quest</Text>
+      </TouchableOpacity>
+    </View>
+  );
+};
+
+// ── Create / join modal ────────────────────────────────────────────────────
+const GroupFormModal = ({
+  visible,
+  title,
+  submitLabel,
+  saving,
+  onSubmit,
+  onCancel,
+  children,
+}: {
+  visible: boolean;
+  title: string;
+  submitLabel: string;
+  saving: boolean;
+  onSubmit: () => void;
+  onCancel: () => void;
+  children: React.ReactNode;
+}) => (
+  <Modal visible={visible} transparent animationType="slide">
+    <View style={s.modalOverlay}>
+      <View style={s.modalBox}>
+        <Text style={s.modalTitle}>{title}</Text>
+        {children}
+        <TouchableOpacity
+          style={[s.primaryBtn, saving && s.disabledBtn]}
+          onPress={onSubmit}
+          disabled={saving}
+        >
+          <Text style={s.primaryBtnText}>{submitLabel}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={s.cancelBtn} onPress={onCancel}>
+          <Text style={s.cancelBtnText}>Cancel</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  </Modal>
+);
+
+// ── Data ───────────────────────────────────────────────────────────────────
+interface Party {
+  group: Group | null;
+  members: Member[];
+  activeQuest: ActiveQuest | null;
+}
+
+const NO_PARTY: Party = { group: null, members: [], activeQuest: null };
+
+async function fetchParty(groupId: string): Promise<Party> {
+  const { data: group } = await supabase.from("groups").select("*").eq("id", groupId).single();
+
+  const { data: members } = await supabase
+    .from("profiles")
+    .select(
+      "id, handle, player_class, level, current_health, max_health, current_energeia, character_image_path",
+    )
+    .eq("group_id", groupId);
+
+  return { group, members: members ?? [], activeQuest: await fetchActiveQuest(groupId) };
+}
+
+async function fetchActiveQuest(groupId: string): Promise<ActiveQuest | null> {
+  const { data: row } = await supabase
+    .from("group_story_progress")
+    .select(
+      "id, quest_id, current_count, group_quests(title, quest_type, required_count, required_item_name, boss_difficulty, part_number, quest_image)",
+    )
+    .eq("group_id", groupId)
+    .eq("is_completed", false)
+    .order("quest_id", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  if (!row) return null;
+
+  const quest = row.group_quests as unknown as Omit<
+    ActiveQuest,
+    "progress_id" | "quest_id" | "current_count"
+  >;
+  return {
+    ...quest,
+    progress_id: row.id,
+    quest_id: row.quest_id,
+    current_count: row.current_count,
+  };
+}
+
+/**
+ * The quest notices in the player's inventory, one entry per quest they can start.
+ *
+ * Any notice can start any part-1 quest.
+ */
+async function fetchQuestScrolls(userId: string): Promise<QuestScrollItem[]> {
+  const { data: scroll } = await supabase
+    .from("items_master")
+    .select("id, name, image_path")
+    .eq("image_path", "help-wanted-scroll")
+    .maybeSingle();
+  if (!scroll) return [];
+
+  const { data: held } = await supabase
+    .from("user_inventory")
+    .select("id, quantity")
+    .eq("user_id", userId)
+    .eq("item_master_id", scroll.id)
+    .maybeSingle();
+  if (!held || held.quantity <= 0) return [];
+
+  const { data: quests } = await supabase
+    .from("group_quests")
+    .select("id, title")
+    .eq("part_number", 1)
+    .is("previous_part_id", null);
+
+  return (quests ?? []).map(({ id, title }) => ({
+    inventoryId: held.id,
+    quantity: held.quantity,
+    itemName: scroll.name,
+    imagePath: scroll.image_path,
+    quest: { id, title },
+  }));
+}
+
 // ── Main screen ────────────────────────────────────────────────────────────
 export default function MonasteryScreen() {
   const [userId, setUserId] = useState<string | null>(null);
@@ -146,8 +301,9 @@ export default function MonasteryScreen() {
   const [questScrolls, setQuestScrolls] = useState<QuestScrollItem[]>([]);
   const [questPickerVisible, setQuestPickerVisible] = useState(false);
 
-  const hubLabel = CLASS_HUB_LABEL[playerClass?.toLowerCase()] ?? "Monastery";
-  const hubDesc = CLASS_HUB_DESCRIPTION[playerClass?.toLowerCase()] ?? CLASS_HUB_DESCRIPTION.monk;
+  const hub = playerClass.toLowerCase();
+  const hubLabel = CLASS_HUB_LABEL[hub] ?? "Monastery";
+  const hubDesc = CLASS_HUB_DESCRIPTION[hub] ?? CLASS_HUB_DESCRIPTION.monk;
 
   const loadData = useCallback(async () => {
     const {
@@ -168,97 +324,12 @@ export default function MonasteryScreen() {
     }
     setPlayerClass(profile.player_class ?? "monk");
 
-    if (profile.group_id) {
-      const { data: groupData } = await supabase
-        .from("groups")
-        .select("*")
-        .eq("id", profile.group_id)
-        .single();
+    const party = profile.group_id ? await fetchParty(profile.group_id) : NO_PARTY;
+    setGroup(party.group);
+    setMembers(party.members);
+    setActiveQuest(party.activeQuest);
 
-      const { data: membersData } = await supabase
-        .from("profiles")
-        .select(
-          "id, handle, player_class, level, current_health, max_health, current_energeia, character_image_path",
-        )
-        .eq("group_id", profile.group_id);
-
-      setGroup(groupData ?? null);
-      setMembers(membersData ?? []);
-
-      // Active group quest
-      const { data: progressRow } = await supabase
-        .from("group_story_progress")
-        .select(
-          "id, quest_id, current_count, group_quests(title, quest_type, required_count, required_item_name, boss_difficulty, part_number, quest_image)",
-        )
-        .eq("group_id", profile.group_id)
-        .eq("is_completed", false)
-        .order("quest_id", { ascending: true })
-        .limit(1)
-        .maybeSingle();
-
-      if (progressRow) {
-        const q = progressRow.group_quests as any;
-        setActiveQuest({
-          progress_id: progressRow.id,
-          quest_id: progressRow.quest_id,
-          current_count: progressRow.current_count,
-          title: q.title,
-          quest_type: q.quest_type,
-          required_count: q.required_count,
-          required_item_name: q.required_item_name,
-          boss_difficulty: q.boss_difficulty,
-          part_number: q.part_number,
-          quest_image: q.quest_image ?? null,
-        });
-      } else {
-        setActiveQuest(null);
-      }
-    } else {
-      setGroup(null);
-      setMembers([]);
-      setActiveQuest(null);
-    }
-
-    // Load quest scrolls from inventory.
-    // Quest scrolls are identified by image_path prefix "help-wanted".
-    // Each scroll can start any available part-1 quest.
-    const { data: scrollMaster } = await supabase
-      .from("items_master")
-      .select("id, name, image_path")
-      .eq("image_path", "help-wanted-scroll")
-      .maybeSingle();
-
-    if (scrollMaster) {
-      const { data: invItem } = await supabase
-        .from("user_inventory")
-        .select("id, quantity")
-        .eq("user_id", user.id)
-        .eq("item_master_id", scrollMaster.id)
-        .maybeSingle();
-
-      if (invItem && invItem.quantity > 0) {
-        const { data: part1Quests } = await supabase
-          .from("group_quests")
-          .select("id, title")
-          .eq("part_number", 1)
-          .is("previous_part_id", null);
-
-        const scrolls: QuestScrollItem[] = (part1Quests ?? []).map((q) => ({
-          inventoryId: invItem.id,
-          quantity: invItem.quantity,
-          itemName: scrollMaster.name,
-          imagePath: scrollMaster.image_path,
-          quest: { id: q.id, title: q.title },
-        }));
-        setQuestScrolls(scrolls);
-      } else {
-        setQuestScrolls([]);
-      }
-    } else {
-      setQuestScrolls([]);
-    }
-
+    setQuestScrolls(await fetchQuestScrolls(user.id));
     setLoading(false);
   }, []);
 
@@ -493,40 +564,7 @@ export default function MonasteryScreen() {
             )}
           </View>
           {activeQuest ? (
-            <View style={s.questCard}>
-              {activeQuest.quest_image && QUEST_IMAGE_MAP[activeQuest.quest_image] && (
-                <Image
-                  source={QUEST_IMAGE_MAP[activeQuest.quest_image]}
-                  style={s.questImage}
-                  resizeMode="contain"
-                />
-              )}
-              <Text style={s.questTitle}>{activeQuest.title}</Text>
-              <Text style={s.questMeta}>
-                Part {activeQuest.part_number} ·{" "}
-                {activeQuest.quest_type === "fight"
-                  ? `Boss Fight (Difficulty ${activeQuest.boss_difficulty})`
-                  : "Collection"}
-              </Text>
-              <Text style={s.questItemLabel}>
-                {activeQuest.required_item_name}: {activeQuest.current_count}/
-                {activeQuest.required_count}
-              </Text>
-              <View style={s.questBarTrack}>
-                <View
-                  style={[
-                    s.questBarFill,
-                    {
-                      width: `${Math.min((activeQuest.current_count / activeQuest.required_count) * 100, 100)}%`,
-                      backgroundColor: activeQuest.quest_type === "fight" ? "#C81E32" : "#9370DB",
-                    },
-                  ]}
-                />
-              </View>
-              <TouchableOpacity style={s.abandonBtn} onPress={handleAbandonQuest}>
-                <Text style={s.abandonBtnText}>Abandon Quest</Text>
-              </TouchableOpacity>
-            </View>
+            <ActiveQuestCard quest={activeQuest} onAbandon={handleAbandonQuest} />
           ) : (
             <View style={s.questPlaceholder}>
               <Text style={s.questPlaceholderTitle}>No Active Quest</Text>
@@ -544,73 +582,49 @@ export default function MonasteryScreen() {
         </View>
       )}
 
-      {/* Create Modal */}
-      <Modal visible={createModalVisible} transparent animationType="slide">
-        <View style={s.modalOverlay}>
-          <View style={s.modalBox}>
-            <Text style={s.modalTitle}>Name Your {hubLabel}</Text>
-            <TextInput
-              style={s.input}
-              placeholder='e.g. "The Desert Fathers"'
-              placeholderTextColor="#aaa"
-              value={groupName}
-              onChangeText={setGroupName}
-              maxLength={40}
-            />
-            <TouchableOpacity
-              style={[s.primaryBtn, saving && s.disabledBtn]}
-              onPress={handleCreate}
-              disabled={saving}
-            >
-              <Text style={s.primaryBtnText}>{saving ? "Creating..." : "Create"}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={s.cancelBtn}
-              onPress={() => {
-                setCreateModalVisible(false);
-                setGroupName("");
-              }}
-            >
-              <Text style={s.cancelBtnText}>Cancel</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      <GroupFormModal
+        visible={createModalVisible}
+        title={`Name Your ${hubLabel}`}
+        submitLabel={saving ? "Creating..." : "Create"}
+        saving={saving}
+        onSubmit={handleCreate}
+        onCancel={() => {
+          setCreateModalVisible(false);
+          setGroupName("");
+        }}
+      >
+        <TextInput
+          style={s.input}
+          placeholder='e.g. "The Desert Fathers"'
+          placeholderTextColor="#aaa"
+          value={groupName}
+          onChangeText={setGroupName}
+          maxLength={40}
+        />
+      </GroupFormModal>
 
-      {/* Join Modal */}
-      <Modal visible={joinModalVisible} transparent animationType="slide">
-        <View style={s.modalOverlay}>
-          <View style={s.modalBox}>
-            <Text style={s.modalTitle}>Join a Group</Text>
-            <Text style={s.modalSubtext}>Enter the 6-character invite code from a friend.</Text>
-            <TextInput
-              style={[s.input, s.codeInput]}
-              placeholder="ABC123"
-              placeholderTextColor="#aaa"
-              value={inviteCodeInput}
-              onChangeText={(t) => setInviteCodeInput(t.toUpperCase())}
-              maxLength={6}
-              autoCapitalize="characters"
-            />
-            <TouchableOpacity
-              style={[s.primaryBtn, saving && s.disabledBtn]}
-              onPress={handleJoin}
-              disabled={saving}
-            >
-              <Text style={s.primaryBtnText}>{saving ? "Joining..." : "Join"}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={s.cancelBtn}
-              onPress={() => {
-                setJoinModalVisible(false);
-                setInviteCodeInput("");
-              }}
-            >
-              <Text style={s.cancelBtnText}>Cancel</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      <GroupFormModal
+        visible={joinModalVisible}
+        title="Join a Group"
+        submitLabel={saving ? "Joining..." : "Join"}
+        saving={saving}
+        onSubmit={handleJoin}
+        onCancel={() => {
+          setJoinModalVisible(false);
+          setInviteCodeInput("");
+        }}
+      >
+        <Text style={s.modalSubtext}>Enter the 6-character invite code from a friend.</Text>
+        <TextInput
+          style={[s.input, s.codeInput]}
+          placeholder="ABC123"
+          placeholderTextColor="#aaa"
+          value={inviteCodeInput}
+          onChangeText={(t) => setInviteCodeInput(t.toUpperCase())}
+          maxLength={6}
+          autoCapitalize="characters"
+        />
+      </GroupFormModal>
 
       {/* Quest Picker Modal */}
       <Modal visible={questPickerVisible} transparent animationType="slide">

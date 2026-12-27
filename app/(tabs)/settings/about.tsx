@@ -141,6 +141,22 @@ const FeedbackModal = ({
   );
 };
 
+// ── Links ─────────────────────────────────────────────────────────────────────
+
+const PROFILE_URLS: Record<string, string> = {
+  website: "https://",
+  twitter: "https://twitter.com/",
+  github: "https://github.com/",
+  linkedin: "https://www.linkedin.com/in/",
+};
+
+/** The page an item opens, or null while its address is still to be decided. */
+const linkFor = ({ id, detail }: AboutItem): string | null => {
+  const base = PROFILE_URLS[id];
+  if (!base || !detail || detail === "TBD") return null;
+  return base + detail.replace("@", "");
+};
+
 // ── Section List ──────────────────────────────────────────────────────────────
 const AboutSection = ({
   section,
@@ -155,12 +171,8 @@ const AboutSection = ({
       return;
     }
 
-    if (item.action === "link" && item.detail && item.detail !== "TBD") {
-      let url = "";
-      if (item.id === "website") url = `https://${item.detail}`;
-      if (item.id === "twitter") url = `https://twitter.com/${item.detail.replace("@", "")}`;
-      if (item.id === "github") url = `https://github.com/${item.detail.replace("@", "")}`;
-      if (item.id === "linkedin") url = `https://www.linkedin.com/in/${item.detail}`;
+    if (item.action === "link") {
+      const url = linkFor(item);
       if (url) Linking.openURL(url).catch(() => {});
       return;
     }

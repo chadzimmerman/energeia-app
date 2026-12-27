@@ -1,5 +1,4 @@
-import { supabase } from "@/utils/supabase";
-import { checkNewPassword } from "@/utils/passwordPolicy";
+import { loginFormError, submitLoginForm, type AuthMode } from "@/utils/loginForm";
 import { useSeason } from "@/contexts/SeasonContext";
 import React, { useMemo, useState } from "react";
 import {
@@ -14,6 +13,41 @@ import {
   View,
 } from "react-native";
 
+interface ModeCopy {
+  title: string;
+  submit: string;
+  toggle: string;
+  toggleTo: AuthMode;
+  /** Shown once an email is on its way. Logging in never sends one. */
+  sentNotice: (email: string) => string;
+}
+
+const COPY: Record<AuthMode, ModeCopy> = {
+  login: {
+    title: "Log In",
+    submit: "Log In",
+    toggle: "Don't have an account? Sign up",
+    toggleTo: "signup",
+    sentNotice: () => "",
+  },
+  signup: {
+    title: "Sign Up",
+    submit: "Sign Up",
+    toggle: "Already have an account? Log in",
+    toggleTo: "login",
+    sentNotice: (email) =>
+      `We sent a confirmation link to ${email}. Open it to activate your account, then come back and log in.`,
+  },
+  forgot: {
+    title: "Reset Password",
+    submit: "Send Reset Link",
+    toggle: "Don't have an account? Sign up",
+    toggleTo: "signup",
+    sentNotice: () =>
+      "Check your email for a reset link. Once you've reset your password, come back and log in.",
+  },
+};
+
 export default function LoginScreen() {
   const { seasonColor, seasonDarkColor, loginBackground } = useSeason();
   const styles = useMemo(
@@ -21,76 +55,27 @@ export default function LoginScreen() {
     [seasonColor, seasonDarkColor],
   );
 
-  const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
+  const [mode, setMode] = useState<AuthMode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [resetSent, setResetSent] = useState(false);
-  const [signupSent, setSignupSent] = useState(false);
+  // An email is on its way: the signup confirmation or the reset link.
+  const [linkSent, setLinkSent] = useState(false);
+  const copy = COPY[mode];
 
   const handleSubmit = async () => {
-    setError(null);
-
-    if (mode === "forgot") {
-      if (!email) {
-        setError("Please enter your email address.");
-        return;
-      }
-      setLoading(true);
-      try {
-        // Must be the app's deep-link scheme, not the Supabase host. Pointing at
-        // the project URL drops the user on a Supabase page instead of returning
-        // them to the app, so _layout's auth/callback handler never runs and the
-        // reset cannot complete.
-        const { error } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: "energeiaapp://auth/callback",
-        });
-        if (error) throw error;
-        setResetSent(true);
-      } catch (e: any) {
-        setError(e.message);
-      } finally {
-        setLoading(false);
-      }
-      return;
-    }
-
-    if (!email || !password) {
-      setError("Please enter your email and password.");
-      return;
-    }
-
-    // Signup only. Signing in must not apply the current floor to a password
-    // chosen under an older one, or an existing user is locked out of their own
-    // account by a rule that did not exist when they made it.
-    if (mode === "signup") {
-      const check = checkNewPassword(password);
-      if (!check.valid) {
-        setError(check.error);
-        return;
-      }
-    }
+    const problem = loginFormError(mode, email, password);
+    setError(problem);
+    if (problem) return;
 
     setLoading(true);
     try {
-      if (mode === "login") {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: { emailRedirectTo: "energeiaapp://auth/callback" },
-        });
-        if (error) throw error;
-
-        // No session yet — email confirmation is required.
-        // Profile row is created by the DB trigger once they confirm.
-        // The tabs index will route to onboarding once they have a session.
-        setSignupSent(true);
-        return;
-      }
+      await submitLoginForm(mode, email, password);
+      // No session yet after a signup: email confirmation is required. The
+      // profile row is created by the DB trigger once they confirm, and the tabs
+      // index routes to onboarding once they have a session.
+      if (mode !== "login") setLinkSent(true);
     } catch (e: any) {
       setError(e.message);
     } finally {
@@ -98,10 +83,10 @@ export default function LoginScreen() {
     }
   };
 
-  const switchMode = (next: "login" | "signup" | "forgot") => {
+  const switchMode = (next: AuthMode) => {
     setMode(next);
     setError(null);
-    setResetSent(false);
+    setLinkSent(false);
   };
 
   return (
@@ -115,33 +100,11 @@ export default function LoginScreen() {
           <Text style={styles.appName}>Energe.ia</Text>
           <Text style={styles.subtitle}>Your Journey Awaits</Text>
           <View style={styles.cardDivider} />
-          <Text style={styles.cardTitle}>
-            {mode === "login" ? "Log In" : mode === "signup" ? "Sign Up" : "Reset Password"}
-          </Text>
+          <Text style={styles.cardTitle}>{copy.title}</Text>
 
-          {/* Sign up success state — waiting for email confirmation */}
-          {mode === "signup" && signupSent ? (
+          {linkSent ? (
             <>
-              <Text style={styles.resetSentText}>
-                We sent a confirmation link to {email}. Open it to activate your account, then come
-                back and log in.
-              </Text>
-              <TouchableOpacity
-                style={styles.submitButton}
-                onPress={() => {
-                  setMode("login");
-                  setSignupSent(false);
-                }}
-              >
-                <Text style={styles.submitButtonText}>Back to Log In</Text>
-              </TouchableOpacity>
-            </>
-          ) : mode === "forgot" && resetSent ? (
-            <>
-              <Text style={styles.resetSentText}>
-                Check your email for a reset link. Once you've reset your password, come back and
-                log in.
-              </Text>
+              <Text style={styles.resetSentText}>{copy.sentNotice(email)}</Text>
               <TouchableOpacity style={styles.submitButton} onPress={() => switchMode("login")}>
                 <Text style={styles.submitButtonText}>Back to Log In</Text>
               </TouchableOpacity>
@@ -181,13 +144,7 @@ export default function LoginScreen() {
                 {loading ? (
                   <ActivityIndicator color="#fff" />
                 ) : (
-                  <Text style={styles.submitButtonText}>
-                    {mode === "login"
-                      ? "Log In"
-                      : mode === "signup"
-                        ? "Sign Up"
-                        : "Send Reset Link"}
-                  </Text>
+                  <Text style={styles.submitButtonText}>{copy.submit}</Text>
                 )}
               </TouchableOpacity>
 
@@ -199,13 +156,9 @@ export default function LoginScreen() {
 
               <TouchableOpacity
                 style={styles.toggleButton}
-                onPress={() => switchMode(mode === "signup" ? "login" : "signup")}
+                onPress={() => switchMode(copy.toggleTo)}
               >
-                <Text style={styles.toggleText}>
-                  {mode === "login" || mode === "forgot"
-                    ? "Don't have an account? Sign up"
-                    : "Already have an account? Log in"}
-                </Text>
+                <Text style={styles.toggleText}>{copy.toggle}</Text>
               </TouchableOpacity>
             </>
           )}

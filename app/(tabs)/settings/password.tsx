@@ -1,4 +1,4 @@
-import { supabase } from "@/utils/supabase";
+import { changePassword } from "@/utils/changePassword";
 import { checkNewPassword } from "@/utils/passwordPolicy";
 import { useSeason } from "@/contexts/SeasonContext";
 import { useRouter } from "expo-router";
@@ -34,26 +34,10 @@ export default function PasswordScreen() {
 
     setSaving(true);
     try {
-      // Verify current password by re-authenticating
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session?.user?.email) throw new Error("No session found.");
-
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email: session.user.email,
-        password: current,
-      });
-      if (signInError) {
+      if (!(await changePassword(current, next))) {
         Alert.alert("Incorrect Password", "Your current password is wrong.");
         return;
       }
-
-      // Update to new password
-      const { error: updateError } = await supabase.auth.updateUser({
-        password: next,
-      });
-      if (updateError) throw updateError;
 
       Alert.alert("Updated", "Your password has been changed.", [
         { text: "OK", onPress: () => router.back() },
