@@ -6,6 +6,7 @@
  * files. Which files are worth mutating is decided once, in stryker.config.mjs.
  */
 const { execFileSync, spawnSync } = require("child_process");
+const path = require("path");
 
 /** The changed files Stryker is configured to mutate. */
 function mutable(changed, patterns, matches) {
@@ -21,14 +22,15 @@ async function main() {
   const changed = git("diff", "--name-only", "--diff-filter=d", `${base}...HEAD`).split("\n");
 
   const { default: config } = await import("../stryker.config.mjs");
-  const files = mutable(changed, config.mutate, require("path").matchesGlob);
+  const files = mutable(changed, config.mutate, path.matchesGlob);
   if (files.length === 0) {
     console.log("mutation: this branch changes nothing that is mutation tested");
     return 0;
   }
   console.log(`mutation: ${files.join(", ")}`);
-  const args = ["stryker", "run", "--mutate", files.join(",")];
-  return spawnSync("npx", args, { stdio: "inherit" }).status ?? 1;
+  const stryker = path.resolve(__dirname, "../node_modules/.bin/stryker");
+  const args = ["run", "--mutate", files.join(",")];
+  return spawnSync(stryker, args, { stdio: "inherit" }).status ?? 1;
 }
 
 module.exports = { mutable };
