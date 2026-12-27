@@ -6,13 +6,7 @@ import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Stack, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import React, { useMemo } from "react";
-import {
-  Platform,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
-} from "react-native";
-
+import { Platform, StyleSheet, TextInput, TouchableOpacity } from "react-native";
 
 // --- Constants for Difficulty and Reset Counter ---
 const DIFFICULTIES = [
@@ -86,9 +80,7 @@ export default function ModalScreen() {
               onPress={() => router.back()}
               style={{ paddingHorizontal: 12, paddingVertical: 6 }}
             >
-              <Text style={{ color: "#fff", fontSize: 16 }}>
-                Cancel
-              </Text>
+              <Text style={{ color: "#fff", fontSize: 16 }}>Cancel</Text>
             </TouchableOpacity>
           ),
           headerRight: () => (
@@ -153,12 +145,7 @@ export default function ModalScreen() {
               // Style based on isPositive
               color={isPositive ? "#fff" : Colors.light.tint}
             />
-            <Text
-              style={[
-                styles.controlText,
-                isPositive && styles.activeControlText,
-              ]}
-            >
+            <Text style={[styles.controlText, isPositive && styles.activeControlText]}>
               Positive
             </Text>
           </TouchableOpacity>
@@ -175,12 +162,7 @@ export default function ModalScreen() {
               // Style based on isNegative
               color={isNegative ? "#fff" : Colors.light.tint}
             />
-            <Text
-              style={[
-                styles.controlText,
-                isNegative && styles.activeControlText,
-              ]}
-            >
+            <Text style={[styles.controlText, isNegative && styles.activeControlText]}>
               Negative
             </Text>
           </TouchableOpacity>
@@ -194,18 +176,10 @@ export default function ModalScreen() {
           {RESET_OPTIONS.map((option) => (
             <TouchableOpacity
               key={option}
-              style={[
-                styles.resetButton,
-                reset === option && styles.activeReset,
-              ]}
+              style={[styles.resetButton, reset === option && styles.activeReset]}
               onPress={() => setReset(option)}
             >
-              <Text
-                style={[
-                  styles.resetText,
-                  reset === option && styles.activeResetText,
-                ]}
-              >
+              <Text style={[styles.resetText, reset === option && styles.activeResetText]}>
                 {option}
               </Text>
             </TouchableOpacity>
@@ -254,113 +228,114 @@ export default function ModalScreen() {
 }
 
 // app/modal.tsx - Place these styles at the bottom
-const makeStyles = (seasonColor: string, seasonDarkColor: string) => StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F0F0F0", // Light gray background
-  },
+const makeStyles = (seasonColor: string, seasonDarkColor: string) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: "#F0F0F0", // Light gray background
+    },
 
-  // --- Input Section ---
-  inputSection: {
-    paddingHorizontal: 15,
-    paddingTop: 20,
-    backgroundColor: seasonColor,
-  },
-  textInput: {
-    backgroundColor: seasonDarkColor,
-    color: "#fff",
-    borderRadius: 8,
-    padding: 15,
-    fontSize: 16,
-    marginBottom: 10,
-  },
-  titleInput: {
-    height: 50,
-  },
+    // --- Input Section ---
+    inputSection: {
+      paddingHorizontal: 15,
+      paddingTop: 20,
+      backgroundColor: seasonColor,
+    },
+    textInput: {
+      backgroundColor: seasonDarkColor,
+      color: "#fff",
+      borderRadius: 8,
+      padding: 15,
+      fontSize: 16,
+      marginBottom: 10,
+    },
+    titleInput: {
+      height: 50,
+    },
 
-  // --- Controls Section ---
-  controlSection: {
-    paddingHorizontal: 15,
-    paddingVertical: 10,
-  },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: "bold",
-    color: "#A9A9A9",
-    marginBottom: 8,
-  },
+    // --- Controls Section ---
+    controlSection: {
+      paddingHorizontal: 15,
+      paddingVertical: 10,
+    },
+    sectionTitle: {
+      fontSize: 13,
+      fontWeight: "bold",
+      color: "#A9A9A9",
+      marginBottom: 8,
+    },
 
-  // Controls Row (Positive/Negative)
-  controlRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    backgroundColor: "#fff",
-    borderRadius: 10,
-    overflow: "hidden",
-  },
-  controlButton: {
-    flex: 1,
-    alignItems: "center",
-    paddingVertical: 20,
-    backgroundColor: "#fff",
-  },
-  activeControl: {
-    backgroundColor: Colors.light.tint, // Active color (Purple tint)
-  },
-  controlText: {
-    marginTop: 5,
-    fontWeight: "600",
-    color: Colors.light.tint,
-  },
-  activeControlText: {
-    color: "#fff",
-  },
+    // Controls Row (Positive/Negative)
+    controlRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      backgroundColor: "#fff",
+      borderRadius: 10,
+      overflow: "hidden",
+    },
+    controlButton: {
+      flex: 1,
+      alignItems: "center",
+      paddingVertical: 20,
+      backgroundColor: "#fff",
+    },
+    activeControl: {
+      backgroundColor: Colors.light.tint, // Active color (Purple tint)
+    },
+    controlText: {
+      marginTop: 5,
+      fontWeight: "600",
+      color: Colors.light.tint,
+    },
+    activeControlText: {
+      color: "#fff",
+    },
 
-  // Reset Counter Row
-  resetRow: {
-    flexDirection: "row",
-    justifyContent: "space-around",
-    backgroundColor: "#fff",
-    borderRadius: 10,
-    overflow: "hidden",
-  },
-  resetButton: {
-    flex: 1,
-    alignItems: "center",
-    paddingVertical: 12,
-  },
-  activeReset: {
-    backgroundColor: Colors.light.tint,
-  },
-  resetText: {
-    fontWeight: "600",
-    color: Colors.light.tint,
-  },
-  activeResetText: {
-    color: "#fff",
-  },
+    // Reset Counter Row
+    resetRow: {
+      flexDirection: "row",
+      justifyContent: "space-around",
+      backgroundColor: "#fff",
+      borderRadius: 10,
+      overflow: "hidden",
+    },
+    resetButton: {
+      flex: 1,
+      alignItems: "center",
+      paddingVertical: 12,
+    },
+    activeReset: {
+      backgroundColor: Colors.light.tint,
+    },
+    resetText: {
+      fontWeight: "600",
+      color: Colors.light.tint,
+    },
+    activeResetText: {
+      color: "#fff",
+    },
 
-  // Difficulty Row
-  difficultyRow: {
-    flexDirection: "row",
-    justifyContent: "space-around",
-    backgroundColor: "#fff",
-    borderRadius: 10,
-    overflow: "hidden",
-    paddingVertical: 10,
-  },
-  difficultyButton: {
-    flex: 1,
-    alignItems: "center",
-    paddingVertical: 5,
-  },
-  difficultyLabel: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#555",
-  },
-  starContainer: {
-    flexDirection: "row",
-    marginTop: 4,
-  },
-});
+    // Difficulty Row
+    difficultyRow: {
+      flexDirection: "row",
+      justifyContent: "space-around",
+      backgroundColor: "#fff",
+      borderRadius: 10,
+      overflow: "hidden",
+      paddingVertical: 10,
+    },
+    difficultyButton: {
+      flex: 1,
+      alignItems: "center",
+      paddingVertical: 5,
+    },
+    difficultyLabel: {
+      fontSize: 14,
+      fontWeight: "600",
+      color: "#555",
+    },
+    starContainer: {
+      flexDirection: "row",
+      marginTop: 4,
+    },
+  });

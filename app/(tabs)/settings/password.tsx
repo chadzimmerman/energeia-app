@@ -35,7 +35,9 @@ export default function PasswordScreen() {
     setSaving(true);
     try {
       // Verify current password by re-authenticating
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       if (!session?.user?.email) throw new Error("No session found.");
 
       const { error: signInError } = await supabase.auth.signInWithPassword({
@@ -103,7 +105,11 @@ export default function PasswordScreen() {
       </View>
 
       <TouchableOpacity
-        style={[styles.saveButton, { backgroundColor: seasonColor }, saving && styles.saveButtonDisabled]}
+        style={[
+          styles.saveButton,
+          { backgroundColor: seasonColor },
+          saving && styles.saveButtonDisabled,
+        ]}
         onPress={handleSave}
         disabled={saving}
       >
@@ -116,7 +122,6 @@ export default function PasswordScreen() {
     </View>
   );
 }
-
 
 const styles = StyleSheet.create({
   container: {

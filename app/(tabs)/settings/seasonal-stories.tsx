@@ -2,14 +2,7 @@ import { supabase } from "@/utils/supabase";
 import { grantAchievement } from "@/utils/grantAchievement";
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useState } from "react";
-import {
-  Image,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 interface SeasonalStory {
   id: number;
@@ -20,7 +13,7 @@ interface SeasonalStory {
   required_items_count: number;
   required_item_name: string;
   quest_image: string | null;
-  quest_type: string | null;       // "fight" | "collection" | null
+  quest_type: string | null; // "fight" | "collection" | null
   boss_difficulty: number | null;
 }
 
@@ -91,11 +84,7 @@ export default function StorylineScreen() {
     });
 
     // AUTO-INITIALIZE: If user has stories but NO progress at all, start Part 1
-    if (
-      storyData &&
-      storyData.length > 0 &&
-      (!progressData || progressData.length === 0)
-    ) {
+    if (storyData && storyData.length > 0 && (!progressData || progressData.length === 0)) {
       const firstStoryId = storyData[0].id;
       const { data: newProgress } = await supabase
         .from("user_story_progress")
@@ -164,8 +153,7 @@ export default function StorylineScreen() {
         const displayCount = Math.min(rawCount, story.required_items_count);
         const isCompleted = progressObj?.is_completed === true;
 
-        const isLocked =
-          index > 0 && !userProgress[stories[index - 1].id]?.is_completed;
+        const isLocked = index > 0 && !userProgress[stories[index - 1].id]?.is_completed;
 
         const isFightQuest = story.quest_type === "fight";
 
@@ -177,10 +165,7 @@ export default function StorylineScreen() {
             : 0;
 
         return (
-          <View
-            key={story.id}
-            style={[styles.node, isLocked && styles.lockedNode]}
-          >
+          <View key={story.id} style={[styles.node, isLocked && styles.lockedNode]}>
             {isLocked && (
               <View style={styles.lockOverlay}>
                 <Text style={styles.lockIcon}>🔒</Text>
@@ -188,9 +173,7 @@ export default function StorylineScreen() {
             )}
             <TouchableOpacity
               disabled={isLocked}
-              onPress={() =>
-                setExpandedId(expandedId === story.id ? null : story.id)
-              }
+              onPress={() => setExpandedId(expandedId === story.id ? null : story.id)}
             >
               <View style={styles.row}>
                 <Image
@@ -220,9 +203,7 @@ export default function StorylineScreen() {
               <View style={styles.progressSection}>
                 <ProgressBar
                   progress={progressRatio}
-                  color={
-                    isCompleted ? "#3498DB" : isFightQuest ? "#E74C3C" : "#2ECC71"
-                  }
+                  color={isCompleted ? "#3498DB" : isFightQuest ? "#E74C3C" : "#2ECC71"}
                 />
               </View>
             )}
@@ -234,16 +215,11 @@ export default function StorylineScreen() {
                 </Text>
                 {isCompleted ? (
                   <View style={styles.completedBadge}>
-                    <Text style={{ color: "white", fontWeight: "bold" }}>
-                      Quest Complete!
-                    </Text>
+                    <Text style={{ color: "white", fontWeight: "bold" }}>Quest Complete!</Text>
                   </View>
                 ) : (
                   <TouchableOpacity
-                    style={[
-                      styles.pauseButton,
-                      progressObj?.is_paused && styles.pausedActive,
-                    ]}
+                    style={[styles.pauseButton, progressObj?.is_paused && styles.pausedActive]}
                     onPress={() => handleTogglePause(story.id)}
                   >
                     <Text style={{ color: "white" }}>

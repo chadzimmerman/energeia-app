@@ -55,15 +55,15 @@ const HabitItem: React.FC<HabitItemProps> = ({ habit, onScore, onEdit, drag, isA
     setShow: (v: boolean) => void,
   ) => {
     const xDrift = (Math.random() - 0.5) * 18; // ±9px horizontal wander
-    const yEnd  = -44 - Math.random() * 20;    // -44 to -64px vertical rise
+    const yEnd = -44 - Math.random() * 20; // -44 to -64px vertical rise
 
     floatY.setValue(0);
     floatX.setValue(0);
     opacity.setValue(1);
     setShow(true);
     Animated.parallel([
-      Animated.timing(floatY,   { toValue: yEnd,   duration: 900, useNativeDriver: true }),
-      Animated.timing(floatX,   { toValue: xDrift, duration: 900, useNativeDriver: true }),
+      Animated.timing(floatY, { toValue: yEnd, duration: 900, useNativeDriver: true }),
+      Animated.timing(floatX, { toValue: xDrift, duration: 900, useNativeDriver: true }),
       Animated.sequence([
         Animated.delay(400),
         Animated.timing(opacity, { toValue: 0, duration: 500, useNativeDriver: true }),
@@ -86,7 +86,10 @@ const HabitItem: React.FC<HabitItemProps> = ({ habit, onScore, onEdit, drag, isA
               style={[
                 styles.floater,
                 styles.floaterLeft,
-                { transform: [{ translateY: minusFloatY }, { translateX: minusFloatX }], opacity: minusOpacity },
+                {
+                  transform: [{ translateY: minusFloatY }, { translateX: minusFloatX }],
+                  opacity: minusOpacity,
+                },
               ]}
             >
               <FontAwesome name="flash" size={16} color="#E85A4F" />
@@ -107,11 +110,24 @@ const HabitItem: React.FC<HabitItemProps> = ({ habit, onScore, onEdit, drag, isA
       )}
 
       {/* Title */}
-      <TouchableOpacity testID="habit-title" style={styles.textContainer} onPress={() => onEdit(habit)} activeOpacity={0.7}>
-        <Text style={styles.title} numberOfLines={1}>{habit.title}</Text>
+      <TouchableOpacity
+        testID="habit-title"
+        style={styles.textContainer}
+        onPress={() => onEdit(habit)}
+        activeOpacity={0.7}
+      >
+        <Text style={styles.title} numberOfLines={1}>
+          {habit.title}
+        </Text>
         {habit.streak_level > 0 && (
           <Text style={styles.streakText}>
-            {habit.streak_level} {habit.reset_frequency === "Weekly" ? "week" : habit.reset_frequency === "Monthly" ? "month" : "day"} streak
+            {habit.streak_level}{" "}
+            {habit.reset_frequency === "Weekly"
+              ? "week"
+              : habit.reset_frequency === "Monthly"
+                ? "month"
+                : "day"}{" "}
+            streak
           </Text>
         )}
       </TouchableOpacity>
@@ -124,7 +140,10 @@ const HabitItem: React.FC<HabitItemProps> = ({ habit, onScore, onEdit, drag, isA
               style={[
                 styles.floater,
                 styles.floaterRight,
-                { transform: [{ translateY: plusFloatY }, { translateX: plusFloatX }], opacity: plusOpacity },
+                {
+                  transform: [{ translateY: plusFloatY }, { translateX: plusFloatX }],
+                  opacity: plusOpacity,
+                },
               ]}
             >
               <FontAwesome name="flash" size={16} color="#FFD700" />

@@ -54,9 +54,9 @@ describe("runPendingMigrations", () => {
     );
 
     expect(versionWrites).toHaveLength(CURRENT_DATA_VERSION);
-    expect(
-      (versionWrites.at(-1)?.payload as { data_version: number }).data_version,
-    ).toBe(CURRENT_DATA_VERSION);
+    expect((versionWrites.at(-1)?.payload as { data_version: number }).data_version).toBe(
+      CURRENT_DATA_VERSION,
+    );
   });
 
   it("writes the version last, so a crash mid-run repeats rather than skips", async () => {

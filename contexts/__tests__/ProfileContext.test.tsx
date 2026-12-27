@@ -164,9 +164,9 @@ describe("ProfileProvider equipment", () => {
     await waitFor(() =>
       expect(writesTo("user_inventory").some((w) => w.op === "update")).toBe(true),
     );
-    expect(
-      writesTo("user_inventory").find((w) => w.op === "update")?.payload,
-    ).toEqual({ is_equipped: false });
+    expect(writesTo("user_inventory").find((w) => w.op === "update")?.payload).toEqual({
+      is_equipped: false,
+    });
   });
 
   it("unequips an item whose gender no longer matches", async () => {
@@ -332,7 +332,9 @@ describe("max health derived from equipped gear", () => {
     // Every profile load runs this. It must not write on the common path, or
     // opening the app would issue a pointless update every single time.
     setSession("user-1");
-    setTable("profiles", [profileRow({ base_max_health: 120, max_health: 130, current_health: 50 })]);
+    setTable("profiles", [
+      profileRow({ base_max_health: 120, max_health: 130, current_health: 50 }),
+    ]);
     setTable("user_inventory", [gear("health", 10)]);
 
     renderProvider();
@@ -343,7 +345,9 @@ describe("max health derived from equipped gear", () => {
 
   it("pulls current health down when the ceiling drops below it", async () => {
     setSession("user-1");
-    setTable("profiles", [profileRow({ base_max_health: 100, max_health: 130, current_health: 130 })]);
+    setTable("profiles", [
+      profileRow({ base_max_health: 100, max_health: 130, current_health: 130 }),
+    ]);
     setTable("user_inventory", []);
 
     renderProvider();
@@ -354,7 +358,9 @@ describe("max health derived from equipped gear", () => {
 
   it("does not heal the player when the ceiling rises", async () => {
     setSession("user-1");
-    setTable("profiles", [profileRow({ base_max_health: 100, max_health: 100, current_health: 40 })]);
+    setTable("profiles", [
+      profileRow({ base_max_health: 100, max_health: 100, current_health: 40 }),
+    ]);
     setTable("user_inventory", [gear("health", 25)]);
 
     renderProvider();
@@ -380,7 +386,9 @@ describe("max health derived from equipped gear", () => {
     // opened the app, so the base is derived backwards from what they have and
     // this becomes a no-op.
     setSession("user-1");
-    setTable("profiles", [profileRow({ base_max_health: null, max_health: 300, current_health: 300 })]);
+    setTable("profiles", [
+      profileRow({ base_max_health: null, max_health: 300, current_health: 300 }),
+    ]);
     setTable("user_inventory", [gear("health", 10)]);
 
     renderProvider();
@@ -394,7 +402,9 @@ describe("max health derived from equipped gear", () => {
     // Deriving from it would strip every bonus out of max_health and clamp
     // current_health down to match, and the clamp does not come back.
     setSession("user-1");
-    setTable("profiles", [profileRow({ base_max_health: 120, max_health: 130, current_health: 130 })]);
+    setTable("profiles", [
+      profileRow({ base_max_health: 120, max_health: 130, current_health: 130 }),
+    ]);
     setTableError("user_inventory", new Error("offline"));
 
     renderProvider();
@@ -407,7 +417,9 @@ describe("max health derived from equipped gear", () => {
     // Otherwise a player who nulled their own current_health would reload into
     // a full heal.
     setSession("user-1");
-    setTable("profiles", [profileRow({ base_max_health: 120, max_health: 120, current_health: null })]);
+    setTable("profiles", [
+      profileRow({ base_max_health: 120, max_health: 120, current_health: null }),
+    ]);
     setTable("user_inventory", [gear("health", 10)]);
 
     renderProvider();

@@ -51,7 +51,7 @@ const CharacterStats: React.FC<CharacterStatsProps> = ({
   wallItems = [],
   floorItems = [],
   handItems = [],
-  characterBgColors = { wall: '#EBEBEB', floor: '#C0C0C0' },
+  characterBgColors = { wall: "#EBEBEB", floor: "#C0C0C0" },
 }) => {
   const [modalVisible, setModalVisible] = useState(false);
   const [showBonus, setShowBonus] = useState(false);
@@ -131,7 +131,12 @@ const CharacterStats: React.FC<CharacterStatsProps> = ({
             />
             {petName && <Text style={styles.petNameText}>{petName}</Text>}
             {showBonus && (
-              <Animated.Text style={[styles.bonusText, { transform: [{ translateY: floatY }], opacity: floatOpacity }]}>
+              <Animated.Text
+                style={[
+                  styles.bonusText,
+                  { transform: [{ translateY: floatY }], opacity: floatOpacity },
+                ]}
+              >
                 +1
               </Animated.Text>
             )}
@@ -140,22 +145,46 @@ const CharacterStats: React.FC<CharacterStatsProps> = ({
 
         {/* Hand Items — right side of character, mid-height */}
         {handItems.map((src, i) => (
-          <Image key={`hand-${i}`} source={src} style={[styles.handItem, { top: 55 + i * 30 }]} resizeMode="contain" />
+          <Image
+            key={`hand-${i}`}
+            source={src}
+            style={[styles.handItem, { top: 55 + i * 30 }]}
+            resizeMode="contain"
+          />
         ))}
 
         {/* Wall Decorations — upper-right inside character box */}
         {wallItems.map((src, i) => (
-          <Image key={`wall-${i}`} source={src} style={[styles.wallItem, { left: 65 - i * 33 }]} resizeMode="contain" />
+          <Image
+            key={`wall-${i}`}
+            source={src}
+            style={[styles.wallItem, { left: 65 - i * 33 }]}
+            resizeMode="contain"
+          />
         ))}
 
         {/* Floor Decorations — lower-right inside character box */}
         {floorItems.map((src, i) => (
-          <Image key={`floor-${i}`} source={src} style={[styles.floorItem, { left: 65 - i * 36 }]} resizeMode="contain" />
+          <Image
+            key={`floor-${i}`}
+            source={src}
+            style={[styles.floorItem, { left: 65 - i * 36 }]}
+            resizeMode="contain"
+          />
         ))}
 
         {/* ── Character Detail Modal ─────────────────────────────────────── */}
-        <Modal visible={modalVisible} transparent animationType="fade" onRequestClose={() => setModalVisible(false)}>
-          <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setModalVisible(false)}>
+        <Modal
+          visible={modalVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setModalVisible(false)}
+        >
+          <TouchableOpacity
+            style={styles.modalOverlay}
+            activeOpacity={1}
+            onPress={() => setModalVisible(false)}
+          >
             <View style={[styles.modalCard]} onStartShouldSetResponder={() => true}>
               {/* Background scene */}
               <View style={[styles.modalCell, { width: CELL, height: CELL }]}>
@@ -163,18 +192,32 @@ const CharacterStats: React.FC<CharacterStatsProps> = ({
 
                 {/* Floor items */}
                 {floorItems.map((src, i) => (
-                  <Image key={`mfloor-${i}`} source={src} style={[styles.modalFloorItem, { right: 12 + i * 48 }]} resizeMode="contain" />
+                  <Image
+                    key={`mfloor-${i}`}
+                    source={src}
+                    style={[styles.modalFloorItem, { right: 12 + i * 48 }]}
+                    resizeMode="contain"
+                  />
                 ))}
 
                 {/* Character + overlays */}
                 <Image source={characterSrc} style={styles.modalCharacter} />
                 {equippedOverlays.map((src, i) => (
-                  <Image key={`mo-${i}`} source={src} style={[styles.modalCharacter, { backgroundColor: "transparent" }]} />
+                  <Image
+                    key={`mo-${i}`}
+                    source={src}
+                    style={[styles.modalCharacter, { backgroundColor: "transparent" }]}
+                  />
                 ))}
 
                 {/* Hand items */}
                 {handItems.map((src, i) => (
-                  <Image key={`mhand-${i}`} source={src} style={[styles.modalHandItem, { bottom: CELL * 0.28 + i * 40 }]} resizeMode="contain" />
+                  <Image
+                    key={`mhand-${i}`}
+                    source={src}
+                    style={[styles.modalHandItem, { bottom: CELL * 0.28 + i * 40 }]}
+                    resizeMode="contain"
+                  />
                 ))}
 
                 {/* Animal companion */}
@@ -188,7 +231,10 @@ const CharacterStats: React.FC<CharacterStatsProps> = ({
                 </View>
               </View>
 
-              <TouchableOpacity style={styles.modalCloseButton} onPress={() => setModalVisible(false)}>
+              <TouchableOpacity
+                style={styles.modalCloseButton}
+                onPress={() => setModalVisible(false)}
+              >
                 <Text style={styles.modalCloseText}>Close</Text>
               </TouchableOpacity>
             </View>
@@ -199,10 +245,17 @@ const CharacterStats: React.FC<CharacterStatsProps> = ({
         <View style={styles.statsContainer}>
           {/* Health Bar (Red) */}
           <View style={styles.barWrapper}>
-            <View style={[styles.barBackground, { height: 35, backgroundColor: "rgba(197, 197, 197, 0.5)" }]}>
+            <View
+              style={[
+                styles.barBackground,
+                { height: 35, backgroundColor: "rgba(197, 197, 197, 0.5)" },
+              ]}
+            >
               <View style={[styles.healthBar, { width: `${healthPercent}%` }]} />
             </View>
-            <Text style={styles.statLabel}>Health: {currentHealth}/{maxHealth}</Text>
+            <Text style={styles.statLabel}>
+              Health: {currentHealth}/{maxHealth}
+            </Text>
           </View>
 
           {/* Energy Bar (Gold/Yellow) */}
@@ -210,7 +263,9 @@ const CharacterStats: React.FC<CharacterStatsProps> = ({
             <View style={[styles.barBackground, { height: 25 }]}>
               <View style={[styles.energyBar, { width: `${energyPercent}%` }]} />
             </View>
-            <Text style={styles.statLabel}>Energeia: {currentEnergy}/{maxEnergy}</Text>
+            <Text style={styles.statLabel}>
+              Energeia: {currentEnergy}/{maxEnergy}
+            </Text>
           </View>
 
           {/* Level Display */}

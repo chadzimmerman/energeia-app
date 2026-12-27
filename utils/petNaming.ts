@@ -47,9 +47,7 @@ export function consumesFreeRename(verdict: RenameVerdict): boolean {
   return verdict.allowed && verdict.reason === "free";
 }
 
-export type NameValidation =
-  | { valid: true; name: string }
-  | { valid: false; error: string };
+export type NameValidation = { valid: true; name: string } | { valid: false; error: string };
 
 /**
  * Validates and normalises a name the player typed.

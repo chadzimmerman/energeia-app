@@ -95,9 +95,11 @@ export default function ResetPasswordScreen() {
           onPress={handleSave}
           disabled={saving}
         >
-          {saving
-            ? <ActivityIndicator color="#fff" />
-            : <Text style={styles.buttonText}>Save Password</Text>}
+          {saving ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.buttonText}>Save Password</Text>
+          )}
         </TouchableOpacity>
       </View>
     </KeyboardAvoidingView>

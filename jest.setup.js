@@ -6,16 +6,15 @@
 // than a workaround: gesture handling belongs to the library and is tested by its
 // authors. What this project owns is which rows render, in what order, and what
 // happens when the list is empty, and a FlatList exercises all of it.
-jest.mock('react-native-draggable-flatlist', () => {
-  const React = require('react');
-  const { FlatList } = require('react-native');
+jest.mock("react-native-draggable-flatlist", () => {
+  const React = require("react");
+  const { FlatList } = require("react-native");
 
   const DraggableFlatList = ({ data, renderItem, keyExtractor, ...rest }) =>
     React.createElement(FlatList, {
       data,
       keyExtractor,
-      renderItem: ({ item, index }) =>
-        renderItem({ item, index, drag: () => {}, isActive: false }),
+      renderItem: ({ item, index }) => renderItem({ item, index, drag: () => {}, isActive: false }),
       ...rest,
     });
 
@@ -29,7 +28,7 @@ jest.mock('react-native-draggable-flatlist', () => {
 // Supabase is never reached in tests. Any module that imports the client gets
 // this stub, so a missing mock surfaces as an obvious undefined rather than a
 // real network call against the production project.
-jest.mock('./utils/supabase', () => ({
+jest.mock("./utils/supabase", () => ({
   supabase: {
     from: jest.fn(),
     auth: { getUser: jest.fn(), signInWithPassword: jest.fn(), signOut: jest.fn() },

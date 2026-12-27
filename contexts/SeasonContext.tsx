@@ -46,17 +46,21 @@ export const SeasonProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
 
-    const syncSeason = () => setSeason((prev) => {
-      const current = getCurrentSeason();
-      return current === prev ? prev : current; // keep identity when unchanged
-    });
+    const syncSeason = () =>
+      setSeason((prev) => {
+        const current = getCurrentSeason();
+        return current === prev ? prev : current; // keep identity when unchanged
+      });
 
     const scheduleNext = () => {
       const ms = nextSeasonBoundary().getTime() - Date.now();
-      timer = setTimeout(() => {
-        syncSeason();
-        scheduleNext();
-      }, Math.max(0, Math.min(ms, MAX_TIMEOUT)));
+      timer = setTimeout(
+        () => {
+          syncSeason();
+          scheduleNext();
+        },
+        Math.max(0, Math.min(ms, MAX_TIMEOUT)),
+      );
     };
 
     scheduleNext();

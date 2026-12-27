@@ -226,23 +226,32 @@ const MarketDetailsModal: React.FC<{
             item.id,
           ]);
 
-          if (allIconsResult.data?.length && allIconsResult.data.every((i: any) => ownedIds.has(i.id)))
+          if (
+            allIconsResult.data?.length &&
+            allIconsResult.data.every((i: any) => ownedIds.has(i.id))
+          )
             grantAchievement(userId, "all_icons");
-          if (allItemsResult.data?.length && allItemsResult.data.every((i: any) => ownedIds.has(i.id)))
+          if (
+            allItemsResult.data?.length &&
+            allItemsResult.data.every((i: any) => ownedIds.has(i.id))
+          )
             grantAchievement(userId, "all_items");
 
           const seasonChecks = [
-            { data: winterResult.data,  id: "all_winter_gear" },
-            { data: springResult.data,  id: "all_spring_gear" },
-            { data: summerResult.data,  id: "all_summer_gear" },
-            { data: autumnResult.data,  id: "all_autumn_gear" },
+            { data: winterResult.data, id: "all_winter_gear" },
+            { data: springResult.data, id: "all_spring_gear" },
+            { data: summerResult.data, id: "all_summer_gear" },
+            { data: autumnResult.data, id: "all_autumn_gear" },
           ];
           for (const { data, id } of seasonChecks) {
             if (data?.length && data.every((i: any) => ownedIds.has(i.id)))
               grantAchievement(userId, id);
           }
 
-          if (allSeasonalResult.data?.length && allSeasonalResult.data.every((i: any) => ownedIds.has(i.id)))
+          if (
+            allSeasonalResult.data?.length &&
+            allSeasonalResult.data.every((i: any) => ownedIds.has(i.id))
+          )
             grantAchievement(userId, "all_year_gear");
         }
 
@@ -261,7 +270,9 @@ const MarketDetailsModal: React.FC<{
               .eq("item_master_id", defaultRoom.id)
               .maybeSingle();
             if (!alreadyOwns) {
-              await supabase.from("user_inventory").insert({ user_id: userId, item_master_id: defaultRoom.id });
+              await supabase
+                .from("user_inventory")
+                .insert({ user_id: userId, item_master_id: defaultRoom.id });
             }
           }
         }
@@ -277,12 +288,7 @@ const MarketDetailsModal: React.FC<{
   };
 
   return (
-    <Modal
-      transparent={true}
-      visible={isVisible}
-      animationType="fade"
-      onRequestClose={onClose}
-    >
+    <Modal transparent={true} visible={isVisible} animationType="fade" onRequestClose={onClose}>
       {/* Background Dimmer/Overlay - Clicking this calls onClose */}
       <TouchableOpacity
         style={modalStyles.overlay}
@@ -290,10 +296,7 @@ const MarketDetailsModal: React.FC<{
         onPress={onClose} // Close the modal when touching the background
       >
         {/* Modal Content - Stop propagation to prevent closing when pressing inside the card */}
-        <ThemedView
-          style={modalStyles.modalView}
-          onStartShouldSetResponder={() => true}
-        >
+        <ThemedView style={modalStyles.modalView} onStartShouldSetResponder={() => true}>
           {/* Close Button */}
           <TouchableOpacity style={modalStyles.closeButton} onPress={onClose}>
             <FontAwesome name="times" size={24} color={Colors.light.tint} />
@@ -318,17 +321,14 @@ const MarketDetailsModal: React.FC<{
           <ThemedText style={modalStyles.itemName}>{item.name}</ThemedText>
 
           {/* Flavor Text and Description */}
-          <ThemedText style={modalStyles.itemFlavorText}>
-            {item.flavorText}
-          </ThemedText>
-          <ThemedText style={modalStyles.itemDescription}>
-            {item.description}
-          </ThemedText>
+          <ThemedText style={modalStyles.itemFlavorText}>{item.flavorText}</ThemedText>
+          <ThemedText style={modalStyles.itemDescription}>{item.description}</ThemedText>
 
           {item.hiddenBonus.buff > 0 && (
             <View style={modalStyles.hiddenBonusBox}>
               <ThemedText style={modalStyles.hiddenBonusText}>
-                +{item.hiddenBonus.buff} {STAT_LABELS[item.hiddenBonus.stat] ?? item.hiddenBonus.stat} when equipped
+                +{item.hiddenBonus.buff}{" "}
+                {STAT_LABELS[item.hiddenBonus.stat] ?? item.hiddenBonus.stat} when equipped
               </ThemedText>
             </View>
           )}
@@ -351,7 +351,13 @@ const MarketDetailsModal: React.FC<{
             disabled={!canAfford || item.isLocked || item.isSubscriberOnly}
           >
             <Text style={modalStyles.buyButtonText}>
-              {item.isSubscriberOnly ? "SUBSCRIBERS ONLY" : item.isLocked ? "LOCKED" : canAfford ? "BUY" : "CANNOT AFFORD"}
+              {item.isSubscriberOnly
+                ? "SUBSCRIBERS ONLY"
+                : item.isLocked
+                  ? "LOCKED"
+                  : canAfford
+                    ? "BUY"
+                    : "CANNOT AFFORD"}
             </Text>
             {/* Price Tag */}
             <View style={modalStyles.priceTag}>
@@ -377,7 +383,9 @@ const MarketItemCard: React.FC<{
       style={[
         marketStyles.itemCard,
         { width: cardSize, height: cardSize * 1.4 }, // Adjusted height for market
-        (item.isLocked || (item.isSubscriberOnly && item.display_slot === "character_background")) && marketStyles.lockedCard,
+        (item.isLocked ||
+          (item.isSubscriberOnly && item.display_slot === "character_background")) &&
+          marketStyles.lockedCard,
       ]}
       onPress={() => onPress(item)} // Open modal on press
       activeOpacity={0.7}
@@ -410,7 +418,11 @@ const MarketItemCard: React.FC<{
       {/* Lock Overlay (if locked) — backgrounds use card dimming only, no icon overlay */}
       {(item.isLocked || item.isSubscriberOnly) && item.display_slot !== "character_background" && (
         <View style={marketStyles.lockOverlay}>
-          <FontAwesome name={item.isSubscriberOnly ? "star" : "lock"} size={40} color="rgba(0,0,0,0.5)" />
+          <FontAwesome
+            name={item.isSubscriberOnly ? "star" : "lock"}
+            size={40}
+            color="rgba(0,0,0,0.5)"
+          />
         </View>
       )}
     </TouchableOpacity>
@@ -440,8 +452,14 @@ const CharacterSetGroupRow: React.FC<{
           onPress={() => onPress(item)}
           activeOpacity={0.75}
         >
-          <Image source={item.imageSource} style={marketStyles.stageCardImage} resizeMode="contain" />
-          <Text style={marketStyles.stageCardName} numberOfLines={2}>{item.name}</Text>
+          <Image
+            source={item.imageSource}
+            style={marketStyles.stageCardImage}
+            resizeMode="contain"
+          />
+          <Text style={marketStyles.stageCardName} numberOfLines={2}>
+            {item.name}
+          </Text>
           {item.hiddenBonus.buff > 0 && (
             <Text style={marketStyles.stageCardBonus}>
               +{item.hiddenBonus.buff} {STAT_LABELS[item.hiddenBonus.stat] ?? item.hiddenBonus.stat}
@@ -453,10 +471,12 @@ const CharacterSetGroupRow: React.FC<{
               size={11}
               color={item.isLocked ? "#999" : "#A06E00"}
             />
-            <Text style={[
-              marketStyles.stageCardPriceText,
-              item.isLocked && marketStyles.stageCardPriceTextLocked,
-            ]}>
+            <Text
+              style={[
+                marketStyles.stageCardPriceText,
+                item.isLocked && marketStyles.stageCardPriceTextLocked,
+              ]}
+            >
               {item.price}
             </Text>
           </View>
@@ -480,12 +500,19 @@ const MarketGrid: React.FC<{
   seasonalCharSetGroups: CharacterSetGroup[];
   baseCharSetGroups: CharacterSetGroup[];
   subscriberCharSetGroups: CharacterSetGroup[];
-}> = ({ onSelectItem, seasonalItems, regularItems, subscriberItems, seasonLabel, seasonDialogue, seasonalCharSetGroups, baseCharSetGroups, subscriberCharSetGroups }) => {
+}> = ({
+  onSelectItem,
+  seasonalItems,
+  regularItems,
+  subscriberItems,
+  seasonLabel,
+  seasonDialogue,
+  seasonalCharSetGroups,
+  baseCharSetGroups,
+  subscriberCharSetGroups,
+}) => {
   return (
-    <ScrollView
-      style={marketStyles.gridContainer}
-      contentContainerStyle={marketStyles.gridContent}
-    >
+    <ScrollView style={marketStyles.gridContainer} contentContainerStyle={marketStyles.gridContent}>
       {/* Seasonal dialogue */}
       <View style={marketStyles.dialogueBox}>
         <Text style={marketStyles.dialogueText}>{seasonDialogue}</Text>
@@ -667,7 +694,7 @@ export default function MarketScreen() {
       const ownedSetStages = new Set(
         (ownedWithDetails ?? [])
           .filter((r: any) => r.item?.set_group)
-          .map((r: any) => `${r.item.set_group}:${r.item.stage_order}`)
+          .map((r: any) => `${r.item.set_group}:${r.item.stage_order}`),
       );
       // Highest stage owned per set_group — used to hide already-surpassed stages from market
       const maxOwnedStage: Record<string, number> = {};
@@ -684,7 +711,7 @@ export default function MarketScreen() {
         ...new Set(
           (charSetRaw ?? [])
             .filter((i: any) => i.prerequisite_set_group)
-            .map((i: any) => i.prerequisite_set_group as string)
+            .map((i: any) => i.prerequisite_set_group as string),
         ),
       ];
       // Max stage that exists per prereq group — compared against maxOwnedStage to check completion
@@ -710,16 +737,23 @@ export default function MarketScreen() {
           const maxTotal = prereqMaxStage[item.prerequisite_set_group] ?? 0;
           const maxOwned = maxOwnedStage[item.prerequisite_set_group] ?? 0;
           if (maxOwned < maxTotal)
-            return { isLocked: true, lockedReason: `Complete the base class progression first (stage ${maxOwned}/${maxTotal})` };
+            return {
+              isLocked: true,
+              lockedReason: `Complete the base class progression first (stage ${maxOwned}/${maxTotal})`,
+            };
         }
         return { isLocked: false, lockedReason: null };
       };
 
       const toMarketItem = (item: any, isCharSet: boolean): MarketItem => {
         const lockInfo = isCharSet ? getLockInfo(item) : { isLocked: false, lockedReason: null };
-        const scrollLock = item.image_path === "scroll-of-undoing" && playerLevel < 100
-          ? { isLocked: true, lockedReason: `Available at level 100 (you are level ${playerLevel}), or for subscribers.` }
-          : { isLocked: false, lockedReason: null as string | null };
+        const scrollLock =
+          item.image_path === "scroll-of-undoing" && playerLevel < 100
+            ? {
+                isLocked: true,
+                lockedReason: `Available at level 100 (you are level ${playerLevel}), or for subscribers.`,
+              }
+            : { isLocked: false, lockedReason: null as string | null };
         return {
           id: item.id,
           name: item.name,
@@ -749,12 +783,14 @@ export default function MarketScreen() {
         .filter((item: any) => !(item.image_path === "scroll-of-undoing" && playerLevel < 100))
         .filter((item: any) => item.display_slot !== "character_background")
         .map((item: any) => toMarketItem(item, false));
-      setSeasonalItems(availableItems.filter((i) => i.season === currentSeasonLabel && !i.isSubscriberOnly));
+      setSeasonalItems(
+        availableItems.filter((i) => i.season === currentSeasonLabel && !i.isSubscriberOnly),
+      );
       setRegularItems(availableItems.filter((i) => !i.season && !i.isSubscriberOnly));
       setSubscriberItems(
         availableItems
           .filter((i) => i.isSubscriberOnly || (!!i.season && i.season !== currentSeasonLabel))
-          .map((i) => ({ ...i, isSubscriberOnly: true }))
+          .map((i) => ({ ...i, isSubscriberOnly: true })),
       );
 
       // 8. Character set items — group by set_group
@@ -788,7 +824,9 @@ export default function MarketScreen() {
 
       const allGroups = [...groupMap.values()];
       setSeasonalCharSetGroups(
-        allGroups.filter((g) => normalizeSeasonKey(g.season) === currentSeasonKey && !g.isBaseClass)
+        allGroups.filter(
+          (g) => normalizeSeasonKey(g.season) === currentSeasonKey && !g.isBaseClass,
+        ),
       );
       setBaseCharSetGroups(allGroups.filter((g) => g.isBaseClass));
       setSubscriberCharSetGroups(
@@ -796,8 +834,13 @@ export default function MarketScreen() {
           .filter((g) => !g.isBaseClass && normalizeSeasonKey(g.season) !== currentSeasonKey)
           .map((g) => ({
             ...g,
-            items: g.items.map((i) => ({ ...i, isLocked: true, isSubscriberOnly: true, lockedReason: "Subscribers only" })),
-          }))
+            items: g.items.map((i) => ({
+              ...i,
+              isLocked: true,
+              isSubscriberOnly: true,
+              lockedReason: "Subscribers only",
+            })),
+          })),
       );
     } catch (e: any) {
       console.error("Error loading market:", e.message);
@@ -834,9 +877,7 @@ export default function MarketScreen() {
         <View style={marketStyles.currencyOverlay}>
           <View style={marketStyles.currencyChip}>
             <FontAwesome name="flash" size={16} color="#FFC800" />
-            <Text style={marketStyles.currencyTextOverlay}>
-              {playerEnergeia}
-            </Text>
+            <Text style={marketStyles.currencyTextOverlay}>{playerEnergeia}</Text>
           </View>
         </View>
       </View>

@@ -3,62 +3,62 @@ import { ImageSourcePropType } from "react-native";
 // ── Local item image map ──────────────────────────────────────────────────────
 // Store the image_path DB key as the record key (no extension).
 // Metro requires static require() paths — add new items here as art arrives.
- 
+
 const PLACEHOLDER = require("../assets/sprites/items/item-placeholder.png");
 
 const ITEM_IMAGE_MAP: Record<string, ImageSourcePropType> = {
   // ── Existing items (bundled locally for faster loading) ───────────────────
-  "bone-relic":         require("../assets/sprites/items/bone-relic.png"),
-  candle:               require("../assets/sprites/items/candle.png"),
-  chotki:               require("../assets/sprites/items/chotki.png"),
+  "bone-relic": require("../assets/sprites/items/bone-relic.png"),
+  candle: require("../assets/sprites/items/candle.png"),
+  chotki: require("../assets/sprites/items/chotki.png"),
   "great-schema-robes": require("../assets/sprites/items/great-schema-robes.png"),
-  incense:              require("../assets/sprites/items/incense.png"),
-  philokalia:           require("../assets/sprites/items/philokalia.png"),
-  "prosphora-bread":    require("../assets/sprites/items/prosphora-bread.jpg"),
-  "relic-skull":        require("../assets/sprites/items/relic-skull.png"),
-  shield:               require("../assets/sprites/items/shield.png"),
-  sword:                require("../assets/sprites/items/sword.png"),
-  "warrior-helmet":     require("../assets/sprites/items/warrior-helmet.png"),
+  incense: require("../assets/sprites/items/incense.png"),
+  philokalia: require("../assets/sprites/items/philokalia.png"),
+  "prosphora-bread": require("../assets/sprites/items/prosphora-bread.jpg"),
+  "relic-skull": require("../assets/sprites/items/relic-skull.png"),
+  shield: require("../assets/sprites/items/shield.png"),
+  sword: require("../assets/sprites/items/sword.png"),
+  "warrior-helmet": require("../assets/sprites/items/warrior-helmet.png"),
 
   // ── Noble female items ────────────────────────────────────────────────────
-  "noble-female-tiara":    require("../assets/sprites/items/noble-female-tiara.png"),
+  "noble-female-tiara": require("../assets/sprites/items/noble-female-tiara.png"),
   "noble-princess-mirror": require("../assets/sprites/items/noble-princess-mirror.png"),
 
   // ── Animal companions ─────────────────────────────────────────────────────
-  "hen":      require("../assets/sprites/animals/new_animals/hen.png"),
-  "bear_cub": require("../assets/sprites/animals/new_animals/bear_cub.png"),
-  "bunny":    require("../assets/sprites/animals/new_animals/bunny.png"),
-  "calf":     require("../assets/sprites/animals/new_animals/calf.png"),
-  "duckling": require("../assets/sprites/animals/new_animals/duckling.png"),
-  "goat_kid": require("../assets/sprites/animals/new_animals/goat_kid.png"),
-  "hedgehog": require("../assets/sprites/animals/new_animals/hedgehog.png"),
-  "kitten":   require("../assets/sprites/animals/new_animals/kitten.png"),
-  "lamb":     require("../assets/sprites/animals/new_animals/lamb.png"),
-  "mouse":    require("../assets/sprites/animals/new_animals/mouse.png"),
-  "pig":      require("../assets/sprites/animals/new_animals/pig.png"),
-  "pony":     require("../assets/sprites/animals/new_animals/pony.png"),
-  "puppy":    require("../assets/sprites/animals/new_animals/puppy.png"),
-  "squirrel": require("../assets/sprites/animals/new_animals/squirrel.png"),
+  hen: require("../assets/sprites/animals/new_animals/hen.png"),
+  bear_cub: require("../assets/sprites/animals/new_animals/bear_cub.png"),
+  bunny: require("../assets/sprites/animals/new_animals/bunny.png"),
+  calf: require("../assets/sprites/animals/new_animals/calf.png"),
+  duckling: require("../assets/sprites/animals/new_animals/duckling.png"),
+  goat_kid: require("../assets/sprites/animals/new_animals/goat_kid.png"),
+  hedgehog: require("../assets/sprites/animals/new_animals/hedgehog.png"),
+  kitten: require("../assets/sprites/animals/new_animals/kitten.png"),
+  lamb: require("../assets/sprites/animals/new_animals/lamb.png"),
+  mouse: require("../assets/sprites/animals/new_animals/mouse.png"),
+  pig: require("../assets/sprites/animals/new_animals/pig.png"),
+  pony: require("../assets/sprites/animals/new_animals/pony.png"),
+  puppy: require("../assets/sprites/animals/new_animals/puppy.png"),
+  squirrel: require("../assets/sprites/animals/new_animals/squirrel.png"),
 
   // ── Equipment overlays (transparent PNGs, layered over character) ────────
-  "monk-hat":              require("../assets/sprites/characters/monk/monk-hat.png"),
-  "monk-pectoral-cross":   require("../assets/sprites/characters/monk/monk-pectoral-cross.png"),
-  "monk-robes":            require("../assets/sprites/characters/monk/monk-robes.png"),
-  "princess-kokoshnik":    require("../assets/sprites/characters/princess/princess-kokoshnik.png"),
-  "princess-dress":        require("../assets/sprites/characters/princess/princess-dress.png"),
-  "spring-2026-mirror":    require("../assets/sprites/characters/princess/spring-2026-mirrior.png"),
-  "fighter-helmet":        require("../assets/sprites/characters/warrior/fighter-helmet.png"),
-  "fighter-sword":         require("../assets/sprites/characters/warrior/fighter-sword.png"),
+  "monk-hat": require("../assets/sprites/characters/monk/monk-hat.png"),
+  "monk-pectoral-cross": require("../assets/sprites/characters/monk/monk-pectoral-cross.png"),
+  "monk-robes": require("../assets/sprites/characters/monk/monk-robes.png"),
+  "princess-kokoshnik": require("../assets/sprites/characters/princess/princess-kokoshnik.png"),
+  "princess-dress": require("../assets/sprites/characters/princess/princess-dress.png"),
+  "spring-2026-mirror": require("../assets/sprites/characters/princess/spring-2026-mirrior.png"),
+  "fighter-helmet": require("../assets/sprites/characters/warrior/fighter-helmet.png"),
+  "fighter-sword": require("../assets/sprites/characters/warrior/fighter-sword.png"),
 
   // ── Quest items (scrolls, drops) ─────────────────────────────────────────
   "help-wanted-scroll": require("../assets/sprites/quests/quest-scroll-temp.jpg"),
 
   // ── Spring 2026 seasonal items ────────────────────────────────────────────
-  "spring-kokoshnik-2026":    require("../assets/sprites/items/spring-kokoshnik-2026.png"),
+  "spring-kokoshnik-2026": require("../assets/sprites/items/spring-kokoshnik-2026.png"),
   "temp-princess-spring-dress": require("../assets/sprites/items/temp-princess-spring-dress.png"),
-   
-  "temp-spring-monk-stole":   require("../assets/sprites/items/temp-spring-20266-monk-Stole-of-the Life-Giver.png"),
-  "temp-spring-shield-2026":  require("../assets/sprites/items/temp-spring-shield-2026.png"),
+
+  "temp-spring-monk-stole": require("../assets/sprites/items/temp-spring-20266-monk-Stole-of-the Life-Giver.png"),
+  "temp-spring-shield-2026": require("../assets/sprites/items/temp-spring-shield-2026.png"),
 };
 
 /**
@@ -174,19 +174,21 @@ const CHARACTER_SET_MAP: Record<string, ImageSourcePropType> = {
 
 // Vanilla (base) character images by "<class>-<gender>", shown when no set is equipped.
 export const VANILLA_CHARACTER_IMAGES: Record<string, ImageSourcePropType> = {
-  "fighter-male":   require("../assets/sprites/characters/characters_final/fighter boy/vanilla fighter boy.png"),
+  "fighter-male": require("../assets/sprites/characters/characters_final/fighter boy/vanilla fighter boy.png"),
   "fighter-female": require("../assets/sprites/characters/characters_final/warrior girl/fighter girl_vanilla.png"),
-  "noble-male":     require("../assets/sprites/characters/characters_final/fighter boy/vanilla fighter boy.png"),
-  "noble-female":   require("../assets/sprites/characters/characters_final/noble girl/noble girl_vanilla.png"),
-  "monk-male":      require("../assets/sprites/characters/characters_final/monk guy/vanilla monk boy no cross.png"),
-  "monk-female":    require("../assets/sprites/characters/characters_final/nun girl/nun girl_vanilla 3.png"),
+  "noble-male": require("../assets/sprites/characters/characters_final/fighter boy/vanilla fighter boy.png"),
+  "noble-female": require("../assets/sprites/characters/characters_final/noble girl/noble girl_vanilla.png"),
+  "monk-male": require("../assets/sprites/characters/characters_final/monk guy/vanilla monk boy no cross.png"),
+  "monk-female": require("../assets/sprites/characters/characters_final/nun girl/nun girl_vanilla 3.png"),
 };
 
 /**
  * Resolves a character set image_path key to the full-character portrait PNG.
  * Returns null if the key is unknown (caller should fall back to base character).
  */
-export const resolveCharacterSetImage = (imagePath: string | null | undefined): ImageSourcePropType | null => {
+export const resolveCharacterSetImage = (
+  imagePath: string | null | undefined,
+): ImageSourcePropType | null => {
   if (!imagePath) return null;
   return CHARACTER_SET_MAP[imagePath] ?? null;
 };

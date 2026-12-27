@@ -66,8 +66,8 @@ interface ActiveQuest {
 
 const QUEST_IMAGE_MAP: Record<string, ImageSourcePropType> = {
   "spring-cleaning-temp": require("@/assets/sprites/quests/spring-cleaning-temp.jpg"),
-  "temp-witch":            require("@/assets/sprites/quests/temp-witch.jpg"),
-  "quest-placeholder":     require("@/assets/sprites/quests/quest-placeholder.png"),
+  "temp-witch": require("@/assets/sprites/quests/temp-witch.jpg"),
+  "quest-placeholder": require("@/assets/sprites/quests/quest-placeholder.png"),
 };
 
 interface QuestScrollItem {
@@ -84,7 +84,9 @@ const MiniBar = ({ value, max, color }: { value: number; max: number; color: str
   return (
     <View style={barStyles.track}>
       <View style={[barStyles.fill, { width: `${pct}%`, backgroundColor: color }]} />
-      <Text style={barStyles.label}>{value}/{max}</Text>
+      <Text style={barStyles.label}>
+        {value}/{max}
+      </Text>
     </View>
   );
 };
@@ -102,13 +104,19 @@ const MemberCard = ({ member }: { member: Member }) => {
       <Image source={charImg} style={cardStyles.portrait} resizeMode="contain" />
       <View style={cardStyles.info}>
         <Text style={cardStyles.handle}>{member.handle ?? "Pilgrim"}</Text>
-        <Text style={cardStyles.meta}>{classLabel} · Lv {member.level ?? 1}</Text>
+        <Text style={cardStyles.meta}>
+          {classLabel} · Lv {member.level ?? 1}
+        </Text>
         <View style={cardStyles.barRow}>
           <Image
             source={require("@/assets/sprites/ui-elements/pixel-heart-icon.png")}
             style={cardStyles.barIcon}
           />
-          <MiniBar value={member.current_health ?? 0} max={member.max_health ?? 20} color="#C81E32" />
+          <MiniBar
+            value={member.current_health ?? 0}
+            max={member.max_health ?? 20}
+            color="#C81E32"
+          />
         </View>
         <View style={cardStyles.barRow}>
           <Image
@@ -139,11 +147,12 @@ export default function MonasteryScreen() {
   const [questPickerVisible, setQuestPickerVisible] = useState(false);
 
   const hubLabel = CLASS_HUB_LABEL[playerClass?.toLowerCase()] ?? "Monastery";
-  const hubDesc =
-    CLASS_HUB_DESCRIPTION[playerClass?.toLowerCase()] ?? CLASS_HUB_DESCRIPTION.monk;
+  const hubDesc = CLASS_HUB_DESCRIPTION[playerClass?.toLowerCase()] ?? CLASS_HUB_DESCRIPTION.monk;
 
   const loadData = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
     if (!user) return;
     setUserId(user.id);
 
@@ -153,16 +162,24 @@ export default function MonasteryScreen() {
       .eq("id", user.id)
       .single();
 
-    if (!profile) { setLoading(false); return; }
+    if (!profile) {
+      setLoading(false);
+      return;
+    }
     setPlayerClass(profile.player_class ?? "monk");
 
     if (profile.group_id) {
       const { data: groupData } = await supabase
-        .from("groups").select("*").eq("id", profile.group_id).single();
+        .from("groups")
+        .select("*")
+        .eq("id", profile.group_id)
+        .single();
 
       const { data: membersData } = await supabase
         .from("profiles")
-        .select("id, handle, player_class, level, current_health, max_health, current_energeia, character_image_path")
+        .select(
+          "id, handle, player_class, level, current_health, max_health, current_energeia, character_image_path",
+        )
         .eq("group_id", profile.group_id);
 
       setGroup(groupData ?? null);
@@ -171,7 +188,9 @@ export default function MonasteryScreen() {
       // Active group quest
       const { data: progressRow } = await supabase
         .from("group_story_progress")
-        .select("id, quest_id, current_count, group_quests(title, quest_type, required_count, required_item_name, boss_difficulty, part_number, quest_image)")
+        .select(
+          "id, quest_id, current_count, group_quests(title, quest_type, required_count, required_item_name, boss_difficulty, part_number, quest_image)",
+        )
         .eq("group_id", profile.group_id)
         .eq("is_completed", false)
         .order("quest_id", { ascending: true })
@@ -243,10 +262,12 @@ export default function MonasteryScreen() {
     setLoading(false);
   }, []);
 
-  useFocusEffect(useCallback(() => {
-    setLoading(true);
-    loadData();
-  }, [loadData]));
+  useFocusEffect(
+    useCallback(() => {
+      setLoading(true);
+      loadData();
+    }, [loadData]),
+  );
 
   async function handleCreate() {
     if (!groupName.trim()) {
@@ -257,7 +278,8 @@ export default function MonasteryScreen() {
     const { data: newGroup, error } = await supabase
       .from("groups")
       .insert({ name: groupName.trim(), created_by: userId })
-      .select().single();
+      .select()
+      .single();
 
     if (error || !newGroup) {
       Alert.alert("Error", "Could not create group. Please try again.");
@@ -272,7 +294,10 @@ export default function MonasteryScreen() {
     if (joinOwnError) {
       // The group row exists but the creator is not in it. Say so rather than
       // closing the modal on a half-finished create.
-      Alert.alert("Error", "The group was created but you could not be added to it. Please try again.");
+      Alert.alert(
+        "Error",
+        "The group was created but you could not be added to it. Please try again.",
+      );
       setSaving(false);
       return;
     }
@@ -292,7 +317,10 @@ export default function MonasteryScreen() {
     }
     setSaving(true);
     const { data: foundGroup, error } = await supabase
-      .from("groups").select("id").eq("invite_code", code).single();
+      .from("groups")
+      .select("id")
+      .eq("invite_code", code)
+      .single();
 
     if (error || !foundGroup) {
       Alert.alert("Not Found", "No group found with that code. Check and try again.");
@@ -300,7 +328,9 @@ export default function MonasteryScreen() {
       return;
     }
     const { count } = await supabase
-      .from("profiles").select("id", { count: "exact", head: true }).eq("group_id", foundGroup.id);
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("group_id", foundGroup.id);
 
     if ((count ?? 0) >= MAX_MEMBERS) {
       Alert.alert("Group Full", "This group already has 4 members.");
@@ -341,7 +371,8 @@ export default function MonasteryScreen() {
       [
         { text: "Cancel", style: "cancel" },
         {
-          text: "Begin Quest", onPress: async () => {
+          text: "Begin Quest",
+          onPress: async () => {
             // Create shared progress row for the group
             const { error } = await supabase.from("group_story_progress").insert({
               group_id: group.id,
@@ -368,7 +399,7 @@ export default function MonasteryScreen() {
             loadData();
           },
         },
-      ]
+      ],
     );
   }
 
@@ -379,16 +410,15 @@ export default function MonasteryScreen() {
       [
         { text: "Cancel", style: "cancel" },
         {
-          text: "Abandon", style: "destructive", onPress: async () => {
+          text: "Abandon",
+          style: "destructive",
+          onPress: async () => {
             if (!activeQuest) return;
-            await supabase
-              .from("group_story_progress")
-              .delete()
-              .eq("id", activeQuest.progress_id);
+            await supabase.from("group_story_progress").delete().eq("id", activeQuest.progress_id);
             setActiveQuest(null);
           },
         },
-      ]
+      ],
     );
   }
 
@@ -396,7 +426,8 @@ export default function MonasteryScreen() {
     Alert.alert("Leave Group", `Are you sure you want to leave ${group?.name}?`, [
       { text: "Cancel", style: "cancel" },
       {
-        text: "Leave", style: "destructive",
+        text: "Leave",
+        style: "destructive",
         onPress: async () => {
           await supabase.from("profiles").update({ group_id: null }).eq("id", userId);
           setGroup(null);
@@ -423,7 +454,8 @@ export default function MonasteryScreen() {
       {!group ? (
         <View style={s.noGroupContainer}>
           <Text style={s.noGroupText}>
-            You are not part of a group yet. Create one or join a friend's to work on quests together.
+            You are not part of a group yet. Create one or join a friend's to work on quests
+            together.
           </Text>
           <TouchableOpacity style={s.primaryBtn} onPress={() => setCreateModalVisible(true)}>
             <Text style={s.primaryBtnText}>Create a Group</Text>
@@ -444,8 +476,12 @@ export default function MonasteryScreen() {
             </TouchableOpacity>
           </View>
 
-          <Text style={s.sectionHeader}>Members ({members.length}/{MAX_MEMBERS})</Text>
-          {members.map((m) => <MemberCard key={m.id} member={m} />)}
+          <Text style={s.sectionHeader}>
+            Members ({members.length}/{MAX_MEMBERS})
+          </Text>
+          {members.map((m) => (
+            <MemberCard key={m.id} member={m} />
+          ))}
 
           {/* Quest section */}
           <View style={s.sectionHeaderRow}>
@@ -473,7 +509,8 @@ export default function MonasteryScreen() {
                   : "Collection"}
               </Text>
               <Text style={s.questItemLabel}>
-                {activeQuest.required_item_name}: {activeQuest.current_count}/{activeQuest.required_count}
+                {activeQuest.required_item_name}: {activeQuest.current_count}/
+                {activeQuest.required_count}
               </Text>
               <View style={s.questBarTrack}>
                 <View
@@ -495,7 +532,7 @@ export default function MonasteryScreen() {
               <Text style={s.questPlaceholderTitle}>No Active Quest</Text>
               <Text style={s.questPlaceholderText}>
                 {questScrolls.length > 0
-                  ? "You have quest notices in your inventory. Tap \"+ Add Quest\" to begin one."
+                  ? 'You have quest notices in your inventory. Tap "+ Add Quest" to begin one.'
                   : `Complete positive habits to find a Help Wanted Notice. When someone in your ${hubLabel} finds one, they can start a quest for the whole group.`}
               </Text>
             </View>
@@ -520,10 +557,20 @@ export default function MonasteryScreen() {
               onChangeText={setGroupName}
               maxLength={40}
             />
-            <TouchableOpacity style={[s.primaryBtn, saving && s.disabledBtn]} onPress={handleCreate} disabled={saving}>
+            <TouchableOpacity
+              style={[s.primaryBtn, saving && s.disabledBtn]}
+              onPress={handleCreate}
+              disabled={saving}
+            >
               <Text style={s.primaryBtnText}>{saving ? "Creating..." : "Create"}</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={s.cancelBtn} onPress={() => { setCreateModalVisible(false); setGroupName(""); }}>
+            <TouchableOpacity
+              style={s.cancelBtn}
+              onPress={() => {
+                setCreateModalVisible(false);
+                setGroupName("");
+              }}
+            >
               <Text style={s.cancelBtnText}>Cancel</Text>
             </TouchableOpacity>
           </View>
@@ -545,10 +592,20 @@ export default function MonasteryScreen() {
               maxLength={6}
               autoCapitalize="characters"
             />
-            <TouchableOpacity style={[s.primaryBtn, saving && s.disabledBtn]} onPress={handleJoin} disabled={saving}>
+            <TouchableOpacity
+              style={[s.primaryBtn, saving && s.disabledBtn]}
+              onPress={handleJoin}
+              disabled={saving}
+            >
               <Text style={s.primaryBtnText}>{saving ? "Joining..." : "Join"}</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={s.cancelBtn} onPress={() => { setJoinModalVisible(false); setInviteCodeInput(""); }}>
+            <TouchableOpacity
+              style={s.cancelBtn}
+              onPress={() => {
+                setJoinModalVisible(false);
+                setInviteCodeInput("");
+              }}
+            >
               <Text style={s.cancelBtnText}>Cancel</Text>
             </TouchableOpacity>
           </View>
@@ -560,7 +617,9 @@ export default function MonasteryScreen() {
         <View style={s.modalOverlay}>
           <View style={s.modalBox}>
             <Text style={s.modalTitle}>Choose a Quest</Text>
-            <Text style={s.modalSubtext}>Select a notice from your inventory to begin a quest for your group.</Text>
+            <Text style={s.modalSubtext}>
+              Select a notice from your inventory to begin a quest for your group.
+            </Text>
             {questScrolls.map((scroll) => (
               <TouchableOpacity
                 key={scroll.inventoryId}
@@ -635,7 +694,9 @@ const barStyles = StyleSheet.create({
   },
   fill: {
     position: "absolute",
-    left: 0, top: 0, bottom: 0,
+    left: 0,
+    top: 0,
+    bottom: 0,
     borderRadius: 3,
   },
   label: {
@@ -818,7 +879,9 @@ const s = StyleSheet.create({
   },
   questBarFill: {
     position: "absolute",
-    left: 0, top: 0, bottom: 0,
+    left: 0,
+    top: 0,
+    bottom: 0,
     borderRadius: 6,
   },
   abandonBtn: {

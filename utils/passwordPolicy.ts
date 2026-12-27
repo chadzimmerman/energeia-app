@@ -13,9 +13,7 @@
  */
 export const MIN_PASSWORD_LENGTH = 8;
 
-export type PasswordCheck =
-  | { valid: true }
-  | { valid: false; error: string };
+export type PasswordCheck = { valid: true } | { valid: false; error: string };
 
 /** Checks a newly chosen password: signup, reset, and change all share this. */
 export function checkNewPassword(password: string, confirm?: string): PasswordCheck {

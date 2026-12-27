@@ -47,7 +47,7 @@ export async function resetTutorial(userId: string): Promise<void> {
 interface Spotlight {
   cx: number; // 0–1 fraction of screen width
   cy: number; // 0–1 fraction of screen height
-  r: number;  // ring radius in px
+  r: number; // ring radius in px
 }
 
 interface TutorialStep {
@@ -98,7 +98,9 @@ const STEPS: TutorialStep[] = [
         <Text style={{ fontStyle: "italic" }}>theosis</Text>
         {" if you found your way all the way here!\n\nWait... what? "}
         <Text style={{ fontStyle: "italic" }}>B-kawk?!</Text>
-        {" What is theosis? You don't know?!\n\nTheosis is participation in the energies of this land — the "}
+        {
+          " What is theosis? You don't know?!\n\nTheosis is participation in the energies of this land — the "
+        }
         <Text style={{ fontStyle: "italic" }}>Energeia</Text>
         {". "}
         <Text style={{ fontStyle: "italic" }}>Cluck cluck…</Text>
@@ -110,15 +112,23 @@ const STEPS: TutorialStep[] = [
     tabRoute: "/(tabs)",
   },
   {
-    title: <>{"Welcome to the World of "}<Text style={{ fontStyle: "italic" }}>Energe.ia</Text></>,
+    title: (
+      <>
+        {"Welcome to the World of "}
+        <Text style={{ fontStyle: "italic" }}>Energe.ia</Text>
+      </>
+    ),
     body: (
       <>
         {"Well then — "}
         <Text style={{ fontStyle: "italic" }}>cluck</Text>
-        {" — this is your little retreat from the world. A place to tend your daily habits, grow in virtue, and walk the ancient paths.\n\n"}
-        <Text style={{ fontStyle: "italic" }}>Cluck cluck…</Text>
-        {" "}
-        <Text style={{ fontStyle: "italic" }}>The fathers of our traditions walk with you here.</Text>
+        {
+          " — this is your little retreat from the world. A place to tend your daily habits, grow in virtue, and walk the ancient paths.\n\n"
+        }
+        <Text style={{ fontStyle: "italic" }}>Cluck cluck…</Text>{" "}
+        <Text style={{ fontStyle: "italic" }}>
+          The fathers of our traditions walk with you here.
+        </Text>
       </>
     ),
     spotlight: null,
@@ -144,7 +154,9 @@ const STEPS: TutorialStep[] = [
       <>
         {"❤️ "}
         <Text style={{ fontStyle: "italic" }}>Health</Text>
-        {" keeps you standing. Let it reach zero and you'll face a hard reset: your level progress will reset to 1, and a random item will disappear. "}
+        {
+          " keeps you standing. Let it reach zero and you'll face a hard reset: your level progress will reset to 1, and a random item will disappear. "
+        }
         <Text style={{ fontStyle: "italic" }}>B-kawk!</Text>
         {"\n\n⚡ "}
         <Text style={{ fontStyle: "italic" }}>Energeia</Text>
@@ -165,7 +177,9 @@ const STEPS: TutorialStep[] = [
         <Text style={{ fontStyle: "italic" }}>Cluck.</Text>
         {"\n\nTap a habit's name to change it. Hold the grip on the left to move it around. "}
         <Text style={{ fontStyle: "italic" }}>Bwak!</Text>
-        {"\n\nAll those who came before you tended themselves as farmers till soil. Tend to yourself diligently as they did."}
+        {
+          "\n\nAll those who came before you tended themselves as farmers till soil. Tend to yourself diligently as they did."
+        }
       </>
     ),
     spotlight: { cx: 0.5, cy: 0.693, r: 88 },
@@ -182,7 +196,9 @@ const STEPS: TutorialStep[] = [
         <Text style={{ fontStyle: "italic" }}>Bwak bwak!</Text>
         {"\n\n⊖ marks a stumble — lose some health and reset the streak. "}
         <Text style={{ fontStyle: "italic" }}>Cluck cluck…</Text>
-        {"\n\nIt's alright. One father once told me 'Struggle until your last breath!' He was very wise."}
+        {
+          "\n\nIt's alright. One father once told me 'Struggle until your last breath!' He was very wise."
+        }
       </>
     ),
     spotlight: { cx: 0.5, cy: 0.693, r: 88 },
@@ -195,7 +211,9 @@ const STEPS: TutorialStep[] = [
       <>
         {"Every choice gets written down in color. "}
         <Text style={{ fontStyle: "italic" }}>Cluck.</Text>
-        {" Green for the good days, red for the hard ones.\n\nTap any day on the calendar to see what happened. "}
+        {
+          " Green for the good days, red for the hard ones.\n\nTap any day on the calendar to see what happened. "
+        }
         <Text style={{ fontStyle: "italic" }}>Bwak!</Text>
         {" Honest records make for honest growth."}
       </>
@@ -212,7 +230,9 @@ const STEPS: TutorialStep[] = [
         <Text style={{ fontStyle: "italic" }}>Energeia</Text>
         {" on sacred items over in the market. "}
         <Text style={{ fontStyle: "italic" }}>B-kawk!</Text>
-        {" Equip what you earn.\n\nSome items do more than just look nice, if you know what I mean. "}
+        {
+          " Equip what you earn.\n\nSome items do more than just look nice, if you know what I mean. "
+        }
         <Text style={{ fontStyle: "italic" }}>Cluck cluck…</Text>
       </>
     ),
@@ -244,7 +264,7 @@ const STEPS: TutorialStep[] = [
         {" Everything you're building.\n\nCome back here when you want to see how far you've come."}
       </>
     ),
-    spotlight: { cx: 0.20, cy: 0.30, r: 70 },
+    spotlight: { cx: 0.2, cy: 0.3, r: 70 },
     cardSide: "bottom",
     tabRoute: "/(tabs)/settings",
   },
@@ -270,7 +290,9 @@ const buildLastStepBody = (_playerClass?: string): React.ReactNode => (
   <>
     {"This hermitage awaits your practice and prayers.\n\n"}
     <Text style={{ fontStyle: "italic" }}>Bwak!</Text>
-    {" Every good work matters. Tend to your habits — they're the heartbeat of this little retreat from the world. "}
+    {
+      " Every good work matters. Tend to your habits — they're the heartbeat of this little retreat from the world. "
+    }
     <Text style={{ fontStyle: "italic" }}>Cluck cluck…</Text>
     {"\n\n☩  Your journey has only just begun.  ☩"}
   </>
@@ -442,18 +464,12 @@ export default function TutorialOverlay({
     step.cardSide === "top"
       ? { top: topOffset }
       : step.cardSide === "bottom"
-      ? { bottom: 56 }
-      : { top: H * 0.22 };
+        ? { bottom: 56 }
+        : { top: H * 0.22 };
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="none"
-      statusBarTranslucent
-    >
+    <Modal visible={visible} transparent animationType="none" statusBarTranslucent>
       <Animated.View style={[styles.overlay, { opacity: overlayOpacity }]}>
-
         {/* ── Skip ─────────────────────────────────────────────── */}
         <TouchableOpacity style={styles.skipButton} onPress={skip}>
           <Text style={styles.skipText}>Skip</Text>
@@ -525,10 +541,7 @@ export default function TutorialOverlay({
           {/* Progress dots */}
           <View style={styles.dotsRow}>
             {STEPS.map((_, i) => (
-              <View
-                key={i}
-                style={[styles.dot, i === stepIndex && styles.dotActive]}
-              />
+              <View key={i} style={[styles.dot, i === stepIndex && styles.dotActive]} />
             ))}
           </View>
 
@@ -540,11 +553,7 @@ export default function TutorialOverlay({
               disabled={isFirst}
               accessibilityLabel="Previous step"
             >
-              <FontAwesome
-                name="chevron-left"
-                size={13}
-                color="rgba(255,255,255,0.5)"
-              />
+              <FontAwesome name="chevron-left" size={13} color="rgba(255,255,255,0.5)" />
               <Text style={styles.backText}>Back</Text>
             </TouchableOpacity>
 
@@ -553,9 +562,7 @@ export default function TutorialOverlay({
               onPress={goNext}
               accessibilityLabel={isLast ? "Begin journey" : "Next step"}
             >
-              <Text style={styles.nextText}>
-                {isLast ? "Begin  ☩" : "Next"}
-              </Text>
+              <Text style={styles.nextText}>{isLast ? "Begin  ☩" : "Next"}</Text>
               {!isLast && (
                 <FontAwesome
                   name="chevron-right"
@@ -574,188 +581,189 @@ export default function TutorialOverlay({
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
-const makeStyles = (seasonColor: string) => StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(6, 2, 20, 0.80)",
-  },
+const makeStyles = (seasonColor: string) =>
+  StyleSheet.create({
+    overlay: {
+      flex: 1,
+      backgroundColor: "rgba(6, 2, 20, 0.80)",
+    },
 
-  skipButton: {
-    position: "absolute",
-    top: Platform.OS === "ios" ? 58 : 22,
-    right: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.20)",
-  },
-  skipText: {
-    color: "rgba(255,255,255,0.50)",
-    fontSize: 13,
-    letterSpacing: 0.3,
-  },
+    skipButton: {
+      position: "absolute",
+      top: Platform.OS === "ios" ? 58 : 22,
+      right: 20,
+      paddingHorizontal: 14,
+      paddingVertical: 7,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: "rgba(255,255,255,0.20)",
+    },
+    skipText: {
+      color: "rgba(255,255,255,0.50)",
+      fontSize: 13,
+      letterSpacing: 0.3,
+    },
 
-  ring: {
-    position: "absolute",
-    borderWidth: 2,
-    borderColor: seasonColor,
-    shadowColor: seasonColor,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 1,
-    shadowRadius: 14,
-    elevation: 12,
-  },
+    ring: {
+      position: "absolute",
+      borderWidth: 2,
+      borderColor: seasonColor,
+      shadowColor: seasonColor,
+      shadowOffset: { width: 0, height: 0 },
+      shadowOpacity: 1,
+      shadowRadius: 14,
+      elevation: 12,
+    },
 
-  card: {
-    position: "absolute",
-    left: 20,
-    right: 20,
-    backgroundColor: "#fff",
-    borderRadius: 18,
-    padding: 22,
-    borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.08)",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.55,
-    shadowRadius: 16,
-    elevation: 14,
-  },
+    card: {
+      position: "absolute",
+      left: 20,
+      right: 20,
+      backgroundColor: "#fff",
+      borderRadius: 18,
+      padding: 22,
+      borderWidth: 1,
+      borderColor: "rgba(0,0,0,0.08)",
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 6 },
+      shadowOpacity: 0.55,
+      shadowRadius: 16,
+      elevation: 14,
+    },
 
-  cluckText: {
-    fontSize: 12,
-    color: "rgba(0,0,0,0.30)",
-    fontStyle: "italic",
-    textAlign: "center",
-    marginTop: 10,
-  },
+    cluckText: {
+      fontSize: 12,
+      color: "rgba(0,0,0,0.30)",
+      fontStyle: "italic",
+      textAlign: "center",
+      marginTop: 10,
+    },
 
-  henryMascot: {
-    position: "absolute",
-    left: 4,
-    width: 104,
-    height: 104,
-    zIndex: 20,
-  },
+    henryMascot: {
+      position: "absolute",
+      left: 4,
+      width: 104,
+      height: 104,
+      zIndex: 20,
+    },
 
-  speechTail: {
-    position: "absolute",
-    top: -12,
-    left: 24,
-    width: 0,
-    height: 0,
-    borderLeftWidth: 10,
-    borderRightWidth: 10,
-    borderBottomWidth: 12,
-    borderLeftColor: "transparent",
-    borderRightColor: "transparent",
-    borderBottomColor: "#fff",
-  },
+    speechTail: {
+      position: "absolute",
+      top: -12,
+      left: 24,
+      width: 0,
+      height: 0,
+      borderLeftWidth: 10,
+      borderRightWidth: 10,
+      borderBottomWidth: 12,
+      borderLeftColor: "transparent",
+      borderRightColor: "transparent",
+      borderBottomColor: "#fff",
+    },
 
-  speechTailBottom: {
-    position: "absolute",
-    bottom: -12,
-    left: 24,
-    width: 0,
-    height: 0,
-    borderLeftWidth: 10,
-    borderRightWidth: 10,
-    borderTopWidth: 12,
-    borderLeftColor: "transparent",
-    borderRightColor: "transparent",
-    borderTopColor: "#fff",
-  },
+    speechTailBottom: {
+      position: "absolute",
+      bottom: -12,
+      left: 24,
+      width: 0,
+      height: 0,
+      borderLeftWidth: 10,
+      borderRightWidth: 10,
+      borderTopWidth: 12,
+      borderLeftColor: "transparent",
+      borderRightColor: "transparent",
+      borderTopColor: "#fff",
+    },
 
-  stepCounter: {
-    fontSize: 11,
-    color: "rgba(0,0,0,0.35)",
-    textAlign: "center",
-    letterSpacing: 1.4,
-    marginBottom: 8,
-    textTransform: "uppercase",
-  },
+    stepCounter: {
+      fontSize: 11,
+      color: "rgba(0,0,0,0.35)",
+      textAlign: "center",
+      letterSpacing: 1.4,
+      marginBottom: 8,
+      textTransform: "uppercase",
+    },
 
-  title: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: "#1a1a2e",
-    textAlign: "center",
-    letterSpacing: 0.4,
-    marginBottom: 12,
-  },
+    title: {
+      fontSize: 20,
+      fontWeight: "700",
+      color: "#1a1a2e",
+      textAlign: "center",
+      letterSpacing: 0.4,
+      marginBottom: 12,
+    },
 
-  rule: {
-    height: 1,
-    backgroundColor: "rgba(167, 55, 253, 0.26)",
-    marginBottom: 12,
-  },
+    rule: {
+      height: 1,
+      backgroundColor: "rgba(167, 55, 253, 0.26)",
+      marginBottom: 12,
+    },
 
-  bodyScroll: {
-    maxHeight: H * 0.30,
-  },
+    bodyScroll: {
+      maxHeight: H * 0.3,
+    },
 
-  body: {
-    fontSize: 17,
-    color: "#444",
-    lineHeight: 26,
-    textAlign: "center",
-  },
+    body: {
+      fontSize: 17,
+      color: "#444",
+      lineHeight: 26,
+      textAlign: "center",
+    },
 
-  dotsRow: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    marginTop: 16,
-    marginBottom: 2,
-    gap: 5,
-  },
+    dotsRow: {
+      flexDirection: "row",
+      justifyContent: "center",
+      alignItems: "center",
+      marginTop: 16,
+      marginBottom: 2,
+      gap: 5,
+    },
 
-  dot: {
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: "rgba(0,0,0,0.15)",
-  },
+    dot: {
+      width: 5,
+      height: 5,
+      borderRadius: 3,
+      backgroundColor: "rgba(0,0,0,0.15)",
+    },
 
-  dotActive: {
-    width: 16,
-    backgroundColor: seasonColor,
-  },
+    dotActive: {
+      width: 16,
+      backgroundColor: seasonColor,
+    },
 
-  navRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: 16,
-  },
+    navRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginTop: 16,
+    },
 
-  backButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    gap: 6,
-  },
+    backButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+      gap: 6,
+    },
 
-  backText: {
-    color: "rgba(0,0,0,0.45)",
-    fontSize: 14,
-  },
+    backText: {
+      color: "rgba(0,0,0,0.45)",
+      fontSize: 14,
+    },
 
-  nextButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: seasonColor,
-    borderRadius: 12,
-    paddingHorizontal: 22,
-    paddingVertical: 11,
-  },
+    nextButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: seasonColor,
+      borderRadius: 12,
+      paddingHorizontal: 22,
+      paddingVertical: 11,
+    },
 
-  nextText: {
-    color: "#fff",
-    fontWeight: "700",
-    fontSize: 15,
-    letterSpacing: 0.3,
-  },
-});
+    nextText: {
+      color: "#fff",
+      fontWeight: "700",
+      fontSize: 15,
+      letterSpacing: 0.3,
+    },
+  });

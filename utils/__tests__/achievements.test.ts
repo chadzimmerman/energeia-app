@@ -53,9 +53,7 @@ describe("ALL_ACHIEVEMENTS", () => {
 describe("getAchievementImageSource", () => {
   it("returns the real art when achieved", () => {
     const key = ALL_ACHIEVEMENTS[0].imageKey;
-    expect(getAchievementImageSource(key, true)).not.toBe(
-      getAchievementImageSource(key, false),
-    );
+    expect(getAchievementImageSource(key, true)).not.toBe(getAchievementImageSource(key, false));
   });
 
   it("returns the same blank icon for every unearned achievement", () => {

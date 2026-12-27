@@ -31,21 +31,20 @@ import {
 // ── Local animal image map ────────────────────────────────────────────────────
 // Metro requires static require() paths — add new animals here as art is added.
 
- 
 const ANIMAL_IMAGE_MAP: Record<string, ImageSourcePropType> = {
-  hen:      require("../../../assets/sprites/animals/new_animals/hen.png"),
+  hen: require("../../../assets/sprites/animals/new_animals/hen.png"),
   bear_cub: require("../../../assets/sprites/animals/new_animals/bear_cub.png"),
-  bunny:    require("../../../assets/sprites/animals/new_animals/bunny.png"),
-  calf:     require("../../../assets/sprites/animals/new_animals/calf.png"),
+  bunny: require("../../../assets/sprites/animals/new_animals/bunny.png"),
+  calf: require("../../../assets/sprites/animals/new_animals/calf.png"),
   duckling: require("../../../assets/sprites/animals/new_animals/duckling.png"),
   goat_kid: require("../../../assets/sprites/animals/new_animals/goat_kid.png"),
   hedgehog: require("../../../assets/sprites/animals/new_animals/hedgehog.png"),
-  kitten:   require("../../../assets/sprites/animals/new_animals/kitten.png"),
-  lamb:     require("../../../assets/sprites/animals/new_animals/lamb.png"),
-  mouse:    require("../../../assets/sprites/animals/new_animals/mouse.png"),
-  pig:      require("../../../assets/sprites/animals/new_animals/pig.png"),
-  pony:     require("../../../assets/sprites/animals/new_animals/pony.png"),
-  puppy:    require("../../../assets/sprites/animals/new_animals/puppy.png"),
+  kitten: require("../../../assets/sprites/animals/new_animals/kitten.png"),
+  lamb: require("../../../assets/sprites/animals/new_animals/lamb.png"),
+  mouse: require("../../../assets/sprites/animals/new_animals/mouse.png"),
+  pig: require("../../../assets/sprites/animals/new_animals/pig.png"),
+  pony: require("../../../assets/sprites/animals/new_animals/pony.png"),
+  puppy: require("../../../assets/sprites/animals/new_animals/puppy.png"),
   squirrel: require("../../../assets/sprites/animals/new_animals/squirrel.png"),
 };
 
@@ -67,10 +66,10 @@ const getCurrentSeason = (): string => {
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 interface StableAnimal {
-  id: string;           // item_master_id
+  id: string; // item_master_id
   name: string;
   defaultPetName: string;
-  customPetName: string | null;  // user's rename, overrides defaultPetName
+  customPetName: string | null; // user's rename, overrides defaultPetName
   imageSource: ImageSourcePropType;
   price: number;
   flavorText: string;
@@ -78,7 +77,7 @@ interface StableAnimal {
   isSeasonal: boolean;
   season: string | null;
   isSubscriberOnly: boolean;
-  inventoryId: string | null;   // null = not owned
+  inventoryId: string | null; // null = not owned
   isEquipped: boolean;
   happiness: number;
   /** How many times the player has renamed this animal. First one is free. */
@@ -103,12 +102,10 @@ const AnimalCard: React.FC<{
     onPress={() => onPress(animal)}
     activeOpacity={0.75}
   >
-    <Image
-      source={animal.imageSource}
-      style={styles.cardImage}
-      resizeMode="contain"
-    />
-    <Text style={styles.cardName} numberOfLines={2}>{animal.defaultPetName}</Text>
+    <Image source={animal.imageSource} style={styles.cardImage} resizeMode="contain" />
+    <Text style={styles.cardName} numberOfLines={2}>
+      {animal.defaultPetName}
+    </Text>
     {animal.isSeasonal && (
       <View style={styles.seasonBadge}>
         <Text style={styles.seasonBadgeText}>{animal.season ?? "Seasonal"}</Text>
@@ -137,26 +134,28 @@ const OwnedAnimalCard: React.FC<{
 
   return (
     <TouchableOpacity
-      style={[styles.card, styles.ownedCard, { borderColor: seasonColor, width: cardSize, height: cardSize * 1.4 }]}
-    onPress={() => onPress(animal)}
-    activeOpacity={0.75}
-  >
-    <Image
-      source={animal.imageSource}
-      style={styles.cardImage}
-      resizeMode="contain"
-    />
-    <Text style={styles.cardName} numberOfLines={2}>{animal.defaultPetName}</Text>
-    <View style={[styles.priceRow, animal.isEquipped && styles.equippedBadge]}>
-      <FontAwesome
-        name={animal.isEquipped ? "check" : "plus"}
-        size={12}
-        color={animal.isEquipped ? "#2ECC71" : "#A06E00"}
-      />
-      <Text style={[styles.priceText, animal.isEquipped && styles.equippedText]}>
-        {animal.isEquipped ? "Equipped" : "Equip"}
+      style={[
+        styles.card,
+        styles.ownedCard,
+        { borderColor: seasonColor, width: cardSize, height: cardSize * 1.4 },
+      ]}
+      onPress={() => onPress(animal)}
+      activeOpacity={0.75}
+    >
+      <Image source={animal.imageSource} style={styles.cardImage} resizeMode="contain" />
+      <Text style={styles.cardName} numberOfLines={2}>
+        {animal.defaultPetName}
       </Text>
-    </View>
+      <View style={[styles.priceRow, animal.isEquipped && styles.equippedBadge]}>
+        <FontAwesome
+          name={animal.isEquipped ? "check" : "plus"}
+          size={12}
+          color={animal.isEquipped ? "#2ECC71" : "#A06E00"}
+        />
+        <Text style={[styles.priceText, animal.isEquipped && styles.equippedText]}>
+          {animal.isEquipped ? "Equipped" : "Equip"}
+        </Text>
+      </View>
     </TouchableOpacity>
   );
 };
@@ -173,7 +172,17 @@ const AnimalModal: React.FC<{
   onClose: () => void;
   onPurchaseSuccess: () => void;
   onEquipSuccess: () => void;
-}> = ({ visible, animal, playerEnergeia, userId, isSubscriber, allAnimalItemIds, onClose, onPurchaseSuccess, onEquipSuccess }) => {
+}> = ({
+  visible,
+  animal,
+  playerEnergeia,
+  userId,
+  isSubscriber,
+  allAnimalItemIds,
+  onClose,
+  onPurchaseSuccess,
+  onEquipSuccess,
+}) => {
   const { seasonColor } = useSeason();
   const router = useRouter();
   const [nameInput, setNameInput] = useState("");
@@ -193,7 +202,7 @@ const AnimalModal: React.FC<{
       setRenameCount(animal.renameCount ?? 0);
       setIsEditingName(false);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animal?.inventoryId]);
 
   if (!animal) return null;
@@ -204,15 +213,13 @@ const AnimalModal: React.FC<{
 
   const handleBuy = async () => {
     try {
-      const { error: invError } = await supabase
-        .from("user_inventory")
-        .insert({
-          user_id: userId,
-          item_master_id: animal.id,
-          // Adopted animals arrive already named, rather than leaning on the
-          // display falling back to the item default.
-          pet_name: animal.defaultPetName,
-        });
+      const { error: invError } = await supabase.from("user_inventory").insert({
+        user_id: userId,
+        item_master_id: animal.id,
+        // Adopted animals arrive already named, rather than leaning on the
+        // display falling back to the item default.
+        pet_name: animal.defaultPetName,
+      });
 
       if (invError) throw invError;
 
@@ -228,9 +235,18 @@ const AnimalModal: React.FC<{
         grantAchievement(userId, "first_pet");
 
         // all_pets: own every animal item
-        const { data: allAnimals } = await supabase.from("items_master").select("id").eq("type", "animal");
-        const { data: ownedAnimals } = await supabase.from("user_inventory").select("item_master_id").eq("user_id", userId);
-        const ownedIds = new Set([...(ownedAnimals ?? []).map((r: any) => r.item_master_id), animal.id]);
+        const { data: allAnimals } = await supabase
+          .from("items_master")
+          .select("id")
+          .eq("type", "animal");
+        const { data: ownedAnimals } = await supabase
+          .from("user_inventory")
+          .select("item_master_id")
+          .eq("user_id", userId);
+        const ownedIds = new Set([
+          ...(ownedAnimals ?? []).map((r: any) => r.item_master_id),
+          animal.id,
+        ]);
         if (allAnimals && allAnimals.length > 0 && allAnimals.every((a: any) => ownedIds.has(a.id)))
           grantAchievement(userId, "all_pets");
       }
@@ -390,7 +406,11 @@ const AnimalModal: React.FC<{
 
           {isOwned ? (
             // ── Owned animal — barn view ──────────────────────────────
-            <ScrollView style={{ width: "100%" }} contentContainerStyle={{ alignItems: "center", paddingTop: 8 }} showsVerticalScrollIndicator={false}>
+            <ScrollView
+              style={{ width: "100%" }}
+              contentContainerStyle={{ alignItems: "center", paddingTop: 8 }}
+              showsVerticalScrollIndicator={false}
+            >
               {/* Barn background with animal */}
               <View style={modal.barnContainer}>
                 <Image
@@ -410,10 +430,20 @@ const AnimalModal: React.FC<{
                     maxLength={MAX_PET_NAME_LENGTH}
                     autoFocus
                   />
-                  <TouchableOpacity onPress={handleSaveName} disabled={isSavingName} style={{ padding: 4 }}>
+                  <TouchableOpacity
+                    onPress={handleSaveName}
+                    disabled={isSavingName}
+                    style={{ padding: 4 }}
+                  >
                     <FontAwesome name="check" size={20} color="#2ECC71" />
                   </TouchableOpacity>
-                  <TouchableOpacity onPress={() => { setIsEditingName(false); setNameInput(savedName); }} style={{ padding: 4 }}>
+                  <TouchableOpacity
+                    onPress={() => {
+                      setIsEditingName(false);
+                      setNameInput(savedName);
+                    }}
+                    style={{ padding: 4 }}
+                  >
                     <FontAwesome name="times" size={20} color="#E74C3C" />
                   </TouchableOpacity>
                 </View>
@@ -456,7 +486,10 @@ const AnimalModal: React.FC<{
                   <Text style={modal.buyText}>UNEQUIP</Text>
                 </TouchableOpacity>
               ) : (
-                <TouchableOpacity style={[modal.buyBtn, { backgroundColor: seasonColor }]} onPress={handleEquip}>
+                <TouchableOpacity
+                  style={[modal.buyBtn, { backgroundColor: seasonColor }]}
+                  onPress={handleEquip}
+                >
                   <FontAwesome name="check-circle" size={15} color="#fff" />
                   <Text style={modal.buyText}>EQUIP COMPANION</Text>
                 </TouchableOpacity>
@@ -476,7 +509,10 @@ const AnimalModal: React.FC<{
               <Text style={modal.desc}>{animal.description}</Text>
 
               <TouchableOpacity
-                style={[modal.buyBtn, isLocked ? modal.subscriberBtn : !canAfford && modal.disabledBtn]}
+                style={[
+                  modal.buyBtn,
+                  isLocked ? modal.subscriberBtn : !canAfford && modal.disabledBtn,
+                ]}
                 onPress={handleBuy}
                 disabled={isLocked || !canAfford}
               >
@@ -537,7 +573,9 @@ export default function StableScreen() {
       // Fetch inventory with equipped state and pet data
       const { data: inventory, error: inventoryError } = await supabase
         .from("user_inventory")
-        .select("id, item_master_id, is_equipped, pet_name, pet_rename_count, happiness, happiness_decay_date, last_pet_tap_date")
+        .select(
+          "id, item_master_id, is_equipped, pet_name, pet_rename_count, happiness, happiness_decay_date, last_pet_tap_date",
+        )
         .eq("user_id", uid);
 
       // Surfaced rather than swallowed: this select names pet_rename_count, so
@@ -558,12 +596,24 @@ export default function StableScreen() {
           daysDecay = Math.max(0, diffDays - 1);
         }
         const newHappiness = Math.max(0, (inv.happiness ?? 5) - daysDecay);
-        await supabase.from("user_inventory").update({ happiness: newHappiness, happiness_decay_date: today }).eq("id", inv.id);
+        await supabase
+          .from("user_inventory")
+          .update({ happiness: newHappiness, happiness_decay_date: today })
+          .eq("id", inv.id);
         inv.happiness = newHappiness;
       }
 
       // Build a map: item_master_id → owned data
-      const ownedMap: Record<string, { inventoryId: string; isEquipped: boolean; happiness: number; customPetName: string | null; renameCount: number }> = {};
+      const ownedMap: Record<
+        string,
+        {
+          inventoryId: string;
+          isEquipped: boolean;
+          happiness: number;
+          customPetName: string | null;
+          renameCount: number;
+        }
+      > = {};
       (inventory ?? []).forEach((inv: any) => {
         ownedMap[inv.item_master_id] = {
           inventoryId: inv.id,
@@ -577,32 +627,36 @@ export default function StableScreen() {
       const currentSeason = getCurrentSeason();
 
       const mapped = (items ?? []).map((item) => {
-          const isOutOfSeason = !item.is_permanent && !!item.season && !item.season.startsWith(currentSeason);
-          return {
-            id: item.id,
-            name: item.name,
-            defaultPetName: item.default_pet_name ?? item.name,
-            customPetName: ownedMap[item.id]?.customPetName ?? null,
-            imageSource: resolveAnimalImage(item.image_path ?? ""),
-            price: item.base_energeia_cost,
-            flavorText: item.flavor_text,
-            description: item.description,
-            isSeasonal: !item.is_permanent,
-            season: item.season ?? null,
-            isSubscriberOnly: (item.is_subscriber_only ?? false) || isOutOfSeason,
-            inventoryId: ownedMap[item.id]?.inventoryId ?? null,
-            isEquipped: ownedMap[item.id]?.isEquipped ?? false,
-            happiness: ownedMap[item.id]?.happiness ?? 5,
-            renameCount: ownedMap[item.id]?.renameCount ?? 0,
-          };
-        });
+        const isOutOfSeason =
+          !item.is_permanent && !!item.season && !item.season.startsWith(currentSeason);
+        return {
+          id: item.id,
+          name: item.name,
+          defaultPetName: item.default_pet_name ?? item.name,
+          customPetName: ownedMap[item.id]?.customPetName ?? null,
+          imageSource: resolveAnimalImage(item.image_path ?? ""),
+          price: item.base_energeia_cost,
+          flavorText: item.flavor_text,
+          description: item.description,
+          isSeasonal: !item.is_permanent,
+          season: item.season ?? null,
+          isSubscriberOnly: (item.is_subscriber_only ?? false) || isOutOfSeason,
+          inventoryId: ownedMap[item.id]?.inventoryId ?? null,
+          isEquipped: ownedMap[item.id]?.isEquipped ?? false,
+          happiness: ownedMap[item.id]?.happiness ?? 5,
+          renameCount: ownedMap[item.id]?.renameCount ?? 0,
+        };
+      });
 
       setAnimals(mapped);
     } catch (e: any) {
       console.error("Stable load error:", e.message);
       // Showing an empty stable with no explanation reads as "you own nothing",
       // which is a far worse lie than an error message.
-      Alert.alert("Could Not Load the Stable", "Something went wrong. Please try again in a moment.");
+      Alert.alert(
+        "Could Not Load the Stable",
+        "Something went wrong. Please try again in a moment.",
+      );
     } finally {
       setLoading(false);
     }
@@ -611,7 +665,9 @@ export default function StableScreen() {
   useFocusEffect(
     useCallback(() => {
       const load = async () => {
-        const { data: { session } } = await supabase.auth.getSession();
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
         if (session?.user) {
           setUserId(session.user.id);
           fetchStableData(session.user.id);
@@ -621,10 +677,10 @@ export default function StableScreen() {
     }, [fetchStableData]),
   );
 
-  const myAnimals        = animals.filter((a) => a.inventoryId !== null);
-  const shopAnimals      = animals.filter((a) => a.inventoryId === null);
-  const regular          = shopAnimals.filter((a) => !a.isSeasonal && !a.isSubscriberOnly);
-  const inSeason         = shopAnimals.filter((a) => a.isSeasonal && !a.isSubscriberOnly);
+  const myAnimals = animals.filter((a) => a.inventoryId !== null);
+  const shopAnimals = animals.filter((a) => a.inventoryId === null);
+  const regular = shopAnimals.filter((a) => !a.isSeasonal && !a.isSubscriberOnly);
+  const inSeason = shopAnimals.filter((a) => a.isSeasonal && !a.isSubscriberOnly);
   const subscriberLocked = shopAnimals.filter((a) => a.isSubscriberOnly);
 
   // All owned animal item IDs — used to unequip all before equipping a new one
@@ -651,8 +707,7 @@ export default function StableScreen() {
 
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.innkeeperText}>
-          "Care for your animals as you care for your soul — with patience and
-          devotion."
+          "Care for your animals as you care for your soul — with patience and devotion."
         </Text>
 
         {/* My Companions */}
@@ -897,7 +952,13 @@ const modal = StyleSheet.create({
   currencyText: { fontWeight: "600", color: "#333", fontSize: 14 },
   image: { width: 110, height: 110, marginTop: 20, marginBottom: 12 },
   name: { fontSize: 22, fontWeight: "bold", color: "#333", textAlign: "center", marginBottom: 4 },
-  flavor: { fontSize: 13, color: "#9370DB", fontStyle: "italic", textAlign: "center", marginBottom: 8 },
+  flavor: {
+    fontSize: 13,
+    color: "#9370DB",
+    fontStyle: "italic",
+    textAlign: "center",
+    marginBottom: 8,
+  },
   desc: { fontSize: 14, color: "#555", textAlign: "center", marginBottom: 12 },
   buyBtn: {
     backgroundColor: "#5D4037",

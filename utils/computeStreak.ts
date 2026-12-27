@@ -18,8 +18,7 @@ export type LogMap = Map<string, string>;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-export const toKey = (d: Date) =>
-  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const toKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 /**
  * Derives a streak level from habit log history.

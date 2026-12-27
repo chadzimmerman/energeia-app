@@ -1,14 +1,7 @@
 import { supabase } from "@/utils/supabase";
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useState } from "react";
-import {
-  Image,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 interface ClassQuest {
   id: number;
@@ -31,15 +24,29 @@ const CLASS_LABELS: Record<string, string> = {
 };
 
 const CLASS_DESCRIPTIONS: Record<string, string> = {
-  monk:     "The path of theosis — through silence, fasting, and noetic warfare.",
-  fighter:  "The way of the warrior — discipline, courage, and righteous battle.",
+  monk: "The path of theosis — through silence, fasting, and noetic warfare.",
+  fighter: "The way of the warrior — discipline, courage, and righteous battle.",
   princess: "The crown of humility — service, generosity, and ancient wisdom.",
   nobleman: "The burden of the throne — just rule, stewardship, and righteous sovereignty.",
 };
 
 const ProgressBar = ({ progress, color = "#2ECC71" }: { progress: number; color?: string }) => (
-  <View style={{ height: 10, width: "100%", backgroundColor: "#E0E0E0", borderRadius: 5, overflow: "hidden" }}>
-    <View style={{ height: "100%", width: `${Math.min(Math.max(progress * 100, 0), 100)}%`, backgroundColor: color }} />
+  <View
+    style={{
+      height: 10,
+      width: "100%",
+      backgroundColor: "#E0E0E0",
+      borderRadius: 5,
+      overflow: "hidden",
+    }}
+  >
+    <View
+      style={{
+        height: "100%",
+        width: `${Math.min(Math.max(progress * 100, 0), 100)}%`,
+        backgroundColor: color,
+      }}
+    />
   </View>
 );
 
@@ -52,7 +59,9 @@ export default function JourneyScreen() {
 
   const loadJourneyData = useCallback(async () => {
     setLoading(true);
-    const { data: { session } } = await supabase.auth.getSession();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
     if (!session) return;
 
     // Get user's class
@@ -88,7 +97,9 @@ export default function JourneyScreen() {
       .in("story_id", questIds.length > 0 ? questIds : [-1]);
 
     const progressMap: Record<number, any> = {};
-    progressData?.forEach((p) => { progressMap[p.story_id] = p; });
+    progressData?.forEach((p) => {
+      progressMap[p.story_id] = p;
+    });
 
     // Auto-init: if user has no progress on Part 1, start it
     if (questData && questData.length > 0) {
@@ -108,7 +119,11 @@ export default function JourneyScreen() {
     setLoading(false);
   }, []);
 
-  useFocusEffect(useCallback(() => { loadJourneyData(); }, [loadJourneyData]));
+  useFocusEffect(
+    useCallback(() => {
+      loadJourneyData();
+    }, [loadJourneyData]),
+  );
 
   const handleTogglePause = async (questId: number) => {
     const current = userProgress[questId];
@@ -123,13 +138,21 @@ export default function JourneyScreen() {
     }
   };
 
-  if (loading) return <View style={styles.container}><Text>Loading your journey...</Text></View>;
+  if (loading)
+    return (
+      <View style={styles.container}>
+        <Text>Loading your journey...</Text>
+      </View>
+    );
 
-  if (!userClass) return (
-    <View style={styles.container}>
-      <Text style={styles.emptyText}>You haven't chosen a class yet. Visit the character screen to begin your journey.</Text>
-    </View>
-  );
+  if (!userClass)
+    return (
+      <View style={styles.container}>
+        <Text style={styles.emptyText}>
+          You haven't chosen a class yet. Visit the character screen to begin your journey.
+        </Text>
+      </View>
+    );
 
   return (
     <ScrollView style={styles.container}>
@@ -287,7 +310,10 @@ const styles = StyleSheet.create({
   },
   lockOverlay: {
     position: "absolute",
-    top: 0, left: 0, right: 0, bottom: 0,
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     backgroundColor: "rgba(0,0,0,0.05)",
     justifyContent: "center",
     alignItems: "center",

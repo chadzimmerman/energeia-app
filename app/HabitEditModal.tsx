@@ -5,14 +5,7 @@ import { useSeason } from "@/contexts/SeasonContext";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { StatusBar } from "expo-status-bar";
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  Alert,
-  Modal,
-  Platform,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
-} from "react-native";
+import { Alert, Modal, Platform, StyleSheet, TextInput, TouchableOpacity } from "react-native";
 
 interface Habit {
   id: string;
@@ -89,10 +82,7 @@ export default function HabitEditModal({
       return;
     }
     if (!isPositive && !isNegative) {
-      Alert.alert(
-        "Error",
-        "A habit must be either Positive, Negative, or both."
-      );
+      Alert.alert("Error", "A habit must be either Positive, Negative, or both.");
       return;
     }
 
@@ -115,10 +105,7 @@ export default function HabitEditModal({
       onClose();
     } catch (e: any) {
       console.error("Habit Update Error:", e.message);
-      Alert.alert(
-        "Error Saving Habit",
-        "Could not save changes. Please try again."
-      );
+      Alert.alert("Error Saving Habit", "Could not save changes. Please try again.");
     } finally {
       setIsSaving(false);
     }
@@ -147,26 +134,18 @@ export default function HabitEditModal({
               onClose();
             } catch (e: any) {
               console.error("Habit Delete Error:", e.message);
-              Alert.alert(
-                "Error Deleting Habit",
-                "Could not delete habit. Please try again."
-              );
+              Alert.alert("Error Deleting Habit", "Could not delete habit. Please try again.");
             } finally {
               setIsSaving(false);
             }
           },
         },
-      ]
+      ],
     );
   };
 
   return (
-    <Modal
-      animationType="slide"
-      transparent={false}
-      visible={isVisible}
-      onRequestClose={onClose}
-    >
+    <Modal animationType="slide" transparent={false} visible={isVisible} onRequestClose={onClose}>
       <View style={styles.container}>
         {/* 1. Header */}
         <View style={styles.header}>
@@ -200,17 +179,8 @@ export default function HabitEditModal({
               style={[styles.controlButton, isPositive && styles.activeControl]}
               onPress={() => setIsPositive((prev) => !prev)}
             >
-              <FontAwesome
-                name="plus"
-                size={30}
-                color={isPositive ? "#fff" : Colors.light.tint}
-              />
-              <Text
-                style={[
-                  styles.controlText,
-                  isPositive && styles.activeControlText,
-                ]}
-              >
+              <FontAwesome name="plus" size={30} color={isPositive ? "#fff" : Colors.light.tint} />
+              <Text style={[styles.controlText, isPositive && styles.activeControlText]}>
                 Positive
               </Text>
             </TouchableOpacity>
@@ -219,17 +189,8 @@ export default function HabitEditModal({
               style={[styles.controlButton, isNegative && styles.activeControl]}
               onPress={() => setIsNegative((prev) => !prev)}
             >
-              <FontAwesome
-                name="minus"
-                size={30}
-                color={isNegative ? "#fff" : Colors.light.tint}
-              />
-              <Text
-                style={[
-                  styles.controlText,
-                  isNegative && styles.activeControlText,
-                ]}
-              >
+              <FontAwesome name="minus" size={30} color={isNegative ? "#fff" : Colors.light.tint} />
+              <Text style={[styles.controlText, isNegative && styles.activeControlText]}>
                 Negative
               </Text>
             </TouchableOpacity>
@@ -289,11 +250,7 @@ export default function HabitEditModal({
         {/* 5. Danger Zone */}
         <View style={styles.controlSection}>
           <Text style={styles.sectionTitle}>DANGER ZONE</Text>
-          <TouchableOpacity
-            style={styles.deleteButton}
-            onPress={handleDelete}
-            disabled={isSaving}
-          >
+          <TouchableOpacity style={styles.deleteButton} onPress={handleDelete} disabled={isSaving}>
             <FontAwesome name="trash" size={16} color="#fff" />
             <Text style={styles.deleteButtonText}>Delete This Habit</Text>
           </TouchableOpacity>
@@ -305,155 +262,156 @@ export default function HabitEditModal({
   );
 }
 
-const makeStyles = (seasonColor: string, seasonDarkColor: string) => StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F0F0F0",
-  },
+const makeStyles = (seasonColor: string, seasonDarkColor: string) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: "#F0F0F0",
+    },
 
-  // --- Header ---
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: seasonColor,
-    paddingHorizontal: 15,
-    paddingBottom: 15,
-    paddingTop: Platform.OS === "ios" ? 55 : 15,
-  },
-  headerTitle: {
-    color: "#fff",
-    fontSize: 18,
-    fontWeight: "bold",
-  },
-  headerAction: {
-    color: "#fff",
-    fontSize: 16,
-    minWidth: 60,
-  },
-  headerActionBold: {
-    fontWeight: "bold",
-    textAlign: "right",
-  },
+    // --- Header ---
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      backgroundColor: seasonColor,
+      paddingHorizontal: 15,
+      paddingBottom: 15,
+      paddingTop: Platform.OS === "ios" ? 55 : 15,
+    },
+    headerTitle: {
+      color: "#fff",
+      fontSize: 18,
+      fontWeight: "bold",
+    },
+    headerAction: {
+      color: "#fff",
+      fontSize: 16,
+      minWidth: 60,
+    },
+    headerActionBold: {
+      fontWeight: "bold",
+      textAlign: "right",
+    },
 
-  // --- Input Section ---
-  inputSection: {
-    paddingHorizontal: 15,
-    paddingVertical: 15,
-    backgroundColor: seasonColor,
-  },
-  textInput: {
-    backgroundColor: seasonDarkColor,
-    color: "#fff",
-    borderRadius: 8,
-    padding: 15,
-    fontSize: 16,
-  },
-  titleInput: {
-    height: 50,
-  },
+    // --- Input Section ---
+    inputSection: {
+      paddingHorizontal: 15,
+      paddingVertical: 15,
+      backgroundColor: seasonColor,
+    },
+    textInput: {
+      backgroundColor: seasonDarkColor,
+      color: "#fff",
+      borderRadius: 8,
+      padding: 15,
+      fontSize: 16,
+    },
+    titleInput: {
+      height: 50,
+    },
 
-  // --- Controls Section ---
-  controlSection: {
-    paddingHorizontal: 15,
-    paddingVertical: 10,
-  },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: "bold",
-    color: "#A9A9A9",
-    marginBottom: 8,
-  },
+    // --- Controls Section ---
+    controlSection: {
+      paddingHorizontal: 15,
+      paddingVertical: 10,
+    },
+    sectionTitle: {
+      fontSize: 13,
+      fontWeight: "bold",
+      color: "#A9A9A9",
+      marginBottom: 8,
+    },
 
-  // Controls Row (Positive/Negative)
-  controlRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    backgroundColor: "#fff",
-    borderRadius: 10,
-    overflow: "hidden",
-  },
-  controlButton: {
-    flex: 1,
-    alignItems: "center",
-    paddingVertical: 20,
-    backgroundColor: "#fff",
-  },
-  activeControl: {
-    backgroundColor: Colors.light.tint,
-  },
-  controlText: {
-    marginTop: 5,
-    fontWeight: "600",
-    color: Colors.light.tint,
-  },
-  activeControlText: {
-    color: "#fff",
-  },
+    // Controls Row (Positive/Negative)
+    controlRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      backgroundColor: "#fff",
+      borderRadius: 10,
+      overflow: "hidden",
+    },
+    controlButton: {
+      flex: 1,
+      alignItems: "center",
+      paddingVertical: 20,
+      backgroundColor: "#fff",
+    },
+    activeControl: {
+      backgroundColor: Colors.light.tint,
+    },
+    controlText: {
+      marginTop: 5,
+      fontWeight: "600",
+      color: Colors.light.tint,
+    },
+    activeControlText: {
+      color: "#fff",
+    },
 
-  // Difficulty Row
-  difficultyRow: {
-    flexDirection: "row",
-    justifyContent: "space-around",
-    backgroundColor: "#fff",
-    borderRadius: 10,
-    overflow: "hidden",
-    paddingVertical: 10,
-  },
-  difficultyButton: {
-    flex: 1,
-    alignItems: "center",
-    paddingVertical: 5,
-  },
-  difficultyLabel: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#555",
-  },
-  starContainer: {
-    flexDirection: "row",
-    marginTop: 4,
-  },
+    // Difficulty Row
+    difficultyRow: {
+      flexDirection: "row",
+      justifyContent: "space-around",
+      backgroundColor: "#fff",
+      borderRadius: 10,
+      overflow: "hidden",
+      paddingVertical: 10,
+    },
+    difficultyButton: {
+      flex: 1,
+      alignItems: "center",
+      paddingVertical: 5,
+    },
+    difficultyLabel: {
+      fontSize: 14,
+      fontWeight: "600",
+      color: "#555",
+    },
+    starContainer: {
+      flexDirection: "row",
+      marginTop: 4,
+    },
 
-  // Danger Zone
-  deleteButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#E74C3C",
-    padding: 15,
-    borderRadius: 10,
-    gap: 8,
-  },
-  deleteButtonText: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: "#fff",
-  },
-  resetRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  resetButton: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#DCDCDC",
-    alignItems: "center",
-    backgroundColor: "#fff",
-  },
-  activeReset: {
-    backgroundColor: seasonColor,
-    borderColor: seasonColor,
-  },
-  resetText: {
-    fontSize: 14,
-    color: "#666",
-  },
-  activeResetText: {
-    color: "#fff",
-    fontWeight: "600",
-  },
-});
+    // Danger Zone
+    deleteButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: "#E74C3C",
+      padding: 15,
+      borderRadius: 10,
+      gap: 8,
+    },
+    deleteButtonText: {
+      fontSize: 16,
+      fontWeight: "bold",
+      color: "#fff",
+    },
+    resetRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      gap: 8,
+    },
+    resetButton: {
+      flex: 1,
+      paddingVertical: 10,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: "#DCDCDC",
+      alignItems: "center",
+      backgroundColor: "#fff",
+    },
+    activeReset: {
+      backgroundColor: seasonColor,
+      borderColor: seasonColor,
+    },
+    resetText: {
+      fontSize: 14,
+      color: "#666",
+    },
+    activeResetText: {
+      color: "#fff",
+      fontWeight: "600",
+    },
+  });

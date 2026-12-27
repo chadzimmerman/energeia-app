@@ -75,7 +75,9 @@ const FeedbackModal = ({
 
     setSubmitting(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       const { error } = await supabase.from("feedback").insert({
         user_id: session?.user.id ?? null,
         type,
@@ -87,7 +89,15 @@ const FeedbackModal = ({
       Alert.alert(
         type === "bug" ? "Bug Reported" : "Feedback Sent",
         "Thank you! Your message has been received.",
-        [{ text: "OK", onPress: () => { setMessage(""); onClose(); } }],
+        [
+          {
+            text: "OK",
+            onPress: () => {
+              setMessage("");
+              onClose();
+            },
+          },
+        ],
       );
     } catch (e: any) {
       Alert.alert("Error", e.message);
@@ -106,14 +116,13 @@ const FeedbackModal = ({
           <TouchableOpacity onPress={onClose} disabled={submitting}>
             <Text style={modalStyles.cancelText}>Cancel</Text>
           </TouchableOpacity>
-          <Text style={modalStyles.title}>
-            {type === "bug" ? "Report a Bug" : "Send Feedback"}
-          </Text>
+          <Text style={modalStyles.title}>{type === "bug" ? "Report a Bug" : "Send Feedback"}</Text>
           <TouchableOpacity onPress={handleSubmit} disabled={submitting}>
-            {submitting
-              ? <ActivityIndicator color={seasonColor} />
-              : <Text style={[modalStyles.submitText, { color: seasonColor }]}>Send</Text>
-            }
+            {submitting ? (
+              <ActivityIndicator color={seasonColor} />
+            ) : (
+              <Text style={[modalStyles.submitText, { color: seasonColor }]}>Send</Text>
+            )}
           </TouchableOpacity>
         </View>
 
@@ -167,16 +176,11 @@ const AboutSection = ({
         {section.items.map((item, index) => (
           <TouchableOpacity
             key={item.id}
-            style={[
-              aboutStyles.item,
-              index < section.items.length - 1 && aboutStyles.separator,
-            ]}
+            style={[aboutStyles.item, index < section.items.length - 1 && aboutStyles.separator]}
             onPress={() => handlePress(item)}
           >
             <Text style={aboutStyles.label}>{item.label}</Text>
-            {item.detail && (
-              <Text style={aboutStyles.detailText}>{item.detail}</Text>
-            )}
+            {item.detail && <Text style={aboutStyles.detailText}>{item.detail}</Text>}
           </TouchableOpacity>
         ))}
       </View>

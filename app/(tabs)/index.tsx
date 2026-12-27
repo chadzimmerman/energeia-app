@@ -3,12 +3,7 @@ import HabitList from "@/components/HabitList";
 import { View } from "@/components/Themed";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
-import {
-  Alert,
-  ActivityIndicator,
-  StyleSheet,
-  Text,
-} from "react-native";
+import { Alert, ActivityIndicator, StyleSheet, Text } from "react-native";
 import { supabase } from "../../utils/supabase";
 import { useSeason } from "@/contexts/SeasonContext";
 import { sumEquippedBuff, type EquippedBuffRow } from "@/utils/statBonuses";
@@ -20,11 +15,51 @@ import { useProfile } from "@/contexts/ProfileContext";
 import TutorialOverlay, { hasTutorialBeenSeen } from "@/components/TutorialOverlay";
 
 const TUTORIAL_MOCK_HABITS = [
-  { id: "mock-1", title: "No Smoking",                          is_positive: false, is_negative: true,  streak_level: -2, difficulty: 6, reset_frequency: "daily"  },
-  { id: "mock-2", title: "Donate food to women's shelter",      is_positive: true,  is_negative: true,  streak_level: 0,  difficulty: 5, reset_frequency: "weekly" },
-  { id: "mock-3", title: "Volunteer at the homeless shelter",   is_positive: true,  is_negative: false, streak_level: 4,  difficulty: 7, reset_frequency: "weekly" },
-  { id: "mock-4", title: "Attend Divine Liturgy",               is_positive: true,  is_negative: false, streak_level: 2,  difficulty: 5, reset_frequency: "weekly" },
-  { id: "mock-5", title: "Read for 20 minutes",                 is_positive: true,  is_negative: false, streak_level: 1,  difficulty: 3, reset_frequency: "daily"  },
+  {
+    id: "mock-1",
+    title: "No Smoking",
+    is_positive: false,
+    is_negative: true,
+    streak_level: -2,
+    difficulty: 6,
+    reset_frequency: "daily",
+  },
+  {
+    id: "mock-2",
+    title: "Donate food to women's shelter",
+    is_positive: true,
+    is_negative: true,
+    streak_level: 0,
+    difficulty: 5,
+    reset_frequency: "weekly",
+  },
+  {
+    id: "mock-3",
+    title: "Volunteer at the homeless shelter",
+    is_positive: true,
+    is_negative: false,
+    streak_level: 4,
+    difficulty: 7,
+    reset_frequency: "weekly",
+  },
+  {
+    id: "mock-4",
+    title: "Attend Divine Liturgy",
+    is_positive: true,
+    is_negative: false,
+    streak_level: 2,
+    difficulty: 5,
+    reset_frequency: "weekly",
+  },
+  {
+    id: "mock-5",
+    title: "Read for 20 minutes",
+    is_positive: true,
+    is_negative: false,
+    streak_level: 1,
+    difficulty: 3,
+    reset_frequency: "daily",
+  },
 ];
 
 interface Habit {
@@ -36,7 +71,6 @@ interface Habit {
   streak_level: number;
   reset_frequency: string;
 }
-
 
 //item drop percents for seasonal stories
 // ── Shared damage formula ─────────────────────────────────────────────────────
@@ -98,7 +132,13 @@ const checkStoryDrop = async (
     // Collection quests: keep the 1-in-6 random drop
     let increment = 1;
     if (isFightQuest) {
-      increment = await calculateBossDamage(userId, difficulty, playerClass, level, currentEnergeia);
+      increment = await calculateBossDamage(
+        userId,
+        difficulty,
+        playerClass,
+        level,
+        currentEnergeia,
+      );
     } else {
       const didDrop = Math.random() < DROP_CHANCE;
       if (!didDrop) return;
@@ -153,10 +193,7 @@ const checkStoryDrop = async (
             updateData.current_health = profile.max_health;
           }
 
-          await supabase
-            .from("profiles")
-            .update(updateData)
-            .eq("id", userId);
+          await supabase.from("profiles").update(updateData).eq("id", userId);
         }
 
         // 2. Unlock Next Part (if it exists)
@@ -170,9 +207,7 @@ const checkStoryDrop = async (
         if (nextStory) {
           await supabase
             .from("user_story_progress")
-            .insert([
-              { user_id: userId, story_id: nextStory.id, current_count: 0 },
-            ]);
+            .insert([{ user_id: userId, story_id: nextStory.id, current_count: 0 }]);
         }
 
         // 3. Grant class-specific seasonal equipment reward (final parts only)
@@ -196,10 +231,17 @@ const checkStoryDrop = async (
 
             if (rewardItem) {
               rewardItemName = rewardItem.name;
-              await supabase.from("user_inventory").upsert(
-                { user_id: userId, item_master_id: rewardItem.id, quantity: 1, is_equipped: false },
-                { onConflict: "user_id, item_master_id", ignoreDuplicates: true },
-              );
+              await supabase
+                .from("user_inventory")
+                .upsert(
+                  {
+                    user_id: userId,
+                    item_master_id: rewardItem.id,
+                    quantity: 1,
+                    is_equipped: false,
+                  },
+                  { onConflict: "user_id, item_master_id", ignoreDuplicates: true },
+                );
             }
           }
         }
@@ -277,10 +319,7 @@ const checkBossAttack = async (userId: string) => {
 
     const newHealth = Math.max(profileData.current_health - totalDamage, 0);
 
-    await supabase
-      .from("profiles")
-      .update({ current_health: newHealth })
-      .eq("id", userId);
+    await supabase.from("profiles").update({ current_health: newHealth }).eq("id", userId);
 
     await supabase
       .from("user_story_progress")
@@ -331,14 +370,27 @@ const checkScrollDrop = async (userId: string): Promise<void> => {
 
   Alert.alert(
     "📜 Help Wanted!",
-    "You found a notice from the town center — someone needs help at the old healer's cottage. Check your inventory!"
+    "You found a notice from the town center — someone needs help at the old healer's cottage. Check your inventory!",
   );
 };
 
 export default function HabitScreen() {
   const { seasonBackground } = useSeason();
   const router = useRouter();
-  const { profile, equippedCharacterSet, equippedOverlays, animalCompanion, petName, petTappedToday, handlePetTap, wallItems, floorItems, handItems, characterBgColors, refreshProfile } = useProfile();
+  const {
+    profile,
+    equippedCharacterSet,
+    equippedOverlays,
+    animalCompanion,
+    petName,
+    petTappedToday,
+    handlePetTap,
+    wallItems,
+    floorItems,
+    handItems,
+    characterBgColors,
+    refreshProfile,
+  } = useProfile();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [habits, setHabits] = useState<Habit[]>([]);
@@ -348,7 +400,6 @@ export default function HabitScreen() {
   const [isDeathModalVisible, setIsDeathModalVisible] = useState(false);
   const [deathLostItemName, setDeathLostItemName] = useState<string | null>(null);
   const [isTutorialVisible, setIsTutorialVisible] = useState(false);
-
 
   const fetchHabits = useCallback(async (currentUserId: string) => {
     try {
@@ -371,10 +422,7 @@ export default function HabitScreen() {
   const handleReorder = useCallback(async (reorderedHabits: Habit[]) => {
     setHabits(reorderedHabits); // optimistic update — UI moves instantly
     for (let i = 0; i < reorderedHabits.length; i++) {
-      await supabase
-        .from("user_habits")
-        .update({ order_index: i })
-        .eq("id", reorderedHabits[i].id);
+      await supabase.from("user_habits").update({ order_index: i }).eq("id", reorderedHabits[i].id);
     }
   }, []);
 
@@ -384,7 +432,9 @@ export default function HabitScreen() {
       setLoading(true);
       setError(null);
       try {
-        const { data: { session } } = await supabase.auth.getSession();
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
         const user = session?.user;
         if (user) {
           setUserId(user.id);
@@ -428,9 +478,13 @@ export default function HabitScreen() {
           await refreshProfile();
 
           // Anniversary achievements — checked lazily on each focus
-          const { data: { session } } = await supabase.auth.getSession();
+          const {
+            data: { session },
+          } = await supabase.auth.getSession();
           if (session?.user?.created_at) {
-            const yearsOld = (Date.now() - new Date(session.user.created_at).getTime()) / (1000 * 60 * 60 * 24 * 365.25);
+            const yearsOld =
+              (Date.now() - new Date(session.user.created_at).getTime()) /
+              (1000 * 60 * 60 * 24 * 365.25);
             if (yearsOld >= 1) grantAchievement(userId, "year_1");
             if (yearsOld >= 2) grantAchievement(userId, "year_2");
             if (yearsOld >= 3) grantAchievement(userId, "year_3");
@@ -468,12 +522,17 @@ export default function HabitScreen() {
     // Yellow (0):     no bonus,          full penalty
     // Red (<0):       no bonus,          25% heavier penalty
     const streakTier =
-      streakLevel >= 7 ? "blue" :
-      streakLevel >= 1 ? "green" :
-      streakLevel === 0 ? "yellow" : "red";
+      streakLevel >= 7 ? "blue" : streakLevel >= 1 ? "green" : streakLevel === 0 ? "yellow" : "red";
 
-    const streakBonus  = streakTier === "blue" ? 2 : streakTier === "green" ? 1 : 0;
-    const penaltyMult  = streakTier === "blue" ? 0.5 : streakTier === "green" ? 0.75 : streakTier === "yellow" ? 1.0 : 1.25;
+    const streakBonus = streakTier === "blue" ? 2 : streakTier === "green" ? 1 : 0;
+    const penaltyMult =
+      streakTier === "blue"
+        ? 0.5
+        : streakTier === "green"
+          ? 0.75
+          : streakTier === "yellow"
+            ? 1.0
+            : 1.25;
 
     let healthChange = 0;
     let energeiaChange = 0;
@@ -481,7 +540,7 @@ export default function HabitScreen() {
     if (direction === "up") {
       energeiaChange = rewardMagnitude + streakBonus;
     } else if (direction === "down") {
-      healthChange   = -Math.round(penaltyMagnitude * healthDamageMultiplier * penaltyMult);
+      healthChange = -Math.round(penaltyMagnitude * healthDamageMultiplier * penaltyMult);
       energeiaChange = -Math.round(penaltyMagnitude * penaltyMult);
     }
 
@@ -489,10 +548,7 @@ export default function HabitScreen() {
   };
 
   // SCORE HABIT
-  const handleScoreHabit = async (
-    habitId: string,
-    direction: "up" | "down",
-  ) => {
+  const handleScoreHabit = async (habitId: string, direction: "up" | "down") => {
     if (!userId) {
       console.error("Cannot score habit: User ID not available.");
       return;
@@ -507,8 +563,7 @@ export default function HabitScreen() {
         .eq("user_id", userId)
         .single();
 
-      if (habitFetchError || !habitData)
-        throw habitFetchError || new Error("Habit not found.");
+      if (habitFetchError || !habitData) throw habitFetchError || new Error("Habit not found.");
 
       const { is_positive, is_negative, streak_level, difficulty, reset_frequency } = habitData;
 
@@ -575,15 +630,24 @@ export default function HabitScreen() {
       // 4. Fetch Profile Details (for current stats)
       const { data: profileData, error: profileFetchError } = await supabase
         .from("profiles")
-        .select("current_health, max_health, base_max_health, current_energeia, level, energeia_currency, player_class")
+        .select(
+          "current_health, max_health, base_max_health, current_energeia, level, energeia_currency, player_class",
+        )
         .eq("id", userId)
         .single();
 
       if (profileFetchError || !profileData)
         throw profileFetchError || new Error("Profile not found.");
 
-      const { current_health, max_health, base_max_health, current_energeia, level, energeia_currency, player_class } =
-        profileData;
+      const {
+        current_health,
+        max_health,
+        base_max_health,
+        current_energeia,
+        level,
+        energeia_currency,
+        player_class,
+      } = profileData;
 
       // 5. Apply Stat Changes
       // Sum bonuses from all currently equipped items
@@ -622,10 +686,10 @@ export default function HabitScreen() {
         const cls = player_class?.toLowerCase();
         if (cls === "monk") {
           // Monk: +10% to XP earned
-          newEnergeia += Math.round(energeiaChange * 0.10);
+          newEnergeia += Math.round(energeiaChange * 0.1);
         } else if (cls === "noble") {
           // Noble: +10% to coin wallet
-          newCurrency += Math.round(energeiaChange * 0.10);
+          newCurrency += Math.round(energeiaChange * 0.1);
         }
         // Fighter: gear bonus feeds into boss damage and health growth
 
@@ -730,14 +794,16 @@ export default function HabitScreen() {
       if (profileError) throw profileError;
 
       if (didLevelUp) {
-        alert(`You have reached Level ${newLevel}!\nMax health increased to ${newMaxHealth} and fully restored.`);
+        alert(
+          `You have reached Level ${newLevel}!\nMax health increased to ${newMaxHealth} and fully restored.`,
+        );
       }
 
       // --- ACHIEVEMENT GRANTS ---
       if (direction === "up") {
         grantAchievement(userId, "first_task");
-        if (newStreakLevel >= 7)   grantAchievement(userId, "streak_7");
-        if (newStreakLevel >= 30)  grantAchievement(userId, "streak_30");
+        if (newStreakLevel >= 7) grantAchievement(userId, "streak_7");
+        if (newStreakLevel >= 30) grantAchievement(userId, "streak_30");
         if (newStreakLevel >= 180) grantAchievement(userId, "streak_180");
         if (newStreakLevel >= 365) grantAchievement(userId, "streak_365");
       }
@@ -799,11 +865,7 @@ export default function HabitScreen() {
   if (loading) {
     return (
       <View style={styles.container}>
-        <ActivityIndicator
-          size="large"
-          color="#0000ff"
-          style={styles.loading}
-        />
+        <ActivityIndicator size="large" color="#0000ff" style={styles.loading} />
         <Text style={styles.text}>Connecting to the Monastery...</Text>
       </View>
     );
@@ -814,8 +876,7 @@ export default function HabitScreen() {
       <View style={styles.container}>
         <Text style={styles.errorText}>Database Error: {error}</Text>
         <Text style={styles.subtitle}>
-          Please check your Supabase credentials, network connection, and RLS
-          policies.
+          Please check your Supabase credentials, network connection, and RLS policies.
         </Text>
       </View>
     );

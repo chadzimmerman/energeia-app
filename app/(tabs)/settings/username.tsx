@@ -24,7 +24,9 @@ export default function UsernameScreen() {
 
   useEffect(() => {
     const load = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       if (!session?.user) return;
       setUserId(session.user.id);
 
@@ -112,7 +114,11 @@ export default function UsernameScreen() {
       </View>
 
       <TouchableOpacity
-        style={[styles.saveButton, { backgroundColor: seasonColor }, saving && styles.saveButtonDisabled]}
+        style={[
+          styles.saveButton,
+          { backgroundColor: seasonColor },
+          saving && styles.saveButtonDisabled,
+        ]}
         onPress={handleSave}
         disabled={saving}
       >
@@ -125,7 +131,6 @@ export default function UsernameScreen() {
     </View>
   );
 }
-
 
 const styles = StyleSheet.create({
   container: {

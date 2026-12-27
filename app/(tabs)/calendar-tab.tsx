@@ -31,15 +31,34 @@ const buildTutorialMockLogs = (): { [key: string]: { status: HabitStatus; notes:
   const month = String(now.getMonth() + 1).padStart(2, "0");
   const today = now.getDate();
   const entries: [number, HabitStatus][] = [
-    [1, "green"], [2, "green"], [3, "orange"], [4, "green"], [5, "red"],
-    [6, "green"], [7, "green"], [8, "green"], [9, "red"], [10, "green"],
-    [11, "orange"], [12, "green"], [13, "green"], [14, "green"], [15, "red"],
-    [16, "green"], [17, "green"], [18, "orange"], [19, "green"], [20, "green"],
+    [1, "green"],
+    [2, "green"],
+    [3, "orange"],
+    [4, "green"],
+    [5, "red"],
+    [6, "green"],
+    [7, "green"],
+    [8, "green"],
+    [9, "red"],
+    [10, "green"],
+    [11, "orange"],
+    [12, "green"],
+    [13, "green"],
+    [14, "green"],
+    [15, "red"],
+    [16, "green"],
+    [17, "green"],
+    [18, "orange"],
+    [19, "green"],
+    [20, "green"],
   ];
   return Object.fromEntries(
     entries
       .filter(([day]) => day <= today)
-      .map(([day, status]) => [`${year}-${month}-${String(day).padStart(2, "0")}`, { status, notes: "" }])
+      .map(([day, status]) => [
+        `${year}-${month}-${String(day).padStart(2, "0")}`,
+        { status, notes: "" },
+      ]),
   );
 };
 
@@ -48,9 +67,7 @@ const screenWidth = Dimensions.get("window").width;
 // Calculate the size of a single day cell for a 7-column grid with padding
 const totalHorizontalPadding = 40; // 20px on each side of the main calendar container
 const gap = 5; // Gap between days
-const dayCellSize = Math.floor(
-  (screenWidth - totalHorizontalPadding - 6 * gap) / 7,
-);
+const dayCellSize = Math.floor((screenWidth - totalHorizontalPadding - 6 * gap) / 7);
 
 // --- MOCK DATA & TYPES ---
 
@@ -74,12 +91,9 @@ const STATUS_COLORS = {
   grey: "#ECF0F1", // Untracked/Blank
 };
 
-
-
 // --- UTILITY FUNCTIONS ---
 
-const getMonthName = (date: Date) =>
-  date.toLocaleString("default", { month: "long" });
+const getMonthName = (date: Date) => date.toLocaleString("default", { month: "long" });
 
 /**
  * Calculates the day structure for the given month/year.
@@ -126,13 +140,7 @@ interface DayCellProps {
 /**
  * Renders a single calendar day cell.
  */
-const DayCell: React.FC<DayCellProps> = ({
-  day,
-  year,
-  month,
-  status,
-  onDayPress,
-}) => {
+const DayCell: React.FC<DayCellProps> = ({ day, year, month, status, onDayPress }) => {
   if (day === null) {
     return <View style={calendarStyles.dayCellBlank} />;
   }
@@ -155,9 +163,7 @@ const DayCell: React.FC<DayCellProps> = ({
 
   const isToday = fullDate.toDateString() === new Date().toDateString();
   const textColor =
-    status === "grey"
-      ? calendarStyles.dayText_grey.color
-      : calendarStyles.dayText.color;
+    status === "grey" ? calendarStyles.dayText_grey.color : calendarStyles.dayText.color;
 
   return (
     <TouchableOpacity
@@ -185,10 +191,7 @@ interface CalendarViewProps {
 /**
  * Main calendar view with month navigation.
  */
-const CalendarView: React.FC<CalendarViewProps> = ({
-  onDayPress,
-  habitLogs,
-}) => {
+const CalendarView: React.FC<CalendarViewProps> = ({ onDayPress, habitLogs }) => {
   // Start date (March 2026 as seen in the screenshot)
   const [currentDate, setCurrentDate] = useState(new Date());
 
@@ -196,15 +199,11 @@ const CalendarView: React.FC<CalendarViewProps> = ({
   const month = currentDate.getMonth();
 
   const handlePrevMonth = () => {
-    setCurrentDate(
-      (prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1),
-    );
+    setCurrentDate((prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1));
   };
 
   const handleNextMonth = () => {
-    setCurrentDate(
-      (prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1),
-    );
+    setCurrentDate((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1));
   };
 
   // Memoize the day calculation to avoid unnecessary re-renders
@@ -217,17 +216,11 @@ const CalendarView: React.FC<CalendarViewProps> = ({
     <View style={calendarStyles.calendarContainer}>
       {/* Month/Year Header with Navigation */}
       <View style={calendarStyles.monthHeader}>
-        <TouchableOpacity
-          onPress={handlePrevMonth}
-          style={calendarStyles.navButton}
-        >
+        <TouchableOpacity onPress={handlePrevMonth} style={calendarStyles.navButton}>
           <FontAwesome name="caret-left" size={24} color="#333" />
         </TouchableOpacity>
         <Text style={calendarStyles.monthTitle}>{monthYearString}</Text>
-        <TouchableOpacity
-          onPress={handleNextMonth}
-          style={calendarStyles.navButton}
-        >
+        <TouchableOpacity onPress={handleNextMonth} style={calendarStyles.navButton}>
           <FontAwesome name="caret-right" size={24} color="#333" />
         </TouchableOpacity>
       </View>
@@ -278,9 +271,7 @@ const HabitTrackerSection: React.FC<{ title: string; onPress: () => void }> = ({
     <TouchableOpacity style={calendarStyles.habitTrackerBox} onPress={onPress}>
       <Text style={calendarStyles.habitTrackerLabel}>Tracking Habit:</Text>
       <Text style={calendarStyles.habitTrackerName}>{title}</Text>
-      <Text style={{ color: Colors.light.tint, marginTop: 5, fontSize: 12 }}>
-        Tap to change
-      </Text>
+      <Text style={{ color: Colors.light.tint, marginTop: 5, fontSize: 12 }}>Tap to change</Text>
     </TouchableOpacity>
   );
 };
@@ -288,8 +279,6 @@ const HabitTrackerSection: React.FC<{ title: string; onPress: () => void }> = ({
 // ----------------------------------------------------------------------
 // DAILY LOG MODAL COMPONENT (Embedded for single-file fix)
 // ----------------------------------------------------------------------
-
-
 
 // --- MAIN TAB SCREEN ---
 
@@ -305,7 +294,20 @@ export default function CalendarTabScreen() {
   const [userId, setUserId] = useState<string | null>(null);
   const [isPickerVisible, setIsPickerVisible] = useState(false);
   const [showTutorialMocks, setShowTutorialMocks] = useState(false);
-  const { profile, equippedCharacterSet, equippedOverlays, animalCompanion, petName, petTappedToday, handlePetTap, wallItems, floorItems, handItems, characterBgColors, refreshProfile } = useProfile();
+  const {
+    profile,
+    equippedCharacterSet,
+    equippedOverlays,
+    animalCompanion,
+    petName,
+    petTappedToday,
+    handlePetTap,
+    wallItems,
+    floorItems,
+    handItems,
+    characterBgColors,
+    refreshProfile,
+  } = useProfile();
 
   // Keyed on the id rather than the habit object. refreshData() refetches the
   // habit list on every focus, and while setSelectedHabit((prev) => prev ?? ...)
@@ -342,7 +344,9 @@ export default function CalendarTabScreen() {
         if (id && isActive) {
           setUserId(id);
           refreshProfile();
-          hasTutorialBeenSeen(id).then((seen) => { if (isActive) setShowTutorialMocks(!seen); });
+          hasTutorialBeenSeen(id).then((seen) => {
+            if (isActive) setShowTutorialMocks(!seen);
+          });
 
           // Always refresh habit list to pick up reordering changes
           const { data: habits } = await supabase
@@ -465,7 +469,14 @@ export default function CalendarTabScreen() {
 
       {/* 2. Scrollable Content (Calendar and Habit Tracker) */}
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        <CalendarView onDayPress={handleDayPress} habitLogs={showTutorialMocks && Object.keys(habitLogs).length === 0 ? buildTutorialMockLogs() : habitLogs} />
+        <CalendarView
+          onDayPress={handleDayPress}
+          habitLogs={
+            showTutorialMocks && Object.keys(habitLogs).length === 0
+              ? buildTutorialMockLogs()
+              : habitLogs
+          }
+        />
         <HabitTrackerSection
           // This ensures the title at the bottom matches the habit you're actually viewing
           title={selectedHabit?.title || "Daily 30-Minute Run"}

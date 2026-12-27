@@ -1,29 +1,27 @@
-import FontAwesome from '@expo/vector-icons/FontAwesome';
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Session } from '@supabase/supabase-js';
-import { useFonts } from 'expo-font';
-import { Stack, useRouter, useRootNavigationState, useSegments } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import * as Linking from 'expo-linking';
-import { Alert } from 'react-native';
-import { useEffect, useState } from 'react';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { useColorScheme } from '@/components/useColorScheme';
-import { supabase } from '@/utils/supabase';
-import type { EmailOtpType } from '@supabase/supabase-js';
-import { checkMinVersion } from '@/utils/versionCheck';
-import ForceUpdateModal from '@/components/ForceUpdateModal';
-import { SeasonProvider } from '@/contexts/SeasonContext';
+import FontAwesome from "@expo/vector-icons/FontAwesome";
+import { DarkTheme, DefaultTheme, ThemeProvider } from "@react-navigation/native";
+import { Session } from "@supabase/supabase-js";
+import { useFonts } from "expo-font";
+import { Stack, useRouter, useRootNavigationState, useSegments } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import * as Linking from "expo-linking";
+import { Alert } from "react-native";
+import { useEffect, useState } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { useColorScheme } from "@/components/useColorScheme";
+import { supabase } from "@/utils/supabase";
+import type { EmailOtpType } from "@supabase/supabase-js";
+import { checkMinVersion } from "@/utils/versionCheck";
+import ForceUpdateModal from "@/components/ForceUpdateModal";
+import { SeasonProvider } from "@/contexts/SeasonContext";
 
-export {
-  ErrorBoundary,
-} from 'expo-router';
+export { ErrorBoundary } from "expo-router";
 
 // Types Supabase can send on an email link. Anything else is ignored.
-const OTP_TYPES = ['signup', 'invite', 'magiclink', 'recovery', 'email_change', 'email'] as const;
+const OTP_TYPES = ["signup", "invite", "magiclink", "recovery", "email_change", "email"] as const;
 
 export const unstable_settings = {
-  initialRouteName: '(tabs)',
+  initialRouteName: "(tabs)",
 };
 
 // Prevent the splash screen from auto-hiding before we're ready.
@@ -31,7 +29,7 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [loaded, fontError] = useFonts({
-    SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
+    SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
     ...FontAwesome.font,
   });
 
@@ -82,13 +80,15 @@ function RootLayoutNav({ initialSession }: { initialSession: Session | null }) {
   const [isRecovering, setIsRecovering] = useState(false);
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
       setSession(session);
       // A recovery link signs the user in, but a session is not what they came
       // for. Send them somewhere they can actually set a new password — the
       // only other password UI asks for the current one, which is the thing
       // they have forgotten.
-      if (event === 'PASSWORD_RECOVERY') {
+      if (event === "PASSWORD_RECOVERY") {
         setIsRecovering(true);
       }
     });
@@ -100,7 +100,7 @@ function RootLayoutNav({ initialSession }: { initialSession: Session | null }) {
   // Handling it here lets onAuthStateChange pick up the session automatically.
   useEffect(() => {
     const handleAuthUrl = async (url: string) => {
-      if (!url.includes('auth/callback')) return;
+      if (!url.includes("auth/callback")) return;
 
       const parsed = Linking.parse(url);
       const params = parsed.queryParams ?? {};
@@ -110,7 +110,7 @@ function RootLayoutNav({ initialSession }: { initialSession: Session | null }) {
       // a link opened on a different device from the one that requested it both
       // land here and both need saying out loud.
       const reportFailure = (message: string) => {
-        Alert.alert('Link Did Not Work', message);
+        Alert.alert("Link Did Not Work", message);
       };
 
       // PKCE flow: code exchange
@@ -119,10 +119,10 @@ function RootLayoutNav({ initialSession }: { initialSession: Session | null }) {
         const { error } = await supabase.auth.exchangeCodeForSession(code);
         if (error) {
           reportFailure(
-            'This link could not be opened. It may have expired, or it may have been ' +
-            'requested on a different device. Please request a new one.',
+            "This link could not be opened. It may have expired, or it may have been " +
+              "requested on a different device. Please request a new one.",
           );
-        } else if (params.type === 'recovery') {
+        } else if (params.type === "recovery") {
           setIsRecovering(true);
         }
         return;
@@ -137,10 +137,10 @@ function RootLayoutNav({ initialSession }: { initialSession: Session | null }) {
         const { error } = await supabase.auth.verifyOtp({ token_hash, type: type as EmailOtpType });
         if (error) {
           reportFailure(
-            'This link could not be opened. It may have expired or already been used. ' +
-            'Please request a new one.',
+            "This link could not be opened. It may have expired or already been used. " +
+              "Please request a new one.",
           );
-        } else if (type === 'recovery') {
+        } else if (type === "recovery") {
           setIsRecovering(true);
         }
         return;
@@ -156,10 +156,12 @@ function RootLayoutNav({ initialSession }: { initialSession: Session | null }) {
     };
 
     // Cold-start: app was opened directly from the link
-    Linking.getInitialURL().then((url) => { if (url) handleAuthUrl(url); });
+    Linking.getInitialURL().then((url) => {
+      if (url) handleAuthUrl(url);
+    });
 
     // Warm-start: app was already open and received the link
-    const sub = Linking.addEventListener('url', ({ url }) => handleAuthUrl(url));
+    const sub = Linking.addEventListener("url", ({ url }) => handleAuthUrl(url));
     return () => sub.remove();
   }, []);
 
@@ -167,29 +169,29 @@ function RootLayoutNav({ initialSession }: { initialSession: Session | null }) {
     // Wait until the navigator is ready
     if (!navigationState?.key) return;
 
-    const inLoginScreen = segments[0] === 'login';
-    const inResetScreen = segments[0] === 'reset-password';
+    const inLoginScreen = segments[0] === "login";
+    const inResetScreen = segments[0] === "reset-password";
 
     if (!session && !inLoginScreen) {
-      router.replace('/login');
+      router.replace("/login");
     } else if (session && isRecovering && !inResetScreen) {
       // Hold them here until the password is actually changed, otherwise the
       // reset silently turns into a plain sign-in and nothing gets fixed.
-      router.replace('/reset-password');
+      router.replace("/reset-password");
     } else if (session && inLoginScreen && !isRecovering) {
-      router.replace('/(tabs)');
+      router.replace("/(tabs)");
     }
   }, [session, isRecovering, segments, navigationState?.key, router]);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+      <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
         <Stack>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="login" options={{ headerShown: false }} />
           <Stack.Screen name="reset-password" options={{ headerShown: false }} />
           <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-          <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="modal" options={{ presentation: "modal" }} />
         </Stack>
       </ThemeProvider>
     </GestureHandlerRootView>

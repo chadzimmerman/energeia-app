@@ -12,16 +12,14 @@ import {
   View,
 } from "react-native";
 
-
 type HabitStatus = "green" | "orange" | "red" | "grey";
 
-const STATUS_OPTIONS: { label: string; status: HabitStatus; color: string }[] =
-  [
-    { label: "Bright", status: "green", color: "#2ECC71" },
-    { label: "Dimming", status: "orange", color: "#E67E22" },
-    { label: "Darkened", status: "red", color: "#E74C3C" },
-    { label: "Untracked", status: "grey", color: "#B0BEC5" },
-  ];
+const STATUS_OPTIONS: { label: string; status: HabitStatus; color: string }[] = [
+  { label: "Bright", status: "green", color: "#2ECC71" },
+  { label: "Dimming", status: "orange", color: "#E67E22" },
+  { label: "Darkened", status: "red", color: "#E74C3C" },
+  { label: "Untracked", status: "grey", color: "#B0BEC5" },
+];
 
 interface DailyLogModalProps {
   isVisible: boolean;
@@ -48,8 +46,7 @@ const DailyLogModal: React.FC<DailyLogModalProps> = ({
     [seasonColor, seasonDarkColor],
   );
 
-  const [selectedStatus, setSelectedStatus] =
-    useState<HabitStatus>(initialStatus);
+  const [selectedStatus, setSelectedStatus] = useState<HabitStatus>(initialStatus);
   const [notes, setNotes] = useState(initialNotes);
 
   useEffect(() => {
@@ -73,12 +70,7 @@ const DailyLogModal: React.FC<DailyLogModalProps> = ({
   if (!date) return null;
 
   return (
-    <Modal
-      animationType="slide"
-      transparent={false}
-      visible={isVisible}
-      onRequestClose={onClose}
-    >
+    <Modal animationType="slide" transparent={false} visible={isVisible} onRequestClose={onClose}>
       <View style={styles.container}>
         {/* 1. Header */}
         <View style={styles.header}>
@@ -92,9 +84,7 @@ const DailyLogModal: React.FC<DailyLogModalProps> = ({
             <Text style={styles.headerSubtitle}>{formattedDate}</Text>
           </View>
           <TouchableOpacity onPress={handleSave}>
-            <Text style={[styles.headerAction, styles.headerActionBold]}>
-              Save
-            </Text>
+            <Text style={[styles.headerAction, styles.headerActionBold]}>Save</Text>
           </TouchableOpacity>
         </View>
 
@@ -128,12 +118,7 @@ const DailyLogModal: React.FC<DailyLogModalProps> = ({
                       size={20}
                       color={isActive ? "#fff" : color}
                     />
-                    <Text
-                      style={[
-                        styles.statusText,
-                        { color: isActive ? "#fff" : color },
-                      ]}
-                    >
+                    <Text style={[styles.statusText, { color: isActive ? "#fff" : color }]}>
                       {label}
                     </Text>
                   </TouchableOpacity>
@@ -162,97 +147,98 @@ const DailyLogModal: React.FC<DailyLogModalProps> = ({
   );
 };
 
-const makeStyles = (seasonColor: string, seasonDarkColor: string) => StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F0F0F0",
-  },
+const makeStyles = (seasonColor: string, seasonDarkColor: string) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: "#F0F0F0",
+    },
 
-  // --- Header ---
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: seasonColor,
-    paddingHorizontal: 15,
-    paddingBottom: 15,
-    paddingTop: Platform.OS === "ios" ? 55 : 15,
-  },
-  headerCenter: {
-    flex: 1,
-    alignItems: "center",
-    paddingHorizontal: 10,
-  },
-  headerTitle: {
-    color: "#fff",
-    fontSize: 18,
-    fontWeight: "bold",
-  },
-  headerSubtitle: {
-    color: "#E0C8FF",
-    fontSize: 13,
-    marginTop: 2,
-  },
-  headerAction: {
-    color: "#fff",
-    fontSize: 16,
-    minWidth: 55,
-  },
-  headerActionBold: {
-    fontWeight: "bold",
-    textAlign: "right",
-  },
+    // --- Header ---
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      backgroundColor: seasonColor,
+      paddingHorizontal: 15,
+      paddingBottom: 15,
+      paddingTop: Platform.OS === "ios" ? 55 : 15,
+    },
+    headerCenter: {
+      flex: 1,
+      alignItems: "center",
+      paddingHorizontal: 10,
+    },
+    headerTitle: {
+      color: "#fff",
+      fontSize: 18,
+      fontWeight: "bold",
+    },
+    headerSubtitle: {
+      color: "#E0C8FF",
+      fontSize: 13,
+      marginTop: 2,
+    },
+    headerAction: {
+      color: "#fff",
+      fontSize: 16,
+      minWidth: 55,
+    },
+    headerActionBold: {
+      fontWeight: "bold",
+      textAlign: "right",
+    },
 
-  // --- Controls Section ---
-  controlSection: {
-    paddingHorizontal: 15,
-    paddingVertical: 10,
-  },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: "bold",
-    color: "#A9A9A9",
-    marginBottom: 8,
-  },
+    // --- Controls Section ---
+    controlSection: {
+      paddingHorizontal: 15,
+      paddingVertical: 10,
+    },
+    sectionTitle: {
+      fontSize: 13,
+      fontWeight: "bold",
+      color: "#A9A9A9",
+      marginBottom: 8,
+    },
 
-  // Status Row (2x2 grid)
-  statusRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    backgroundColor: "#fff",
-    borderRadius: 10,
-    padding: 5,
-  },
-  statusButton: {
-    width: "48%",
-    alignItems: "center",
-    paddingVertical: 15,
-    marginVertical: 5,
-    borderRadius: 8,
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 8,
-  },
-  statusText: {
-    fontWeight: "600",
-    fontSize: 16,
-  },
+    // Status Row (2x2 grid)
+    statusRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "space-between",
+      backgroundColor: "#fff",
+      borderRadius: 10,
+      padding: 5,
+    },
+    statusButton: {
+      width: "48%",
+      alignItems: "center",
+      paddingVertical: 15,
+      marginVertical: 5,
+      borderRadius: 8,
+      flexDirection: "row",
+      justifyContent: "center",
+      gap: 8,
+    },
+    statusText: {
+      fontWeight: "600",
+      fontSize: 16,
+    },
 
-  // Notes Input
-  notesContainer: {
-    backgroundColor: seasonDarkColor,
-    borderRadius: 8,
-    padding: 15,
-    minHeight: 120,
-  },
-  notesInput: {
-    color: "#fff",
-    fontSize: 16,
-    textAlignVertical: "top",
-    minHeight: 90,
-    width: "100%",
-  },
-});
+    // Notes Input
+    notesContainer: {
+      backgroundColor: seasonDarkColor,
+      borderRadius: 8,
+      padding: 15,
+      minHeight: 120,
+    },
+    notesInput: {
+      color: "#fff",
+      fontSize: 16,
+      textAlignVertical: "top",
+      minHeight: 90,
+      width: "100%",
+    },
+  });
 
 export default DailyLogModal;
