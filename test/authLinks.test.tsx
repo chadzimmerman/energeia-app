@@ -72,6 +72,9 @@ jest.mock("expo-linking", () => ({
   getInitialURL: jest.fn(),
   addEventListener: jest.fn(),
 }));
+jest.mock("@react-native-async-storage/async-storage", () =>
+  jest.requireActual("@react-native-async-storage/async-storage/jest/async-storage-mock"),
+);
 jest.mock("@/utils/versionCheck", () => ({ checkMinVersion: jest.fn(async () => true) }));
 
 const CODE = "3f2b8c1e-5d4a-4e6f-9a7b-0c1d2e3f4a5b";
@@ -110,6 +113,16 @@ const saveNewPassword = async () => {
   await act(async () => fireEvent.press(screen.getByText("Save Password")));
 };
 
+const cancel = () => act(async () => fireEvent.press(screen.getByText("Cancel and Sign Out")));
+
+/** Signed out, with no recovery left over to catch the next sign-in. */
+const expectSignedOut = async () => {
+  expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+  expect(mockRoute.current).toBe("login");
+  await emit("SIGNED_IN", session);
+  expect(mockRoute.current).toBe("(tabs)");
+};
+
 beforeEach(() => {
   jest.clearAllMocks();
   mockRoute.listeners.clear();
@@ -120,6 +133,10 @@ beforeEach(() => {
   });
   auth.exchangeCodeForSession = jest.fn();
   auth.verifyOtp = jest.fn(async () => ({ data: { session }, error: null }));
+  auth.signOut = jest.fn(async () => {
+    emitAuth("SIGNED_OUT", null);
+    return { error: null };
+  });
   auth.updateUser = jest.fn(async () => ({ data: {}, error: null }));
   exchangeResolves(null);
   (Linking.addEventListener as jest.Mock).mockImplementation((_type, listener) => {
@@ -194,6 +211,10 @@ const recoverByLink = async () => {
   await start();
   await follow(`${CALLBACK}?code=${CODE}`);
 };
+const recoverByColdStart = async () => {
+  exchangeResolves("PASSWORD_RECOVERY");
+  await start({ initialUrl: `${CALLBACK}?code=${CODE}` });
+};
 const recoverByEvent = async () => {
   await start();
   await emit("PASSWORD_RECOVERY", session);
@@ -216,6 +237,7 @@ describe("password recovery", () => {
 
 describe.each([
   ["a recovery link", recoverByLink],
+  ["a recovery link on cold start", recoverByColdStart],
   ["the recovery event", recoverByEvent],
 ])("password recovery started by %s", (_name, recover) => {
   it("goes to the new password screen", async () => {
@@ -252,7 +274,23 @@ describe.each([
     expect(mockRoute.current).toBe("(tabs)");
   });
 
-  it("expires when left unattended", async () => {
+  it("signs out on cancel after a failed save", async () => {
+    auth.updateUser.mockResolvedValue({ data: {}, error: new Error("offline") });
+    await recover();
+    await saveNewPassword();
+    await cancel();
+    await expectSignedOut();
+  });
+
+  it("signs out on cancel when the server cannot be reached", async () => {
+    auth.signOut.mockResolvedValueOnce({ error: new Error("offline") });
+    await recover();
+    await cancel();
+    expect(auth.signOut).toHaveBeenCalledTimes(2);
+    await expectSignedOut();
+  });
+
+  it("signs out when left unattended", async () => {
     jest.useFakeTimers();
     await recover();
     await act(async () => {
@@ -262,7 +300,7 @@ describe.each([
     await act(async () => {
       jest.advanceTimersByTime(60 * 1000);
     });
-    expect(mockRoute.current).toBe("(tabs)");
+    await expectSignedOut();
   });
 });
 

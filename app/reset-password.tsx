@@ -28,7 +28,7 @@ import {
  * belongs to settings/password.
  */
 export default function ResetPasswordScreen() {
-  const { isRecovering, endRecovery } = useRecovery();
+  const { isRecovering, endRecovery, abandonRecovery } = useRecovery();
   // Called at render rather than module scope so the accent tracks the season.
   const seasonColor = getSeasonalColor();
   const seasonDarkColor = getSeasonalDarkColor();
@@ -106,6 +106,10 @@ export default function ResetPasswordScreen() {
             <Text style={styles.buttonText}>Save Password</Text>
           )}
         </TouchableOpacity>
+
+        <TouchableOpacity style={styles.cancel} onPress={abandonRecovery} disabled={saving}>
+          <Text style={styles.cancelText}>Cancel and Sign Out</Text>
+        </TouchableOpacity>
       </View>
     </KeyboardAvoidingView>
   );
@@ -156,6 +160,14 @@ const styles = StyleSheet.create({
   },
   buttonDisabled: {
     opacity: 0.6,
+  },
+  cancel: {
+    paddingVertical: 16,
+    alignItems: "center",
+  },
+  cancelText: {
+    color: "#bbb",
+    fontSize: 14,
   },
   buttonText: {
     color: "#fff",
