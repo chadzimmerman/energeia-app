@@ -141,6 +141,7 @@ describe("finishing a quest part", () => {
   it("marks it complete, pays the reward and starts the next part", async () => {
     activeQuest(finishing);
     setTable("seasonal_stories", [{ id: 12 }]);
+    setTable("items_master", [{ id: "cloak", name: "Cloak" }]);
     await advanceQuest("user-1", scorer);
 
     expect(writesTo("user_story_progress")).toEqual([

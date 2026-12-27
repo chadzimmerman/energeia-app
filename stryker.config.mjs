@@ -28,6 +28,8 @@ export default {
   // every core swaps a 16 GB laptop to a stop.
   concurrency: 3,
   timeoutMS: 15000,
-  thresholds: { high: 90, low: 80, break: 80 },
+  // Just under the weakest file, because a pull request that changes only that
+  // file is scored on it alone. Raise it when that file improves.
+  thresholds: { high: 95, low: 90, break: 88 },
   tempDirName: ".stryker-tmp",
 };

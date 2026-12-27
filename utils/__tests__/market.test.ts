@@ -92,6 +92,11 @@ describe("stageLock", () => {
     expect(stageLock(stage("a", 1), progress())).toEqual(open);
   });
 
+  it("holds the second stage until the first is owned", () => {
+    expect(stageLock(stage("a", 2), progress()).lockedReason).toBe("Purchase Stage 1 first");
+    expect(stageLock(stage("a", 2), progress({ ownedKeys: new Set(["a:1"]) }))).toEqual(open);
+  });
+
   it("opens a stage only once the one before it is owned", () => {
     expect(stageLock(stage("a", 3), progress({ ownedKeys: new Set(["a:1", "b:2"]) }))).toEqual({
       isLocked: true,
