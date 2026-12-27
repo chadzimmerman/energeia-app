@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { supabase } from "@/utils/supabase";
 import { grantAchievement } from "@/utils/grantAchievement";
+import { bundledImage } from "@/utils/imageSource";
 import { resolveCharacterImage } from "@/utils/resolveCharacterImage";
 import { displayText } from "@/utils/username";
 import { resolveItemImage } from "@/utils/resolveItemImage";
@@ -135,7 +136,7 @@ const MemberCard = ({ member }: { member: Member }) => {
 
 // ── Quest card ─────────────────────────────────────────────────────────────
 const ActiveQuestCard = ({ quest, onAbandon }: { quest: ActiveQuest; onAbandon: () => void }) => {
-  const image = quest.quest_image ? QUEST_IMAGE_MAP[quest.quest_image] : null;
+  const image = bundledImage(QUEST_IMAGE_MAP, quest.quest_image ?? "");
   const isFight = quest.quest_type === "fight";
   return (
     <View style={s.questCard}>
@@ -354,14 +355,15 @@ export default function MonasteryScreen() {
   );
 
   async function handleCreate() {
-    if (!groupName.trim()) {
+    const name = displayText(groupName, "");
+    if (!name) {
       Alert.alert("Name Required", "Please enter a name for your group.");
       return;
     }
     setSaving(true);
     const { data: newGroup, error } = await supabase
       .from("groups")
-      .insert({ name: groupName.trim(), created_by: userId })
+      .insert({ name, created_by: userId })
       .select()
       .single();
 
@@ -507,18 +509,22 @@ export default function MonasteryScreen() {
   }
 
   async function handleLeave() {
-    Alert.alert("Leave Group", `Are you sure you want to leave ${group?.name}?`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Leave",
-        style: "destructive",
-        onPress: async () => {
-          await supabase.from("profiles").update({ group_id: null }).eq("id", userId);
-          setGroup(null);
-          setMembers([]);
+    Alert.alert(
+      "Leave Group",
+      `Are you sure you want to leave ${displayText(group?.name, hubLabel)}?`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Leave",
+          style: "destructive",
+          onPress: async () => {
+            await supabase.from("profiles").update({ group_id: null }).eq("id", userId);
+            setGroup(null);
+            setMembers([]);
+          },
         },
-      },
-    ]);
+      ],
+    );
   }
 
   async function handleShare() {

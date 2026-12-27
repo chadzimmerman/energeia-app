@@ -1,5 +1,6 @@
 import { supabase } from "@/utils/supabase";
 import { DUPLICATE_NAME_MESSAGE, isDuplicateNameError } from "@/utils/profileErrors";
+import { editableMaxLength } from "@/utils/textLimits";
 import { MAX_USERNAME_LENGTH, validateUsername } from "@/utils/username";
 import { useSeason } from "@/contexts/SeasonContext";
 import { useRouter } from "expo-router";
@@ -98,7 +99,7 @@ export default function UsernameScreen() {
             onChangeText={setNewUsername}
             placeholder="Enter new username"
             placeholderTextColor="#aaa"
-            maxLength={MAX_USERNAME_LENGTH}
+            maxLength={editableMaxLength(MAX_USERNAME_LENGTH, newUsername)}
             autoCapitalize="words"
             autoCorrect={false}
             autoFocus

@@ -27,6 +27,30 @@ const CLASS_OPTIONS: { id: PlayerClass; label: string; tagline: string; bonus: s
   { id: "Noble", label: "Noble", tagline: "Wisdom & stewardship", bonus: "+10% Energeia earned" },
 ];
 
+/** Whether the typed name is the one the player already has. */
+async function isCurrentName(userId: string, typed: string): Promise<boolean> {
+  const { data } = await supabase
+    .from("profiles")
+    .select("username")
+    .eq("id", userId)
+    .maybeSingle();
+  return data?.username === typed.trim();
+}
+
+/**
+ * The name columns to save, or null if the name was refused and the player told.
+ *
+ * A player choosing a class again may keep a name from before the current rules,
+ * which leaves those columns as they are.
+ */
+async function nameColumns(userId: string, typed: string) {
+  const name = validateUsername(typed);
+  if (name.valid) return { username: name.username, handle: name.handle };
+  if (await isCurrentName(userId, typed)) return {};
+  Alert.alert(name.title, name.error);
+  return null;
+}
+
 export default function OnboardingScreen() {
   const { seasonColor } = useSeason();
   const styles = useMemo(() => makeStyles(seasonColor), [seasonColor]);
@@ -45,11 +69,6 @@ export default function OnboardingScreen() {
 
   const handleBegin = async () => {
     if (!canBegin) return;
-    const name = validateUsername(username);
-    if (!name.valid) {
-      Alert.alert(name.title, name.error);
-      return;
-    }
     setSaving(true);
 
     try {
@@ -58,11 +77,13 @@ export default function OnboardingScreen() {
       } = await supabase.auth.getSession();
       if (!session?.user) return;
 
+      const name = await nameColumns(session.user.id, username);
+      if (!name) return;
+
       const { error } = await supabase
         .from("profiles")
         .update({
-          username: name.username,
-          handle: name.handle,
+          ...name,
           player_class: selectedClass,
           character_image_path: `${selectedClass!.toLowerCase()}_${gender}`,
         })
