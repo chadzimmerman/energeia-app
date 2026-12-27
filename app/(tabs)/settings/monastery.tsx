@@ -164,6 +164,17 @@ const ActiveQuestCard = ({ quest, onAbandon }: { quest: ActiveQuest; onAbandon: 
   );
 };
 
+const NoActiveQuest = ({ hasScroll, hubLabel }: { hasScroll: boolean; hubLabel: string }) => (
+  <View style={s.questPlaceholder}>
+    <Text style={s.questPlaceholderTitle}>No Active Quest</Text>
+    <Text style={s.questPlaceholderText}>
+      {hasScroll
+        ? 'You have quest notices in your inventory. Tap "+ Add Quest" to begin one.'
+        : `Complete positive habits to find a Help Wanted Notice. When someone in your ${hubLabel} finds one, they can start a quest for the whole group.`}
+    </Text>
+  </View>
+);
+
 // ── Create / join modal ────────────────────────────────────────────────────
 const GroupFormModal = ({
   visible,
@@ -566,14 +577,7 @@ export default function MonasteryScreen() {
           {activeQuest ? (
             <ActiveQuestCard quest={activeQuest} onAbandon={handleAbandonQuest} />
           ) : (
-            <View style={s.questPlaceholder}>
-              <Text style={s.questPlaceholderTitle}>No Active Quest</Text>
-              <Text style={s.questPlaceholderText}>
-                {questScrolls.length > 0
-                  ? 'You have quest notices in your inventory. Tap "+ Add Quest" to begin one.'
-                  : `Complete positive habits to find a Help Wanted Notice. When someone in your ${hubLabel} finds one, they can start a quest for the whole group.`}
-              </Text>
-            </View>
+            <NoActiveQuest hasScroll={questScrolls.length > 0} hubLabel={hubLabel} />
           )}
 
           <TouchableOpacity style={s.leaveBtn} onPress={handleLeave}>

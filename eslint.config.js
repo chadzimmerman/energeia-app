@@ -5,8 +5,14 @@ const expoConfig = require("eslint-config-expo/flat");
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ["dist/*"],
+    ignores: ["dist/*", "coverage/*", "reports/*", ".stryker-tmp/*", "ios/*", "android/*"],
+  },
+  {
     rules: {
+      // The cap on branches per function. Split the function; the gate rejects a
+      // disable comment (scripts/no-complexity-exemptions.mjs).
+      complexity: ["error", 10],
+
       // Apostrophes/quotes in React Native <Text> are fine — this rule is web-only
       "react/no-unescaped-entities": "off",
     },

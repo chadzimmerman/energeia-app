@@ -1,6 +1,6 @@
 import type { ImageSourcePropType } from "react-native";
 import { canWear, normalizeClass, type Wearer } from "./playerIdentity";
-import { gainEnergeia } from "./leveling";
+import { energeiaReward, type RewardedProfile } from "./leveling";
 
 /** The player's bag: how rows become items, and what using one does. */
 
@@ -129,13 +129,7 @@ export function itemsToSwapOut(item: Item, inventory: Item[]): Item[] {
   );
 }
 
-interface ConsumerStats {
-  current_energeia: number;
-  energeia_currency: number;
-  level: number;
-  current_health: number;
-  max_health: number;
-}
+type ConsumerStats = RewardedProfile & { current_health: number };
 
 /** The profile fields a consumable changes, or null if it does nothing when used. */
 export function consumableEffect(
@@ -145,17 +139,5 @@ export function consumableEffect(
   if (stat === "health") {
     return { current_health: Math.min(profile.current_health + buff, profile.max_health) };
   }
-  if (stat !== "energeia") return null;
-
-  const { level, energeia } = gainEnergeia(
-    { level: profile.level, energeia: profile.current_energeia },
-    buff,
-  );
-  return {
-    current_energeia: energeia,
-    energeia_currency: profile.energeia_currency + buff,
-    level,
-    // Levelling up heals to full.
-    ...(level > profile.level ? { current_health: profile.max_health } : {}),
-  };
+  return stat === "energeia" ? energeiaReward(profile, buff) : null;
 }

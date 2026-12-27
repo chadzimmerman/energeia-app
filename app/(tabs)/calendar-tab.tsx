@@ -20,12 +20,15 @@ import Colors from "@/constants/Colors";
 import { supabase } from "@/utils/supabase";
 import { resolveCharacterImage } from "@/utils/resolveCharacterImage";
 import { recomputeStreak } from "@/utils/recomputeStreak";
-import { useProfile } from "@/contexts/ProfileContext";
+import { energeiaForLevel } from "@/utils/leveling";
+import { useProfile, type Profile } from "@/contexts/ProfileContext";
 import { hasTutorialBeenSeen } from "@/components/TutorialOverlay";
 import { useFocusEffect } from "expo-router";
 import DailyLogModal from "../calendar-modal";
 
-const buildTutorialMockLogs = (): { [key: string]: { status: HabitStatus; notes: string } } => {
+type HabitLogs = Record<string, { status: HabitStatus; notes: string }>;
+
+const buildTutorialMockLogs = (): HabitLogs => {
   const now = new Date();
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, "0");
@@ -185,7 +188,7 @@ const DayCell: React.FC<DayCellProps> = ({ day, year, month, status, onDayPress 
 // Interface for CalendarView props
 interface CalendarViewProps {
   onDayPress: (dayData: HabitDay) => void;
-  habitLogs: { [key: string]: { status: HabitStatus; notes: string } };
+  habitLogs: HabitLogs;
 }
 
 /**
@@ -276,9 +279,66 @@ const HabitTrackerSection: React.FC<{ title: string; onPress: () => void }> = ({
   );
 };
 
-// ----------------------------------------------------------------------
-// DAILY LOG MODAL COMPONENT (Embedded for single-file fix)
-// ----------------------------------------------------------------------
+/** Full-screen list for choosing which habit the calendar tracks. */
+const HabitPicker: React.FC<{
+  visible: boolean;
+  habits: any[];
+  headerColor: string;
+  onClose: () => void;
+  onPick: (habit: any) => void;
+}> = ({ visible, habits, headerColor, onClose, onPick }) => (
+  <Modal visible={visible} animationType="slide" transparent={false} onRequestClose={onClose}>
+    <View style={pickerStyles.container}>
+      {/* Header */}
+      <View style={[pickerStyles.header, { backgroundColor: headerColor }]}>
+        <TouchableOpacity onPress={onClose}>
+          <Text style={pickerStyles.headerCancel}>Cancel</Text>
+        </TouchableOpacity>
+        <Text style={pickerStyles.headerTitle}>Select a Habit</Text>
+        <View style={{ width: 60 }} />
+      </View>
+
+      {/* Habit List */}
+      <View style={pickerStyles.controlSection}>
+        <Text style={pickerStyles.sectionTitle}>YOUR HABITS</Text>
+        <View style={pickerStyles.listContainer}>
+          <ScrollView>
+            {habits.map((habit, index) => (
+              <TouchableOpacity
+                key={habit.id}
+                style={[
+                  pickerStyles.habitRow,
+                  index < habits.length - 1 && pickerStyles.habitRowBorder,
+                ]}
+                onPress={() => onPick(habit)}
+              >
+                <Text style={pickerStyles.habitTitle}>{habit.title}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+      </View>
+    </View>
+  </Modal>
+);
+
+/** Numbers for the character header, with placeholders until the profile loads. */
+const headerStats = (profile: Profile | null) => {
+  const level = profile?.level ?? 1;
+  return {
+    level,
+    currentHealth: profile?.current_health ?? 0,
+    maxHealth: profile?.max_health ?? 100,
+    currentEnergy: profile?.current_energeia ?? 0,
+    maxEnergy: energeiaForLevel(level),
+  };
+};
+
+/** The tutorial fills an empty calendar with sample days, and never hides real ones. */
+const logsToShow = (logs: HabitLogs, isTutorial: boolean) =>
+  isTutorial && Object.keys(logs).length === 0 ? buildTutorialMockLogs() : logs;
+
+const NO_DAY: Omit<HabitDay, "dateString"> = { status: "grey" };
 
 // --- MAIN TAB SCREEN ---
 
@@ -288,9 +348,7 @@ export default function CalendarTabScreen() {
   const [selectedDayData, setSelectedDayData] = useState<HabitDay | null>(null);
   const [myHabits, setMyHabits] = useState<any[]>([]);
   const [selectedHabit, setSelectedHabit] = useState<any>(null);
-  const [habitLogs, setHabitLogs] = useState<{
-    [key: string]: { status: HabitStatus; notes: string };
-  }>({});
+  const [habitLogs, setHabitLogs] = useState<HabitLogs>({});
   const [userId, setUserId] = useState<string | null>(null);
   const [isPickerVisible, setIsPickerVisible] = useState(false);
   const [showTutorialMocks, setShowTutorialMocks] = useState(false);
@@ -440,9 +498,8 @@ export default function CalendarTabScreen() {
     setSelectedDayData(null);
   };
 
-  // Destructure selected day data safely for props
-  const date = selectedDayData?.date || null;
-  const initialStatus = selectedDayData?.status || "grey";
+  const selectedDay = selectedDayData ?? NO_DAY;
+  const habitTitle = selectedHabit?.title || MOCK_HABIT_TITLE;
 
   return (
     <ThemedView style={styles.container}>
@@ -451,11 +508,7 @@ export default function CalendarTabScreen() {
         backgroundImageSource={seasonBackground}
         characterImageSource={resolveCharacterImage(profile?.character_image_path)}
         equippedCharacterSet={equippedCharacterSet}
-        currentHealth={profile?.current_health ?? 0}
-        maxHealth={profile?.max_health ?? 100}
-        currentEnergy={profile?.current_energeia ?? 0}
-        maxEnergy={100 + ((profile?.level ?? 1) - 1) * 20}
-        level={profile?.level ?? 1}
+        {...headerStats(profile)}
         equippedOverlays={equippedOverlays}
         animalCompanion={animalCompanion}
         petName={petName}
@@ -471,15 +524,11 @@ export default function CalendarTabScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <CalendarView
           onDayPress={handleDayPress}
-          habitLogs={
-            showTutorialMocks && Object.keys(habitLogs).length === 0
-              ? buildTutorialMockLogs()
-              : habitLogs
-          }
+          habitLogs={logsToShow(habitLogs, showTutorialMocks)}
         />
         <HabitTrackerSection
           // This ensures the title at the bottom matches the habit you're actually viewing
-          title={selectedHabit?.title || "Daily 30-Minute Run"}
+          title={habitTitle}
           onPress={() => setIsPickerVisible(true)}
         />
       </ScrollView>
@@ -488,55 +537,24 @@ export default function CalendarTabScreen() {
       <DailyLogModal
         isVisible={isModalVisible}
         onClose={handleModalClose}
-        date={date}
-        initialStatus={initialStatus}
+        date={selectedDay.date ?? null}
+        initialStatus={selectedDay.status}
         // 🔥 FIX: Pass the notes from your state to the modal
-        initialNotes={selectedDayData?.notes || ""}
-        habitTitle={selectedHabit?.title || MOCK_HABIT_TITLE}
+        initialNotes={selectedDay.notes ?? ""}
+        habitTitle={habitTitle}
         onSave={handleSaveLog}
       />
       {/* Habit Selection Modal */}
-      <Modal
+      <HabitPicker
         visible={isPickerVisible}
-        animationType="slide"
-        transparent={false}
-        onRequestClose={() => setIsPickerVisible(false)}
-      >
-        <View style={pickerStyles.container}>
-          {/* Header */}
-          <View style={[pickerStyles.header, { backgroundColor: seasonColor }]}>
-            <TouchableOpacity onPress={() => setIsPickerVisible(false)}>
-              <Text style={pickerStyles.headerCancel}>Cancel</Text>
-            </TouchableOpacity>
-            <Text style={pickerStyles.headerTitle}>Select a Habit</Text>
-            <View style={{ width: 60 }} />
-          </View>
-
-          {/* Habit List */}
-          <View style={pickerStyles.controlSection}>
-            <Text style={pickerStyles.sectionTitle}>YOUR HABITS</Text>
-            <View style={pickerStyles.listContainer}>
-              <ScrollView>
-                {myHabits.map((habit, index) => (
-                  <TouchableOpacity
-                    key={habit.id}
-                    style={[
-                      pickerStyles.habitRow,
-                      index < myHabits.length - 1 && pickerStyles.habitRowBorder,
-                    ]}
-                    onPress={() => {
-                      setSelectedHabit(habit);
-                      setIsPickerVisible(false);
-                    }}
-                  >
-                    <Text style={pickerStyles.habitTitle}>{habit.title}</Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            </View>
-          </View>
-        </View>
-      </Modal>
+        habits={myHabits}
+        headerColor={seasonColor}
+        onClose={() => setIsPickerVisible(false)}
+        onPick={(habit) => {
+          setSelectedHabit(habit);
+          setIsPickerVisible(false);
+        }}
+      />
     </ThemedView>
   );
 }
