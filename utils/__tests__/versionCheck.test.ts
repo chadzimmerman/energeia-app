@@ -1,6 +1,7 @@
 import * as Application from "expo-application";
 import { isVersionAtLeast, checkMinVersion } from "../versionCheck";
 import { supabase } from "../supabase";
+import { installSupabaseMock, queriesTo, setTable } from "@/test/supabaseMock";
 
 jest.mock("expo-application", () => ({ nativeApplicationVersion: "1.0.0" }));
 
@@ -93,5 +94,24 @@ describe("checkMinVersion", () => {
   it("never throws, whatever the backend does", async () => {
     mockConfig(new Error("boom"));
     await expect(checkMinVersion()).resolves.toBeDefined();
+  });
+});
+
+describe("the minimum it reads", () => {
+  beforeEach(() => installSupabaseMock());
+
+  it("asks app_config for the minimum iOS version", async () => {
+    // A wrong table or key finds no row, which fails open and disables the gate.
+    setTable("app_config", [{ value: "2.0.0" }]);
+    await expect(checkMinVersion()).resolves.toBe(false);
+    expect(queriesTo("app_config")[0]).toContainEqual(["eq", "key", "min_ios_version"]);
+  });
+
+  it("treats an app that reports no version as older than any minimum", async () => {
+    setAppVersion(null);
+    setTable("app_config", [{ value: "0.0.1" }]);
+    await expect(checkMinVersion()).resolves.toBe(false);
+    setTable("app_config", [{ value: "0.0.0" }]);
+    await expect(checkMinVersion()).resolves.toBe(true);
   });
 });

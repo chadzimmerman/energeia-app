@@ -81,6 +81,7 @@ describe("advanceQuest, collecting", () => {
     expect(read).toContainEqual(["eq", "user_id", "user-1"]);
     expect(read).toContainEqual(["eq", "is_completed", false]);
     expect(read).toContainEqual(["or", "is_paused.eq.false,is_paused.is.null"]);
+    expect(read).toContainEqual(["order", "id", { ascending: true }]);
     expect(update).toContainEqual(["eq", "id", "progress-1"]);
   });
 
@@ -214,6 +215,8 @@ describe("finishing a quest part", () => {
     activeQuest(finishing);
     await advanceQuest("user-1", scorer);
     expect(writesTo("profiles")).toEqual([]);
+    expect(shown.at(-1)).toContain("Quest Part Complete!");
+    expect(console.error).not.toHaveBeenCalled();
   });
 
   it("logs a failure instead of breaking the habit press that caused it", async () => {
@@ -248,6 +251,7 @@ describe("takeBossAttack", () => {
     expect(read).toContainEqual(["eq", "user_id", "user-1"]);
     expect(read).toContainEqual(["eq", "is_completed", false]);
     expect(read).toContainEqual(["eq", "is_paused", false]);
+    expect(read).toContainEqual(["order", "id", { ascending: true }]);
   });
 
   it("leaves a player it already struck today alone, and strikes again tomorrow", async () => {

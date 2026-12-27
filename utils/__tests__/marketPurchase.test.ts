@@ -209,3 +209,8 @@ describe("ownsAll", () => {
     expect(ownsAll(null, owned)).toBe(false);
   });
 });
+
+it("grants no achievements without a player to grant them to", async () => {
+  await purchaseItem(null, item());
+  expect(achievements()).toEqual([]);
+});

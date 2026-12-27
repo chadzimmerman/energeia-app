@@ -1,9 +1,10 @@
 import React from "react";
 import { Text } from "react-native";
-import { render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { ProfileProvider, useProfile } from "../ProfileContext";
 import {
   installSupabaseMock,
+  queriesTo,
   setSession,
   setTable,
   setTableError,
@@ -37,6 +38,9 @@ const Probe = () => {
       <Text testID="level">{String(ctx.profile?.level ?? "none")}</Text>
       <Text testID="pet">{ctx.petName ?? "none"}</Text>
       <Text testID="overlays">{String(ctx.equippedOverlays.length)}</Text>
+      <Text testID="tap" onPress={ctx.handlePetTap}>
+        {String(ctx.petTappedToday)}
+      </Text>
       <Text testID="wall">{ctx.characterBgColors.wall}</Text>
     </>
   );
@@ -426,5 +430,59 @@ describe("max health derived from equipped gear", () => {
 
     await waitFor(() => expect(screen.getByTestId("username")).toHaveTextContent("Brother Chad"));
     expect(healthWrite()).toBeUndefined();
+  });
+});
+
+describe("petting the companion", () => {
+  const pet = (overrides: object = {}) => ({
+    id: "inv-pet",
+    pet_name: "Rex",
+    last_pet_tap_date: null,
+    happiness: 5,
+    item: { type: "animal", display_slot: "animal", image_path: "dog", default_pet_name: "Dog" },
+    ...overrides,
+  });
+
+  const tapPet = async (row: ReturnType<typeof pet>) => {
+    setSession("user-1");
+    setTable("profiles", [profileRow({ energeia_currency: 25 })]);
+    setTable("user_inventory", [row]);
+    renderProvider();
+    await waitFor(() => expect(screen.getByTestId("pet")).toHaveTextContent("Rex"));
+    await act(async () => {
+      fireEvent.press(screen.getByTestId("tap"));
+    });
+  };
+
+  it("makes it happier and pays one coin", async () => {
+    await tapPet(pet());
+
+    const today = new Date().toISOString().split("T")[0];
+    expect(writesTo("user_inventory")).toEqual([
+      {
+        op: "update",
+        payload: { last_pet_tap_date: today, happiness: 6, happiness_decay_date: today },
+      },
+    ]);
+    expect(queriesTo("user_inventory").find(([[method]]) => method === "update")).toContainEqual([
+      "eq",
+      "id",
+      "inv-pet",
+    ]);
+    expect(writesTo("profiles")).toContainEqual({
+      op: "update",
+      payload: { energeia_currency: 26 },
+    });
+  });
+
+  it("stops at full happiness", async () => {
+    await tapPet(pet({ happiness: 10 }));
+    expect(writesTo("user_inventory")[0].payload).toMatchObject({ happiness: 10 });
+  });
+
+  it("pays only once a day", async () => {
+    await tapPet(pet({ last_pet_tap_date: new Date().toISOString().split("T")[0] }));
+    expect(writesTo("user_inventory")).toEqual([]);
+    expect(writesTo("profiles")).toEqual([]);
   });
 });
