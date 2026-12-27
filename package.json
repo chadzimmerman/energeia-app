@@ -28,7 +28,7 @@
     "@expo/vector-icons": "^15.0.3",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/slider": "5.1.2",
-    "@react-navigation/native": "^7.1.8",
+    "@react-navigation/native": "^7.5.4",
     "@supabase/supabase-js": "^2.87.0",
     "expo": "^55.0.8",
     "expo-application": "~55.0.14",
