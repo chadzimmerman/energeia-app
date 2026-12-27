@@ -212,7 +212,15 @@ const SettingsSection = ({
 };
 
 // --- Component 3: Caution Section ---
-const CautionSection = ({ section, onTutorial }: { section: any; onTutorial?: () => void }) => {
+const CautionSection = ({
+  section,
+  onTutorial,
+  onAccountDeleted,
+}: {
+  section: any;
+  onTutorial?: () => void;
+  onAccountDeleted: () => Promise<void>;
+}) => {
   const handleCautionPress = async (itemId: string) => {
     if (itemId === "logout") {
       Alert.alert("Log Out", "Are you sure you want to log out?", [
@@ -238,6 +246,7 @@ const CautionSection = ({ section, onTutorial }: { section: any; onTutorial?: ()
               try {
                 const { error } = await supabase.rpc("delete_user");
                 if (error) throw error;
+                await onAccountDeleted();
                 await supabase.auth.signOut();
                 // onAuthStateChange in _layout.tsx redirects to /login
               } catch (e: any) {
@@ -357,6 +366,10 @@ export default function SettingsTabScreen() {
             section={section}
             onTutorial={() => {
               if (userId) resetTutorial(userId).then(() => setIsTutorialVisible(true));
+            }}
+            // The tutorial flag is stored under the player's id.
+            onAccountDeleted={async () => {
+              if (userId) await resetTutorial(userId);
             }}
           />
         ))}
