@@ -335,13 +335,8 @@ export default function ItemsTabScreen() {
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      const user = session?.user || (await supabase.auth.signInAnonymously()).data.user;
-
-      if (user?.id) {
-        setUserId(user.id);
-      } else {
-        console.error("User ID not found after authentication.");
-      }
+      // With no session the root layout sends the user to login.
+      if (session?.user) setUserId(session.user.id);
       setLoading(false);
     };
     setup();

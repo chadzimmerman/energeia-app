@@ -1,7 +1,7 @@
+import { useRecovery } from "@/contexts/RecoveryContext";
 import { supabase } from "@/utils/supabase";
 import { checkNewPassword } from "@/utils/passwordPolicy";
 import { getSeasonalColor, getSeasonalDarkColor } from "@/utils/seasons";
-import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
@@ -23,10 +23,12 @@ import {
  * and the only password UI in the app asks for the current one first, which is
  * exactly what they do not have.
  *
- * updateUser() works here because the recovery session is already active.
+ * updateUser() works here because the recovery session is already active. With
+ * no recovery in progress the screen renders nothing; changing a known password
+ * belongs to settings/password.
  */
 export default function ResetPasswordScreen() {
-  const router = useRouter();
+  const { isRecovering, endRecovery } = useRecovery();
   // Called at render rather than module scope so the accent tracks the season.
   const seasonColor = getSeasonalColor();
   const seasonDarkColor = getSeasonalDarkColor();
@@ -50,13 +52,16 @@ export default function ResetPasswordScreen() {
       const { error: updateError } = await supabase.auth.updateUser({ password });
       if (updateError) throw updateError;
 
-      router.replace("/(tabs)");
+      // The root layout moves the user on once nothing is being recovered.
+      endRecovery();
     } catch (e: any) {
       setError(e.message ?? "Could not update your password. Please try again.");
     } finally {
       setSaving(false);
     }
   };
+
+  if (!isRecovering) return null;
 
   return (
     <KeyboardAvoidingView
