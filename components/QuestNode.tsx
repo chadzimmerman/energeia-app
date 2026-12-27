@@ -1,5 +1,6 @@
 import React from "react";
 import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { projectStorageImage } from "@/utils/imageSource";
 import { describeQuest, type Quest, type QuestProgress } from "@/utils/questProgress";
 
 const ProgressBar = ({ progress, color }: { progress: number; color: string }) => (
@@ -65,9 +66,8 @@ export default function QuestNode({
         <View style={styles.row}>
           <Image
             source={
-              quest.quest_image
-                ? { uri: quest.quest_image }
-                : require("../assets/sprites/quests/quest-placeholder.png")
+              projectStorageImage(quest.quest_image) ??
+              require("../assets/sprites/quests/quest-placeholder.png")
             }
             style={styles.thumb}
           />

@@ -1,4 +1,5 @@
 import { ImageSourcePropType } from "react-native";
+import { bundledImage, projectStorageImage } from "./imageSource";
 
 // ── Local item image map ──────────────────────────────────────────────────────
 // Store the image_path DB key as the record key (no extension).
@@ -63,12 +64,11 @@ const ITEM_IMAGE_MAP: Record<string, ImageSourcePropType> = {
 
 /**
  * Resolves an item image_path key to the correct local asset.
- * Falls back to remote URI for existing Supabase Storage URLs.
+ * A URL is loaded only from this project's own public storage.
  */
 export const resolveItemImage = (path: string | null | undefined): ImageSourcePropType => {
   if (!path) return PLACEHOLDER;
-  if (path.startsWith("http")) return { uri: path };
-  return ITEM_IMAGE_MAP[path] ?? PLACEHOLDER;
+  return bundledImage(ITEM_IMAGE_MAP, path) ?? projectStorageImage(path) ?? PLACEHOLDER;
 };
 
 // ── Character set images ───────────────────────────────────────────────────────
@@ -190,5 +190,5 @@ export const resolveCharacterSetImage = (
   imagePath: string | null | undefined,
 ): ImageSourcePropType | null => {
   if (!imagePath) return null;
-  return CHARACTER_SET_MAP[imagePath] ?? null;
+  return bundledImage(CHARACTER_SET_MAP, imagePath);
 };

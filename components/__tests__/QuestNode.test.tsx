@@ -1,4 +1,5 @@
 import React from "react";
+import { Image } from "react-native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import QuestNode from "../QuestNode";
 
@@ -47,6 +48,11 @@ describe("QuestNode", () => {
 
     fireEvent.press(screen.getByText("The Dragon"));
     expect(onToggleExpand).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not load a quest picture from an unknown host", () => {
+    setup({ quest: { ...quest, quest_image: "https://cdn.example.com/dragon.png" } });
+    expect(screen.UNSAFE_getByType(Image).props.source).not.toHaveProperty("uri");
   });
 
   it("hides the progress of a locked part and cannot be opened", () => {

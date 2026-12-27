@@ -12,6 +12,15 @@ import { BACKGROUND_COLORS, DEFAULT_BG } from "../backgroundColors";
  * which reads as a broken app rather than a missing sprite.
  */
 
+const PROJECT_URL = "https://project.supabase.co";
+const PUBLIC_STORAGE = `${PROJECT_URL}/storage/v1/object/public/`;
+const originalProjectUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
+
+afterEach(() => {
+  if (originalProjectUrl === undefined) delete process.env.EXPO_PUBLIC_SUPABASE_URL;
+  else process.env.EXPO_PUBLIC_SUPABASE_URL = originalProjectUrl;
+});
+
 describe("resolveCharacterImage", () => {
   it("resolves a known class and gender", () => {
     expect(resolveCharacterImage("monk_male", 0)).toBeDefined();
@@ -33,10 +42,26 @@ describe("resolveCharacterImage", () => {
     expect(resolveCharacterImage("")).toBeDefined();
   });
 
-  it("passes remote URLs through as a uri source", () => {
-    expect(resolveCharacterImage("https://cdn.example.com/hero.png")).toEqual({
-      uri: "https://cdn.example.com/hero.png",
-    });
+  it("only ever returns a bundled sprite, never a remote source", () => {
+    // The column is writable by its owner and rendered to other group members,
+    // so a URL in it must not reach <Image>, wherever it points.
+    process.env.EXPO_PUBLIC_SUPABASE_URL = PROJECT_URL;
+    const remote = [
+      "https://cdn.example.com/hero.png",
+      "http://cdn.example.com/hero.png",
+      "HTTPS://cdn.example.com/hero.png",
+      "//cdn.example.com/hero.png",
+      `${PUBLIC_STORAGE}avatars/hero.png`,
+    ];
+    for (const path of remote) {
+      expect(resolveCharacterImage(path)).toBe(resolveCharacterImage("not_a_sprite"));
+    }
+  });
+
+  it("treats the names of built-in object members as unknown keys", () => {
+    for (const key of ["constructor", "toString", "__proto__"]) {
+      expect(resolveCharacterImage(key)).toBe(resolveCharacterImage("not_a_sprite"));
+    }
   });
 
   it("maps the legacy novice monk path to the current sprite", () => {
@@ -97,6 +122,48 @@ describe("resolveItemImage", () => {
     for (const input of inputs) {
       expect(resolveItemImage(input)).toBeDefined();
     }
+  });
+});
+
+describe("remote item images", () => {
+  const placeholder = resolveItemImage(null);
+
+  beforeEach(() => {
+    process.env.EXPO_PUBLIC_SUPABASE_URL = PROJECT_URL;
+  });
+
+  it("loads art from this project's public storage", () => {
+    const uri = `${PUBLIC_STORAGE}items/candle.png`;
+    expect(resolveItemImage(uri)).toEqual({ uri });
+  });
+
+  it("accepts a project URL configured with a trailing slash", () => {
+    process.env.EXPO_PUBLIC_SUPABASE_URL = `${PROJECT_URL}/`;
+    const uri = `${PUBLIC_STORAGE}items/candle.png`;
+    expect(resolveItemImage(uri)).toEqual({ uri });
+  });
+
+  it("shows the placeholder for a URL anywhere else", () => {
+    const elsewhere = [
+      "https://cdn.example.com/candle.png",
+      "https://project.supabase.co.example.com/storage/v1/object/public/candle.png",
+      "https://project.supabase.co@example.com/storage/v1/object/public/candle.png",
+      "https://other.supabase.co/storage/v1/object/public/candle.png",
+      `${PROJECT_URL}/rest/v1/profiles`,
+      "http://project.supabase.co/storage/v1/object/public/candle.png",
+    ];
+    for (const uri of elsewhere) expect(resolveItemImage(uri)).toBe(placeholder);
+  });
+
+  it("trusts no URL when the project URL is not configured", () => {
+    delete process.env.EXPO_PUBLIC_SUPABASE_URL;
+    expect(resolveItemImage(`${PUBLIC_STORAGE}items/candle.png`)).toBe(placeholder);
+    expect(resolveItemImage("/storage/v1/object/public/candle.png")).toBe(placeholder);
+  });
+
+  it("treats the names of built-in object members as unknown keys", () => {
+    expect(resolveItemImage("constructor")).toBe(placeholder);
+    expect(resolveCharacterSetImage("constructor")).toBeNull();
   });
 });
 
