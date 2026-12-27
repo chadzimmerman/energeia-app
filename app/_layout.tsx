@@ -13,13 +13,13 @@ import { supabase } from "@/utils/supabase";
 import {
   LINK_FAILURE,
   authRedirect,
-  isAuthCallback,
-  parseAuthLink,
-  type AuthLink,
+  isRecoveryExchange,
+  parseAuthCallback,
 } from "@/utils/authLinks";
 import { checkMinVersion } from "@/utils/versionCheck";
 import ForceUpdateModal from "@/components/ForceUpdateModal";
 import { SeasonProvider } from "@/contexts/SeasonContext";
+import { RecoveryProvider, useRecovery } from "@/contexts/RecoveryContext";
 
 export { ErrorBoundary } from "expo-router";
 
@@ -65,17 +65,15 @@ export default function RootLayout() {
 
   return (
     <SeasonProvider>
-      <RootLayoutNav initialSession={session} />
+      <RecoveryProvider>
+        <RootLayoutNav initialSession={session} />
+      </RecoveryProvider>
       <ForceUpdateModal visible={versionOk === false} />
     </SeasonProvider>
   );
 }
 
-/** Exchanges a link for a session, which onAuthStateChange then picks up. */
-const redeemAuthLink = (link: AuthLink) =>
-  link.kind === "code"
-    ? supabase.auth.exchangeCodeForSession(link.code)
-    : supabase.auth.verifyOtp({ token_hash: link.tokenHash, type: link.type });
+const reportLinkFailure = () => Alert.alert("Link Did Not Work", LINK_FAILURE);
 
 function RootLayoutNav({ initialSession }: { initialSession: Session | null }) {
   const colorScheme = useColorScheme();
@@ -85,8 +83,7 @@ function RootLayoutNav({ initialSession }: { initialSession: Session | null }) {
 
   // Start from the known initial session; onAuthStateChange handles updates.
   const [session, setSession] = useState<Session | null>(initialSession);
-  // True between following a recovery link and saving the new password.
-  const [isRecovering, setIsRecovering] = useState(false);
+  const { isRecovering, startRecovery, endRecovery } = useRecovery();
 
   useEffect(() => {
     const {
@@ -98,29 +95,34 @@ function RootLayoutNav({ initialSession }: { initialSession: Session | null }) {
       // only other password UI asks for the current one, which is the thing
       // they have forgotten.
       if (event === "PASSWORD_RECOVERY") {
-        setIsRecovering(true);
+        startRecovery();
+      } else if (event === "SIGNED_OUT") {
+        endRecovery();
       }
     });
     return () => subscription.unsubscribe();
-  }, []);
+  }, [startRecovery, endRecovery]);
 
-  // Handle deep links for email confirmation and password reset.
-  // Supabase sends links in the form energeiaapp://auth/callback?token_hash=...&type=...
-  // Handling it here lets onAuthStateChange pick up the session automatically.
+  // Handle email links for signup confirmation and password reset. They arrive
+  // as energeiaapp://auth/callback?code=... because the client pins PKCE, and
+  // onAuthStateChange picks up the resulting session.
   useEffect(() => {
     const handleAuthUrl = async (url: string) => {
-      if (!isAuthCallback(url)) return;
-      const link = parseAuthLink(Linking.parse(url).queryParams);
-      if (!link) return;
+      const callback = parseAuthCallback(url);
+      if (!callback) return;
 
-      const { error } = await redeemAuthLink(link);
+      // Say so when a link fails, or the user is left staring at the login
+      // screen with no idea why.
+      if (!callback.code) {
+        reportLinkFailure();
+        return;
+      }
+
+      const { data, error } = await supabase.auth.exchangeCodeForSession(callback.code);
       if (error) {
-        // Failing silently would leave the user staring at the login screen with
-        // no idea why. An expired link and a link opened on a different device
-        // from the one that requested it both land here.
-        Alert.alert("Link Did Not Work", LINK_FAILURE[link.kind]);
-      } else if (link.isRecovery) {
-        setIsRecovering(true);
+        reportLinkFailure();
+      } else if (isRecoveryExchange(data)) {
+        startRecovery();
       }
     };
 
@@ -132,7 +134,7 @@ function RootLayoutNav({ initialSession }: { initialSession: Session | null }) {
     // Warm-start: app was already open and received the link
     const sub = Linking.addEventListener("url", ({ url }) => handleAuthUrl(url));
     return () => sub.remove();
-  }, []);
+  }, [startRecovery]);
 
   useEffect(() => {
     // Wait until the navigator is ready
