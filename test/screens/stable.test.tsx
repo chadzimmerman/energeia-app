@@ -16,6 +16,9 @@ jest.mock("@/contexts/SeasonContext", () => ({
   useSeason: () => ({ seasonColor: "#123456" }),
 }));
 
+// The real icon loads its font after the test has ended.
+jest.mock("@expo/vector-icons/FontAwesome", () => () => null);
+
 const PROJECT_URL = "https://project.supabase.co";
 const PUPPY = require("@/assets/sprites/animals/new_animals/puppy.png");
 const HEN = require("@/assets/sprites/animals/new_animals/hen.png");
