@@ -119,3 +119,40 @@ it("can sign out offline once the session is dropped", async () => {
   expect(events).toContain("SIGNED_OUT");
   expect(await sessionOf(client)).toBeNull();
 });
+
+describe("holding", () => {
+  const KEY = "sb-localhost-auth-token";
+
+  it("moves only the session off disk", async () => {
+    const others = [`${KEY}-code-verifier`, `old-${KEY}`, "theme"];
+    for (const key of [...others, KEY]) await AsyncStorage.setItem(key, "value");
+    await holdSession();
+    expect([...(await AsyncStorage.getAllKeys())].sort()).toEqual([...others].sort());
+  });
+
+  it("reads back what was written while held, and stores it on release", async () => {
+    await holdSession();
+    await authStorage.setItem(KEY, "refreshed");
+    expect(await authStorage.getItem(KEY)).toBe("refreshed");
+    expect(await AsyncStorage.getItem(KEY)).toBeNull();
+
+    await releaseSession();
+    expect(await AsyncStorage.getItem(KEY)).toBe("refreshed");
+  });
+
+  it("keeps a session written as the hold begins over the one on disk", async () => {
+    await AsyncStorage.setItem(KEY, "older");
+    const held = holdSession();
+    await authStorage.setItem(KEY, "newer");
+    await held;
+    expect(await authStorage.getItem(KEY)).toBe("newer");
+  });
+
+  it("reads from disk again after release", async () => {
+    await AsyncStorage.setItem(KEY, "held");
+    await holdSession();
+    await releaseSession();
+    await AsyncStorage.setItem(KEY, "changed");
+    expect(await authStorage.getItem(KEY)).toBe("changed");
+  });
+});
