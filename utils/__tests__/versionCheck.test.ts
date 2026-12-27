@@ -1,4 +1,5 @@
 import * as Application from "expo-application";
+import { Platform } from "react-native";
 import { isVersionAtLeast, checkMinVersion } from "../versionCheck";
 import { supabase } from "../supabase";
 import { installSupabaseMock, queriesTo, setTable } from "@/test/supabaseMock";
@@ -54,6 +55,34 @@ describe("isVersionAtLeast", () => {
   it("handles double digit majors", () => {
     expect(isVersionAtLeast("10.0.0", "9.0.0")).toBe(true);
   });
+
+  it("counts a missing part as zero, on either side", () => {
+    expect(isVersionAtLeast("1.2.0", "1.2")).toBe(true);
+    expect(isVersionAtLeast("1.2", "1.2.0")).toBe(true);
+    expect(isVersionAtLeast("1.2.0", "2")).toBe(false);
+    expect(isVersionAtLeast("1.2", "1.2.1")).toBe(false);
+  });
+
+  it("compares a fourth part when there is one", () => {
+    expect(isVersionAtLeast("1.2.3.4", "1.2.3.5")).toBe(false);
+    expect(isVersionAtLeast("1.2.3", "1.2.3.0")).toBe(true);
+  });
+
+  it("ignores space around a version", () => {
+    expect(isVersionAtLeast("1.0.0", " 2.0.0\n")).toBe(false);
+    expect(isVersionAtLeast("2.0.0", " 1.0.0\n")).toBe(true);
+  });
+
+  it.each(["", " ", "abc", "v9.0.0", "9.x", "9..0", "9.", ".9", "-9.0.0", "9.0.0-beta", "9,0,0"])(
+    "blocks nobody when the minimum is malformed: %p",
+    (minimum) => {
+      expect(isVersionAtLeast("1.2.0", minimum)).toBe(true);
+    },
+  );
+
+  it("does not block a build whose own version is unreadable", () => {
+    expect(isVersionAtLeast("dev", "1.0.0")).toBe(true);
+  });
 });
 
 describe("checkMinVersion", () => {
@@ -89,6 +118,20 @@ describe("checkMinVersion", () => {
     setAppVersion(null);
     mockConfig(new Error("no version"));
     await expect(checkMinVersion()).resolves.toBe(true);
+  });
+
+  it.each([null, 9, {}])("fails open when the stored value is not text: %p", async (value) => {
+    mockConfig({ data: { value: value as unknown as string } });
+    await expect(checkMinVersion()).resolves.toBe(true);
+  });
+
+  it("does not apply the iOS minimum on another platform", async () => {
+    // Android and iOS are released separately, and the only update link is to
+    // the App Store.
+    const platform = jest.replaceProperty(Platform, "OS", "android");
+    mockConfig({ data: { value: "2.0.0" } });
+    await expect(checkMinVersion()).resolves.toBe(true);
+    platform.restore();
   });
 
   it("never throws, whatever the backend does", async () => {
