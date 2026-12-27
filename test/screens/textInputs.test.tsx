@@ -8,7 +8,7 @@ import OnboardingScreen from "@/app/onboarding";
 import AboutScreen from "@/app/(tabs)/settings/about";
 import MonasteryScreen from "@/app/(tabs)/settings/monastery";
 import UsernameScreen from "@/app/(tabs)/settings/username";
-import { installSupabaseMock, setSession, setTable, writesTo } from "@/test/supabaseMock";
+import { installSupabaseMock, rpcCalls, setSession, setTable, writesTo } from "@/test/supabaseMock";
 
 jest.mock("expo-router", () => {
   const { useEffect } = jest.requireActual("react");
@@ -188,13 +188,13 @@ describe("naming a group", () => {
 
   it("stores only the visible text", async () => {
     await create(` Desert${RLO} Fathers\u3164 `);
-    expect(writesTo("groups")[0].payload).toMatchObject({ name: "Desert Fathers" });
+    expect(rpcCalls()).toEqual([["create_group", { group_name: "Desert Fathers" }]]);
   });
 
   it("refuses a name with nothing visible in it", async () => {
     await create("\u3164\u2800");
     expect(alert).toHaveBeenCalledWith("Name Required", expect.any(String));
-    expect(writesTo("groups")).toEqual([]);
+    expect(rpcCalls()).toEqual([]);
   });
 });
 

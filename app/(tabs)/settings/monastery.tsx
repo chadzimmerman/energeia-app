@@ -15,6 +15,15 @@ import {
 } from "react-native";
 import { supabase } from "@/utils/supabase";
 import { grantAchievement } from "@/utils/grantAchievement";
+import {
+  MAX_INVITE_CODE_LENGTH,
+  abandonGroupQuest,
+  createGroup,
+  joinGroup,
+  leaveGroup,
+  startGroupQuest,
+  type JoinResult,
+} from "@/utils/groups";
 import { bundledImage } from "@/utils/imageSource";
 import { resolveCharacterImage } from "@/utils/resolveCharacterImage";
 import { displayText } from "@/utils/username";
@@ -36,11 +45,19 @@ const CLASS_HUB_DESCRIPTION: Record<string, string> = {
 
 const MAX_MEMBERS = 4;
 
+/** What to tell a player whose join did not go through: a title and a message. */
+const JOIN_PROBLEMS: Record<Exclude<JoinResult, "joined">, [string, string]> = {
+  not_found: ["Not Found", "No group found with that code. Check and try again."],
+  full: ["Group Full", `This group already has ${MAX_MEMBERS} members.`],
+  already_in_group: ["Already in a Group", "Leave your current group before joining another."],
+  rate_limited: ["Too Many Attempts", "Please wait an hour before trying another code."],
+  failed: ["Could Not Join", "Something went wrong. Please try again in a moment."],
+};
+
 interface Group {
   id: string;
   name: string;
   invite_code: string;
-  created_by: string;
 }
 
 interface Member {
@@ -55,7 +72,6 @@ interface Member {
 }
 
 interface ActiveQuest {
-  progress_id: string;
   quest_id: number;
   current_count: number;
   title: string;
@@ -226,7 +242,11 @@ interface Party {
 const NO_PARTY: Party = { group: null, members: [], activeQuest: null };
 
 async function fetchParty(groupId: string): Promise<Party> {
-  const { data: group } = await supabase.from("groups").select("*").eq("id", groupId).single();
+  const { data: group } = await supabase
+    .from("groups")
+    .select("id, name, invite_code")
+    .eq("id", groupId)
+    .single();
 
   const { data: members } = await supabase
     .from("profiles")
@@ -242,7 +262,7 @@ async function fetchActiveQuest(groupId: string): Promise<ActiveQuest | null> {
   const { data: row } = await supabase
     .from("group_story_progress")
     .select(
-      "id, quest_id, current_count, group_quests(title, quest_type, required_count, required_item_name, boss_difficulty, part_number, quest_image)",
+      "quest_id, current_count, group_quests(title, quest_type, required_count, required_item_name, boss_difficulty, part_number, quest_image)",
     )
     .eq("group_id", groupId)
     .eq("is_completed", false)
@@ -251,13 +271,9 @@ async function fetchActiveQuest(groupId: string): Promise<ActiveQuest | null> {
     .maybeSingle();
   if (!row) return null;
 
-  const quest = row.group_quests as unknown as Omit<
-    ActiveQuest,
-    "progress_id" | "quest_id" | "current_count"
-  >;
+  const quest = row.group_quests as unknown as Omit<ActiveQuest, "quest_id" | "current_count">;
   return {
     ...quest,
-    progress_id: row.id,
     quest_id: row.quest_id,
     current_count: row.current_count,
   };
@@ -361,29 +377,8 @@ export default function MonasteryScreen() {
       return;
     }
     setSaving(true);
-    const { data: newGroup, error } = await supabase
-      .from("groups")
-      .insert({ name, created_by: userId })
-      .select()
-      .single();
-
-    if (error || !newGroup) {
+    if (!(await createGroup(name))) {
       Alert.alert("Error", "Could not create group. Please try again.");
-      setSaving(false);
-      return;
-    }
-    const { error: joinOwnError } = await supabase
-      .from("profiles")
-      .update({ group_id: newGroup.id })
-      .eq("id", userId);
-
-    if (joinOwnError) {
-      // The group row exists but the creator is not in it. Say so rather than
-      // closing the modal on a half-finished create.
-      Alert.alert(
-        "Error",
-        "The group was created but you could not be added to it. Please try again.",
-      );
       setSaving(false);
       return;
     }
@@ -396,47 +391,15 @@ export default function MonasteryScreen() {
   }
 
   async function handleJoin() {
-    const code = inviteCodeInput.trim().toUpperCase();
+    const code = inviteCodeInput.trim();
     if (!code) {
       Alert.alert("Code Required", "Enter the invite code from your friend.");
       return;
     }
     setSaving(true);
-    const { data: foundGroup, error } = await supabase
-      .from("groups")
-      .select("id")
-      .eq("invite_code", code)
-      .single();
-
-    if (error || !foundGroup) {
-      Alert.alert("Not Found", "No group found with that code. Check and try again.");
-      setSaving(false);
-      return;
-    }
-    const { count } = await supabase
-      .from("profiles")
-      .select("id", { count: "exact", head: true })
-      .eq("group_id", foundGroup.id);
-
-    if ((count ?? 0) >= MAX_MEMBERS) {
-      Alert.alert("Group Full", "This group already has 4 members.");
-      setSaving(false);
-      return;
-    }
-    // The count above is advisory — it is a read followed by a write, so two
-    // people joining at once both pass it. The database enforces the cap, and
-    // this is where that rejection surfaces. Without the check the modal closes
-    // and the achievement is granted for a join that never happened.
-    const { error: joinError } = await supabase
-      .from("profiles")
-      .update({ group_id: foundGroup.id })
-      .eq("id", userId);
-
-    if (joinError) {
-      Alert.alert(
-        "Could Not Join",
-        `This ${hubLabel.toLowerCase()} may have just filled up. Try again in a moment.`,
-      );
+    const result = await joinGroup(code);
+    if (result !== "joined") {
+      Alert.alert(...JOIN_PROBLEMS[result]);
       setSaving(false);
       return;
     }
@@ -459,29 +422,10 @@ export default function MonasteryScreen() {
         {
           text: "Begin Quest",
           onPress: async () => {
-            // Create shared progress row for the group
-            const { error } = await supabase.from("group_story_progress").insert({
-              group_id: group.id,
-              quest_id: scroll.quest.id,
-              current_count: 0,
-              is_completed: false,
-            });
-
-            if (error) {
+            if (!(await startGroupQuest(scroll.quest.id))) {
               Alert.alert("Error", "Could not start quest. Please try again.");
               return;
             }
-
-            // Consume the scroll
-            if (scroll.quantity > 1) {
-              await supabase
-                .from("user_inventory")
-                .update({ quantity: scroll.quantity - 1 })
-                .eq("id", scroll.inventoryId);
-            } else {
-              await supabase.from("user_inventory").delete().eq("id", scroll.inventoryId);
-            }
-
             loadData();
           },
         },
@@ -500,7 +444,10 @@ export default function MonasteryScreen() {
           style: "destructive",
           onPress: async () => {
             if (!activeQuest) return;
-            await supabase.from("group_story_progress").delete().eq("id", activeQuest.progress_id);
+            if (!(await abandonGroupQuest(activeQuest.quest_id))) {
+              Alert.alert("Error", "Could not abandon the quest. Please try again.");
+              return;
+            }
             setActiveQuest(null);
           },
         },
@@ -518,7 +465,10 @@ export default function MonasteryScreen() {
           text: "Leave",
           style: "destructive",
           onPress: async () => {
-            await supabase.from("profiles").update({ group_id: null }).eq("id", userId);
+            if (!(await leaveGroup())) {
+              Alert.alert("Error", "Could not leave the group. Please try again.");
+              return;
+            }
             setGroup(null);
             setMembers([]);
           },
@@ -562,7 +512,9 @@ export default function MonasteryScreen() {
               {displayText(group.name, hubLabel)}
             </Text>
             <Text style={s.inviteLabel}>Invite Code</Text>
-            <Text style={s.inviteCode}>{group.invite_code}</Text>
+            <Text style={s.inviteCode} numberOfLines={1} adjustsFontSizeToFit>
+              {group.invite_code}
+            </Text>
             <TouchableOpacity style={s.shareBtn} onPress={handleShare}>
               <Text style={s.shareBtnText}>Share Invite</Text>
             </TouchableOpacity>
@@ -628,14 +580,14 @@ export default function MonasteryScreen() {
           setInviteCodeInput("");
         }}
       >
-        <Text style={s.modalSubtext}>Enter the 6-character invite code from a friend.</Text>
+        <Text style={s.modalSubtext}>Enter the invite code from a friend.</Text>
         <TextInput
           style={[s.input, s.codeInput]}
-          placeholder="ABC123"
+          placeholder="Invite code"
           placeholderTextColor="#aaa"
           value={inviteCodeInput}
           onChangeText={(t) => setInviteCodeInput(t.toUpperCase())}
-          maxLength={6}
+          maxLength={MAX_INVITE_CODE_LENGTH}
           autoCapitalize="characters"
         />
       </GroupFormModal>
@@ -783,9 +735,9 @@ const s = StyleSheet.create({
     marginBottom: 4,
   },
   inviteCode: {
-    fontSize: 32,
+    fontSize: 26,
     fontWeight: "bold",
-    letterSpacing: 8,
+    letterSpacing: 4,
     color: "#9370DB",
     marginBottom: 12,
   },
@@ -874,9 +826,9 @@ const s = StyleSheet.create({
   },
   codeInput: {
     textAlign: "center",
-    fontSize: 24,
+    fontSize: 20,
     fontWeight: "bold",
-    letterSpacing: 6,
+    letterSpacing: 3,
   },
   cancelBtn: { paddingVertical: 12, alignItems: "center" },
   cancelBtnText: { color: "#aaa", fontSize: 14 },
