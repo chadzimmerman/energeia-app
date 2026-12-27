@@ -1,6 +1,7 @@
 import { supabase } from "@/utils/supabase";
 import { DUPLICATE_NAME_MESSAGE, isDuplicateNameError } from "@/utils/profileErrors";
 import { resolveCharacterImage } from "@/utils/resolveCharacterImage";
+import { MAX_USERNAME_LENGTH, validateUsername } from "@/utils/username";
 import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
 import {
@@ -44,6 +45,11 @@ export default function OnboardingScreen() {
 
   const handleBegin = async () => {
     if (!canBegin) return;
+    const name = validateUsername(username);
+    if (!name.valid) {
+      Alert.alert(name.title, name.error);
+      return;
+    }
     setSaving(true);
 
     try {
@@ -52,15 +58,11 @@ export default function OnboardingScreen() {
       } = await supabase.auth.getSession();
       if (!session?.user) return;
 
-      const trimmedUsername = username.trim();
-      // Handle = lowercase, spaces replaced with underscores
-      const handle = trimmedUsername.toLowerCase().replace(/\s+/g, "_");
-
       const { error } = await supabase
         .from("profiles")
         .update({
-          username: trimmedUsername,
-          handle,
+          username: name.username,
+          handle: name.handle,
           player_class: selectedClass,
           character_image_path: `${selectedClass!.toLowerCase()}_${gender}`,
         })
@@ -119,7 +121,7 @@ export default function OnboardingScreen() {
           placeholderTextColor="rgba(0,0,0,0.3)"
           value={username}
           onChangeText={setUsername}
-          maxLength={30}
+          maxLength={MAX_USERNAME_LENGTH}
           autoCapitalize="words"
           autoCorrect={false}
         />

@@ -1,5 +1,6 @@
 import { Text, View } from "@/components/Themed";
 import Colors from "@/constants/Colors";
+import { MAX_HABIT_TITLE_LENGTH } from "@/utils/textLimits";
 import { supabase } from "@/utils/supabase";
 import { useSeason } from "@/contexts/SeasonContext";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
@@ -188,6 +189,7 @@ export default function HabitEditModal({
           <TextInput
             value={title}
             onChangeText={setTitle}
+            maxLength={MAX_HABIT_TITLE_LENGTH}
             placeholder="Habit Title"
             placeholderTextColor="#D0C2F2"
             style={[styles.textInput, styles.titleInput]}
