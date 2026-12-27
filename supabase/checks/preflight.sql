@@ -10,7 +10,8 @@ SELECT p.proname, pg_get_functiondef(p.oid) FROM pg_proc p
 WHERE p.pronamespace = 'public'::regnamespace AND p.prokind = 'f';
 
 -- 3. Older text past the new limits. It keeps working, but any group or feedback
---    row here means that constraint applies to new rows only.
+--    row here means that constraint applies to new rows only. Shorten any group
+--    name listed, or its creator's account cannot be deleted while others are in it.
 SELECT 'groups.name' AS field, count(*) FROM public.groups WHERE char_length(name) NOT BETWEEN 1 AND 40
 UNION ALL SELECT 'feedback.message', count(*) FROM public.feedback WHERE char_length(message) NOT BETWEEN 1 AND 4000
 UNION ALL SELECT 'profiles.username', count(*) FROM public.profiles WHERE char_length(username) > 30
