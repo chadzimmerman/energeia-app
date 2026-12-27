@@ -21,9 +21,9 @@ module.exports = {
   // so "global" here covers components and contexts only. It reads lower than
   // the headline number in the coverage table, and that is expected.
   coverageThreshold: {
-    global: { statements: 50, branches: 50, functions: 40, lines: 50 },
-    "./utils/": { statements: 95, branches: 90, functions: 95, lines: 95 },
-    "./data/": { statements: 95, branches: 95, functions: 95, lines: 95 },
+    global: { statements: 86, branches: 86, functions: 74, lines: 87 },
+    "./utils/": { statements: 99, branches: 98, functions: 100, lines: 99 },
+    "./data/": { statements: 100, branches: 100, functions: 100, lines: 100 },
   },
-  testPathIgnorePatterns: ["/node_modules/", "/ios/", "/android/"],
+  testPathIgnorePatterns: ["/node_modules/", "/ios/", "/android/", "<rootDir>/.stryker-tmp/"],
 };

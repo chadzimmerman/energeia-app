@@ -46,3 +46,13 @@ yarn-error.*
 
 # Test output
 coverage/
+reports/
+.stryker-tmp/
+
+# Supabase CLI state
+supabase/.temp/
+
+# Claude Code: personal development setup, not part of the app
+CLAUDE.md
+CLAUDE.local.md
+.claude/

@@ -10,12 +10,16 @@ module.exports = defineConfig([
   {
     rules: {
       // The cap on branches per function. Split the function; the gate rejects a
-      // disable comment (scripts/no-complexity-exemptions.mjs).
+      // disable comment (scripts/complexity.js).
       complexity: ["error", 10],
 
       // Apostrophes/quotes in React Native <Text> are fine — this rule is web-only
       "react/no-unescaped-entities": "off",
     },
+  },
+  {
+    files: ["scripts/**/*.js"],
+    languageOptions: { globals: { __dirname: "readonly" } },
   },
   {
     // Jest globals for test files
