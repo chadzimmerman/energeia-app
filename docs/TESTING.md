@@ -19,7 +19,7 @@ Each tier is a week or two of evenings. None of them depend on the tier after.
 | `contexts/` | **99%** |
 | `components/` | 83% |
 | `app/` (routes) | not measured |
-| Postgres RLS policies | **not tested at all** |
+| Postgres RLS policies | `npm run test:rls`, see Tier 2 |
 
 610 tests, 38 suites. Run with `npm test`, `npm run test:coverage`.
 
@@ -38,25 +38,23 @@ easier when new logic is written this way from the start.
 
 ## Tier 2. Row level security
 
-**Do this next. It is the only tier where a bug is a breach.**
-
-Supabase exposes Postgres directly to the client. RLS policies are the entire
-authorization system, exactly the way security rules are in a Firebase app.
-Application code cannot save you, because the client can issue any query it
-likes.
-
-Right now nothing verifies those policies. They were written once and have never
-been proven.
-
-### Setup
+Supabase exposes Postgres directly to the client. RLS policies, grants and
+database functions are the entire authorization system. Application code cannot
+help, because the client can issue any query it likes.
 
 ```bash
-supabase start          # local Postgres with the real policies applied
-npm i -D @supabase/supabase-js dotenv
+npm run test:rls        # needs Docker; the first run downloads a few GB
+RLS_KEEP=1 npm run test:rls   # leaves the database up for the next run
 ```
 
-Tests sign in as two real users against the local instance and assert what each
-can reach. Add `npm run test:rls` and a second CI job.
+It starts a local Supabase outside the repo, applies the migrations one stage at a
+time, signs in as real players, and checks what each can read and write. It refuses
+to run against anything but localhost. The rollback scripts are tested too. It is
+not part of `npm run gate`, because the gate has to work without Docker.
+
+The baseline migration is partly reconstructed, so a pass proves what the later
+migrations do to a database like the live one. `supabase/checks/verify.sql` is what
+confirms the live one.
 
 ### The cases, per table
 
@@ -65,7 +63,7 @@ For each of the 13 tables, four questions:
 - [ ] An owner can read their own rows
 - [ ] A second user **cannot** read the first user's rows
 - [ ] A second user **cannot** write to the first user's rows
-- [ ] An anonymous client **cannot** read anything
+- [x] An anonymous client **cannot** read anything
 
 Then the specific ones that matter more than the generic sweep:
 
@@ -74,8 +72,8 @@ Then the specific ones that matter more than the generic sweep:
 - [ ] `user_inventory`: a user cannot insert an item they never bought
 - [ ] `habit_logs`: a user cannot write a log against another user's habit id
 - [ ] `user_habits`: a user cannot set `streak_level` directly, bypassing the derivation
-- [ ] `items_master`, `app_config`, `seasonal_stories`: readable by all, writable by none
-- [ ] `groups` / `group_quests` / `group_story_progress`: a non-member cannot read a group's rows
+- [x] `items_master`, `seasonal_stories`: readable by players, writable by none
+- [x] `groups` / `group_story_progress`: a non-member cannot read a group's rows
 - [ ] **Every table has an explicit `delete` policy.** Postgres denies by default, so a missing delete policy fails silently, and silent is how this bug class always presents.
 
 > The last one has already bitten this codebase's sibling project three times.
