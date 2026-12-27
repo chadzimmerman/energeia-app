@@ -125,7 +125,7 @@ describe("holding", () => {
 
   it("moves only the session off disk", async () => {
     const others = [`${KEY}-code-verifier`, `old-${KEY}`, "theme"];
-    for (const key of [...others, KEY]) await AsyncStorage.setItem(key, "value");
+    for (const key of [...others, KEY]) await deviceStorage.setItem(key, "value");
     await holdSession();
     expect([...(await AsyncStorage.getAllKeys())].sort()).toEqual([...others].sort());
   });
@@ -134,14 +134,14 @@ describe("holding", () => {
     await holdSession();
     await authStorage.setItem(KEY, "refreshed");
     expect(await authStorage.getItem(KEY)).toBe("refreshed");
-    expect(await AsyncStorage.getItem(KEY)).toBeNull();
+    expect(await deviceStorage.getItem(KEY)).toBeNull();
 
     await releaseSession();
-    expect(await AsyncStorage.getItem(KEY)).toBe("refreshed");
+    expect(await deviceStorage.getItem(KEY)).toBe("refreshed");
   });
 
   it("keeps a session written as the hold begins over the one on disk", async () => {
-    await AsyncStorage.setItem(KEY, "older");
+    await deviceStorage.setItem(KEY, "older");
     const held = holdSession();
     await authStorage.setItem(KEY, "newer");
     await held;
@@ -149,10 +149,45 @@ describe("holding", () => {
   });
 
   it("reads from disk again after release", async () => {
-    await AsyncStorage.setItem(KEY, "held");
+    await deviceStorage.setItem(KEY, "held");
     await holdSession();
     await releaseSession();
-    await AsyncStorage.setItem(KEY, "changed");
+    await deviceStorage.setItem(KEY, "changed");
     expect(await authStorage.getItem(KEY)).toBe("changed");
+  });
+});
+
+describe("plain storage", () => {
+  const KEY = "sb-localhost-auth-token";
+
+  it("only ever receives pointers, from sign-in to release", async () => {
+    // The mock's setItem goes through multiSet, so this sees every write.
+    const written = jest.mocked(AsyncStorage.multiSet);
+    written.mockClear();
+    const client = await signIn();
+    await holdSession();
+    await client.auth.updateUser({ password: "battery staple" });
+    expect(mockVault.size).toBe(0);
+    await releaseSession();
+
+    const values = written.mock.calls.flatMap(([pairs]) => pairs.map(([, value]) => value));
+    expect(values.length).toBeGreaterThan(1);
+    for (const value of values) expect(value).toMatch(/^secure:[ab]:\d+$/);
+    expect([...mockVault.values()].join("")).toContain("refresh_token");
+  });
+
+  it("loses a session left there by an earlier version once held", async () => {
+    await AsyncStorage.setItem(KEY, "older version");
+    await holdSession();
+    expect(await AsyncStorage.getAllKeys()).toEqual([]);
+    expect(mockVault.size).toBe(0);
+    expect(await authStorage.getItem(KEY)).toBe("older version");
+  });
+
+  it("is cleared along with the secure entries when the session is dropped", async () => {
+    await signIn();
+    await dropSession();
+    expect(await AsyncStorage.getAllKeys()).toEqual([]);
+    expect(mockVault.size).toBe(0);
   });
 });
