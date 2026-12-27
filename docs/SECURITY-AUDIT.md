@@ -51,13 +51,18 @@ shows no account name on the habits screen, so there is no obvious cue that
 anything changed. Every habit, log, and journal note the victim then wrote would
 land in the attacker's account, to be read at leisure.
 
-The other two branches were never vulnerable. `exchangeCodeForSession` needs the
-PKCE verifier held on the device, and `verifyOtp` validates the hash server-side
-against the address it was issued for.
+The first two branches (the PKCE code exchange and the OTP token handler) were
+recorded here as sound. That conclusion was revised: the token-hash handling
+was not safe as written, and it has been hardened.
 
 **Fixed** by removing the fragment branch and pinning `flowType: 'pkce'` on the
 client, so real email links arrive as `?code=` and take the safe path. The OTP
-`type` is now checked against the known set instead of being cast with `as any`.
+handler has since been hardened as well (see the revision note below).
+
+> **Revision (2026-12-27):** the earlier conclusion that the OTP token-hash
+> handler was safe was wrong. The handler was hardened in PR #56 (branch
+> `fix/auth-deeplink-hardening`). That PR is not yet merged, so this section
+> describes the hardening as in progress until it lands on `development`.
 
 > Needs a real device test before shipping — this changes the format of every
 > email link the project sends. It folds into issue #4, which already asks for
@@ -267,7 +272,9 @@ value item in this document.
   logging statements were reviewed.
 - `.ilike()` passes its argument as a parameter rather than interpolating it, so
   the wildcard issue in finding 4 was a correctness bug, not injection.
-- The PKCE and OTP deep-link branches were sound before this audit.
+- The PKCE deep-link branch was sound. The OTP deep-link handler was recorded as
+  sound too; that conclusion was revised, and the handler was hardened (see
+  finding 1).
 - `grantAchievement` upserts on a composite key and is safe to call repeatedly.
 - No `eval`, and no dynamic `require` — every `require()` path is a static
   string literal, as Metro demands.

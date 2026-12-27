@@ -252,5 +252,6 @@ reset, because the item and quest tables changed shape between builds.
 | Platform | iOS first, Android to follow |
 | Backend | Deployed |
 
-Source is private while the app is in beta. Available to hiring managers on
-request.
+The source is public. The quality gates that run on every change (lint, type
+checks, tests, mutation testing, and complexity limits) are documented in
+[docs/QUALITY_GATES.md](docs/QUALITY_GATES.md).
