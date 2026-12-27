@@ -7,6 +7,7 @@ import {
   resolvePetDisplayName,
   validatePetName,
 } from "@/utils/petNaming";
+import { bundledImage, projectStorageImage } from "@/utils/imageSource";
 import { renamePet } from "@/utils/renamePet";
 import {
   happinessAfterDecay,
@@ -55,10 +56,8 @@ const ANIMAL_IMAGE_MAP: Record<string, ImageSourcePropType> = {
   squirrel: require("../../../assets/sprites/animals/new_animals/squirrel.png"),
 };
 
-const resolveAnimalImage = (key: string): ImageSourcePropType => {
-  if (key.startsWith("http")) return { uri: key };
-  return ANIMAL_IMAGE_MAP[key] ?? ANIMAL_IMAGE_MAP["puppy"];
-};
+const resolveAnimalImage = (key: string): ImageSourcePropType =>
+  bundledImage(ANIMAL_IMAGE_MAP, key) ?? projectStorageImage(key) ?? ANIMAL_IMAGE_MAP["puppy"];
 
 // ── Season helper ─────────────────────────────────────────────────────────────
 

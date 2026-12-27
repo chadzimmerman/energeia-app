@@ -1,4 +1,5 @@
 import { Text, View } from "@/components/Themed";
+import { MAX_FEEDBACK_LENGTH } from "@/utils/textLimits";
 import { supabase } from "@/utils/supabase";
 import { useSeason } from "@/contexts/SeasonContext";
 import {
@@ -133,6 +134,7 @@ const FeedbackModal = ({
           placeholderTextColor="#AAAAAA"
           value={message}
           onChangeText={setMessage}
+          maxLength={MAX_FEEDBACK_LENGTH}
           autoFocus
           textAlignVertical="top"
         />

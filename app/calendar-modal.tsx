@@ -1,4 +1,5 @@
 import { Text } from "@/components/Themed";
+import { MAX_NOTES_LENGTH, editableMaxLength } from "@/utils/textLimits";
 import { useSeason } from "@/contexts/SeasonContext";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import React, { useEffect, useMemo, useState } from "react";
@@ -138,6 +139,7 @@ const DailyLogModal: React.FC<DailyLogModalProps> = ({
                 multiline
                 value={notes}
                 onChangeText={setNotes}
+                maxLength={editableMaxLength(MAX_NOTES_LENGTH, notes)}
               />
             </View>
           </View>

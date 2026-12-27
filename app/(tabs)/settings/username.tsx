@@ -1,5 +1,7 @@
 import { supabase } from "@/utils/supabase";
 import { DUPLICATE_NAME_MESSAGE, isDuplicateNameError } from "@/utils/profileErrors";
+import { editableMaxLength } from "@/utils/textLimits";
+import { MAX_USERNAME_LENGTH, validateUsername } from "@/utils/username";
 import { useSeason } from "@/contexts/SeasonContext";
 import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
@@ -46,17 +48,13 @@ export default function UsernameScreen() {
   }, []);
 
   const handleSave = async () => {
-    const trimmed = newUsername.trim();
-    if (!trimmed) {
-      Alert.alert("Invalid Name", "Username cannot be empty.");
-      return;
-    }
-    if (trimmed === currentUsername) {
+    if (newUsername.trim() === currentUsername) {
       router.back();
       return;
     }
-    if (trimmed.length < 3) {
-      Alert.alert("Too Short", "Username must be at least 3 characters.");
+    const name = validateUsername(newUsername);
+    if (!name.valid) {
+      Alert.alert(name.title, name.error);
       return;
     }
 
@@ -67,10 +65,9 @@ export default function UsernameScreen() {
       // query only finds anything if it can read other users' rows at all. The
       // unique indexes on lower(username) and lower(handle) are the authority,
       // so the write is the check.
-      const handle = trimmed.toLowerCase().replace(/\s+/g, "_");
       const { error } = await supabase
         .from("profiles")
-        .update({ username: trimmed, handle })
+        .update({ username: name.username, handle: name.handle })
         .eq("id", userId!);
 
       if (isDuplicateNameError(error)) {
@@ -102,7 +99,7 @@ export default function UsernameScreen() {
             onChangeText={setNewUsername}
             placeholder="Enter new username"
             placeholderTextColor="#aaa"
-            maxLength={30}
+            maxLength={editableMaxLength(MAX_USERNAME_LENGTH, newUsername)}
             autoCapitalize="words"
             autoCorrect={false}
             autoFocus

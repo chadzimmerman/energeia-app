@@ -11,6 +11,19 @@ import {
 } from "../market";
 import { resolveCharacterSetImage, resolveItemImage } from "../resolveItemImage";
 
+const PROJECT_URL = "https://project.supabase.co";
+const IMAGE_URL = `${PROJECT_URL}/storage/v1/object/public/img.png`;
+const originalProjectUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
+
+beforeAll(() => {
+  process.env.EXPO_PUBLIC_SUPABASE_URL = PROJECT_URL;
+});
+
+afterAll(() => {
+  if (originalProjectUrl === undefined) delete process.env.EXPO_PUBLIC_SUPABASE_URL;
+  else process.env.EXPO_PUBLIC_SUPABASE_URL = originalProjectUrl;
+});
+
 const row = (id: string, overrides: Partial<ItemRow> = {}): ItemRow => ({
   id,
   name: `Item ${id}`,
@@ -168,18 +181,18 @@ describe("sectionItems", () => {
   });
 
   it("carries every column the screen shows, with blanks for missing text", () => {
-    const [item] = sectionItems([row("x", { image_path: "http://img" })], player, "spring").regular;
+    const [item] = sectionItems([row("x", { image_path: IMAGE_URL })], player, "spring").regular;
     expect(item).toEqual({
       id: "x",
       name: "Item x",
-      imageSource: { uri: "http://img" },
+      imageSource: { uri: IMAGE_URL },
       price: 50,
       isLocked: false,
       lockedReason: null,
       isSubscriberOnly: false,
       type: "equippable",
       display_slot: null,
-      image_path: "http://img",
+      image_path: IMAGE_URL,
       flavorText: "",
       description: "",
       season: null,
@@ -262,10 +275,10 @@ describe("sectionCharacterSets", () => {
   it("shows the full portrait, or the item placeholder for a key it lacks", () => {
     const rows = [
       stage("a", 1, { season: "spring", image_path: "nun-girl-base-1" }),
-      stage("b", 1, { season: "spring", image_path: "http://img" }),
+      stage("b", 1, { season: "spring", image_path: IMAGE_URL }),
     ];
     const { seasonal } = sectionCharacterSets(rows, progress(), "spring");
     expect(seasonal[0].items[0].imageSource).toBe(resolveCharacterSetImage("nun-girl-base-1"));
-    expect(seasonal[1].items[0].imageSource).toEqual(resolveItemImage("http://img"));
+    expect(seasonal[1].items[0].imageSource).toEqual(resolveItemImage(IMAGE_URL));
   });
 });

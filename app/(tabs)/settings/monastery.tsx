@@ -15,7 +15,9 @@ import {
 } from "react-native";
 import { supabase } from "@/utils/supabase";
 import { grantAchievement } from "@/utils/grantAchievement";
+import { bundledImage } from "@/utils/imageSource";
 import { resolveCharacterImage } from "@/utils/resolveCharacterImage";
+import { displayText } from "@/utils/username";
 import { resolveItemImage } from "@/utils/resolveItemImage";
 import { energeiaForLevel } from "@/utils/leveling";
 import { useFocusEffect } from "expo-router";
@@ -96,16 +98,17 @@ const MiniBar = ({ value, max, color }: { value: number; max: number; color: str
 const MemberCard = ({ member }: { member: Member }) => {
   const maxEnergy = energeiaForLevel(member.level);
   const charImg = resolveCharacterImage(member.character_image_path, member.level);
-  const classLabel = member.player_class
-    ? member.player_class.charAt(0).toUpperCase() + member.player_class.slice(1)
-    : "—";
+  const playerClass = displayText(member.player_class, "—");
+  const classLabel = playerClass.charAt(0).toUpperCase() + playerClass.slice(1);
 
   return (
     <View style={cardStyles.card}>
       <Image source={charImg} style={cardStyles.portrait} resizeMode="contain" />
       <View style={cardStyles.info}>
-        <Text style={cardStyles.handle}>{member.handle ?? "Pilgrim"}</Text>
-        <Text style={cardStyles.meta}>
+        <Text style={cardStyles.handle} numberOfLines={1}>
+          {displayText(member.handle, "Pilgrim")}
+        </Text>
+        <Text style={cardStyles.meta} numberOfLines={1}>
           {classLabel} · Lv {member.level ?? 1}
         </Text>
         <View style={cardStyles.barRow}>
@@ -133,7 +136,7 @@ const MemberCard = ({ member }: { member: Member }) => {
 
 // ── Quest card ─────────────────────────────────────────────────────────────
 const ActiveQuestCard = ({ quest, onAbandon }: { quest: ActiveQuest; onAbandon: () => void }) => {
-  const image = quest.quest_image ? QUEST_IMAGE_MAP[quest.quest_image] : null;
+  const image = bundledImage(QUEST_IMAGE_MAP, quest.quest_image ?? "");
   const isFight = quest.quest_type === "fight";
   return (
     <View style={s.questCard}>
@@ -352,14 +355,15 @@ export default function MonasteryScreen() {
   );
 
   async function handleCreate() {
-    if (!groupName.trim()) {
+    const name = displayText(groupName, "");
+    if (!name) {
       Alert.alert("Name Required", "Please enter a name for your group.");
       return;
     }
     setSaving(true);
     const { data: newGroup, error } = await supabase
       .from("groups")
-      .insert({ name: groupName.trim(), created_by: userId })
+      .insert({ name, created_by: userId })
       .select()
       .single();
 
@@ -505,18 +509,22 @@ export default function MonasteryScreen() {
   }
 
   async function handleLeave() {
-    Alert.alert("Leave Group", `Are you sure you want to leave ${group?.name}?`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Leave",
-        style: "destructive",
-        onPress: async () => {
-          await supabase.from("profiles").update({ group_id: null }).eq("id", userId);
-          setGroup(null);
-          setMembers([]);
+    Alert.alert(
+      "Leave Group",
+      `Are you sure you want to leave ${displayText(group?.name, hubLabel)}?`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Leave",
+          style: "destructive",
+          onPress: async () => {
+            await supabase.from("profiles").update({ group_id: null }).eq("id", userId);
+            setGroup(null);
+            setMembers([]);
+          },
         },
-      },
-    ]);
+      ],
+    );
   }
 
   async function handleShare() {
@@ -550,7 +558,9 @@ export default function MonasteryScreen() {
         <View>
           {/* Group info card */}
           <View style={s.groupCard}>
-            <Text style={s.groupName}>{group.name}</Text>
+            <Text style={s.groupName} numberOfLines={2}>
+              {displayText(group.name, hubLabel)}
+            </Text>
             <Text style={s.inviteLabel}>Invite Code</Text>
             <Text style={s.inviteCode}>{group.invite_code}</Text>
             <TouchableOpacity style={s.shareBtn} onPress={handleShare}>

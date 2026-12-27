@@ -2,6 +2,19 @@ import { BACKGROUND_COLORS, DEFAULT_BG } from "../backgroundColors";
 import { EMPTY_LOADOUT, deriveLoadout, type EquippedRow } from "../loadout";
 import { resolveCharacterSetImage } from "../resolveItemImage";
 
+const PROJECT_URL = "https://project.supabase.co";
+const STORAGE = `${PROJECT_URL}/storage/v1/object/public`;
+const originalProjectUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
+
+beforeAll(() => {
+  process.env.EXPO_PUBLIC_SUPABASE_URL = PROJECT_URL;
+});
+
+afterAll(() => {
+  if (originalProjectUrl === undefined) delete process.env.EXPO_PUBLIC_SUPABASE_URL;
+  else process.env.EXPO_PUBLIC_SUPABASE_URL = originalProjectUrl;
+});
+
 const TODAY = "2026-04-15";
 
 /** An equipped row whose image is its own id, so results name the row. */
@@ -12,11 +25,11 @@ const worn = (
   overrides: Partial<EquippedRow> = {},
 ): EquippedRow => ({
   id,
-  item: { image_path: `http://${id}`, type: "equippable", display_slot, ...item },
+  item: { image_path: `${STORAGE}/${id}`, type: "equippable", display_slot, ...item },
   ...overrides,
 });
 
-const image = (id: string) => ({ uri: `http://${id}` });
+const image = (id: string) => ({ uri: `${STORAGE}/${id}` });
 
 describe("deriveLoadout", () => {
   it("is empty with nothing equipped", () => {

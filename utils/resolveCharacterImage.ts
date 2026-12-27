@@ -1,4 +1,5 @@
 import { ImageSourcePropType } from "react-native";
+import { bundledImage } from "./imageSource";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // LEVEL TIERS
@@ -78,6 +79,9 @@ const getLevelTier = (level: number): "young" | "adult" | "elder" => {
  * Resolves a character_image_path key to the correct sprite for the given level.
  * Falls back to base key → male placeholder if tier sprite not found.
  *
+ * Always a bundled sprite. The owner of a profile can write this column and
+ * other group members render it, so it must never be loaded as a URL.
+ *
  * @param path  The key stored in profiles.character_image_path (e.g. "fighter_male")
  * @param level The player's current level (default 0 = young tier)
  */
@@ -90,11 +94,12 @@ export const resolveCharacterImage = (
   // Legacy path fallback
   if (path.includes("novice-monk-male.png")) return CHARACTER_IMAGE_MAP.monk_male_young;
 
-  // Remote URL — return as-is (level tiers handled locally only)
-  if (path.startsWith("http")) return { uri: path };
-
   // Try tier-specific key first, fall back to base key
   const tier = getLevelTier(level);
   const tieredKey = `${path}_${tier}`;
-  return CHARACTER_IMAGE_MAP[tieredKey] ?? CHARACTER_IMAGE_MAP[path] ?? MALE_PLACEHOLDER;
+  return (
+    bundledImage(CHARACTER_IMAGE_MAP, tieredKey) ??
+    bundledImage(CHARACTER_IMAGE_MAP, path) ??
+    MALE_PLACEHOLDER
+  );
 };
