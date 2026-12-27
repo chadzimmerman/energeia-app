@@ -38,3 +38,10 @@ describe("checkNewPassword", () => {
     expect(checkNewPassword("correcthorse")).toEqual({ valid: true });
   });
 });
+
+it("says that the two passwords differ", () => {
+  expect(checkNewPassword("long enough", "long enougj")).toEqual({
+    valid: false,
+    error: "The two passwords don't match.",
+  });
+});

@@ -22,13 +22,26 @@ type Row = Record<string, unknown>;
 
 type Write = { op: "update" | "upsert" | "insert" | "delete"; payload?: Row };
 
-let tables: Record<string, Row[]> = {};
+/** Every builder call in one query, in order: `["eq", "user_id", "user-1"]`. */
+type Query = [method: string, ...args: unknown[]][];
+
+/** Rows a table holds, or a function that picks them for one query. */
+type Rows = Row[] | ((query: Query) => Row[]);
+
+let tables: Record<string, Rows> = {};
+let writeErrors: Record<string, Error> = {};
+let queries: Record<string, Query[]> = {};
 let errors: Record<string, Error> = {};
 let writes: Record<string, Write[]> = {};
 let sessionUserId: string | null = null;
 
-/** Rows a table returns for any read. */
-export const setTable = (table: string, rows: Row[]) => {
+/**
+ * Rows a table returns for any read.
+ *
+ * Pass a function only when one flow reads the same table twice and needs two
+ * different answers.
+ */
+export const setTable = (table: string, rows: Rows) => {
   tables[table] = rows;
 };
 
@@ -36,6 +49,19 @@ export const setTable = (table: string, rows: Row[]) => {
 export const setTableError = (table: string, error: Error) => {
   errors[table] = error;
 };
+
+/** Makes writes to a table fail while its reads still work. */
+export const setWriteError = (table: string, error: Error) => {
+  writeErrors[table] = error;
+};
+
+/**
+ * Every query sent to a table, in order.
+ *
+ * For the filters that matter: that a write was scoped to one user or one row.
+ * Prefer writesTo for what was written.
+ */
+export const queriesTo = (table: string): Query[] => queries[table] ?? [];
 
 /** The signed-in user, or null for a signed-out client. */
 export const setSession = (userId: string | null) => {
@@ -49,7 +75,9 @@ export const writesTo = (table: string): Write[] => writes[table] ?? [];
 export const resetSupabaseMock = () => {
   tables = {};
   errors = {};
+  writeErrors = {};
   writes = {};
+  queries = {};
   sessionUserId = null;
 };
 
@@ -66,15 +94,20 @@ const recordWrite = (table: string, write: Write) => {
  */
 const builder = (table: string) => {
   let single = false;
+  const query: Query = [];
+  (queries[table] ??= []).push(query);
+
+  const isWrite = () => ["insert", "update", "upsert", "delete"].includes(query[0]?.[0]);
 
   const result = () => {
-    const error = errors[table];
+    const error = errors[table] ?? (isWrite() ? writeErrors[table] : undefined);
     if (error) return { data: null, error };
-    const rows = tables[table] ?? [];
+    const held = tables[table] ?? [];
+    const rows = typeof held === "function" ? held(query) : held;
     return { data: single ? (rows[0] ?? null) : rows, error: null };
   };
 
-  const chain: Record<string, unknown> = {
+  const steps: Record<string, unknown> = {
     // Reads. All no-ops that keep the chain going, because this mock resolves
     // on the table rather than on which filters were applied.
     select: () => chain,
@@ -88,6 +121,8 @@ const builder = (table: string) => {
     like: () => chain,
     ilike: () => chain,
     is: () => chain,
+    or: () => chain,
+    not: () => chain,
     order: () => chain,
     limit: () => chain,
     range: () => chain,
@@ -123,6 +158,18 @@ const builder = (table: string) => {
     then: (resolve: (v: unknown) => unknown, reject?: (e: unknown) => unknown) =>
       Promise.resolve(result()).then(resolve, reject),
   };
+
+  // Records each call on its way through, except the await itself.
+  const chain: unknown = new Proxy(steps, {
+    get: (target, method: string) => {
+      const step = target[method] as (...args: unknown[]) => unknown;
+      if (method === "then" || typeof step !== "function") return step;
+      return (...args: unknown[]) => {
+        query.push([method, ...args]);
+        return step(...args);
+      };
+    },
+  });
 
   return chain;
 };

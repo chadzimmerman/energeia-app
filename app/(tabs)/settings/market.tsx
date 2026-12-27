@@ -1,8 +1,23 @@
 import { supabase } from "@/utils/supabase";
-import { grantAchievement } from "@/utils/grantAchievement";
-import { resolveItemImage, resolveCharacterSetImage } from "@/utils/resolveItemImage";
+import {
+  SEASON_LABELS,
+  classForFilter,
+  maxStageByGroup,
+  ownedStageKeys,
+  prerequisiteGroups,
+  sectionCharacterSets,
+  sectionItems,
+  type CharacterSetGroup,
+  type CharacterSetSections,
+  type ItemRow,
+  type ItemSections,
+  type MarketItem,
+  type StageProgress,
+} from "@/utils/market";
+import { purchaseItem } from "@/utils/marketPurchase";
+import { genderFromCharacterPath } from "@/utils/playerIdentity";
 import { getCurrentSeason } from "@/utils/seasons";
-import BgColorSwatch from "@/components/BgColorSwatch";
+import ItemPicture from "@/components/ItemPicture";
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useState } from "react";
 import {
@@ -26,13 +41,6 @@ import Colors from "@/constants/Colors";
 
 // --- TYPES & CONSTANTS ---
 
-const SEASON_LABELS: Record<string, string> = {
-  winter: "Winter (Dec–Feb)",
-  spring: "Spring (Mar–May)",
-  summer: "Summer (Jun–Aug)",
-  autumn: "Autumn (Sep–Nov)",
-};
-
 const SEASON_DIALOGUE: Record<string, string> = {
   winter: "The cold has come, but the market fire burns bright. The winter collection awaits.",
   spring: "The thaw brings new wares from distant lands. Browse the spring collection.",
@@ -40,41 +48,14 @@ const SEASON_DIALOGUE: Record<string, string> = {
   autumn: "The harvest is in. Come, see what the season has brought to market.",
 };
 
-interface CharacterSetGroup {
-  setGroup: string;
-  isBaseClass: boolean;
-  season: string | null;
-  items: MarketItem[];
-}
-
-interface MarketItem {
-  id: string;
-  name: string;
-  imageSource: ReturnType<typeof resolveItemImage>;
-  price: number;
-  isLocked: boolean;
-  lockedReason: string | null;
-  isSubscriberOnly: boolean;
-  type: "consumable" | "equippable";
-  display_slot: string | null;
-  image_path: string | null;
-  flavorText: string;
-  description: string;
-  season: string | null;
-  hiddenBonus: {
-    stat: "energeia" | "defense" | "health" | "currency";
-    buff: number;
-  };
-  set_group: string | null;
-  stage_order: number | null;
-  prerequisite_set_group: string | null;
-}
-
 const STAT_LABELS: Record<string, string> = {
   health: "Max Health",
   energeia: "Bonus XP per Habit",
   currency: "Energeia Earned",
 };
+
+const bonusLabel = ({ stat, buff }: MarketItem["hiddenBonus"]) =>
+  `+${buff} ${STAT_LABELS[stat] ?? stat}`;
 
 // Get screen width to calculate responsive card size (for 2 columns with padding)
 const screenWidth = Dimensions.get("window").width;
@@ -84,6 +65,14 @@ const cardGap = 10; // Gap between cards
 const cardSize = (screenWidth - cardPadding * 2 - cardGap) / 2;
 
 // --- COMPONENTS ---
+
+/** What the buy button says, and whether it can be pressed. */
+const buyButtonState = (item: MarketItem, canAfford: boolean) => {
+  if (item.isSubscriberOnly) return { label: "SUBSCRIBERS ONLY", enabled: false };
+  if (item.isLocked) return { label: "LOCKED", enabled: false };
+  if (!canAfford) return { label: "CANNOT AFFORD", enabled: false };
+  return { label: "BUY", enabled: true };
+};
 
 /**
  * Renders the modal that pops up when an item is clicked, focused on buying.
@@ -107,16 +96,15 @@ const MarketDetailsModal: React.FC<{
 }) => {
   if (!item) return null;
 
-  const canAfford = playerEnergeia >= item.price;
+  const buyButton = buyButtonState(item, playerEnergeia >= item.price);
 
   const handleBuy = () => {
     if (item.isLocked) {
       alert("Locked: " + (item.lockedReason ?? "Complete prerequisites first."));
       return;
     }
-    // No affordability re-check here: canAfford, playerEnergeia and newBalance
-    // all come from this render, so a check against canAfford could only ever
-    // agree with the disabled state that already gated the tap. The balance is
+    // No affordability re-check here: the balance this could be checked against
+    // comes from the same render as the button, so it could only ever agree with the disabled state that already gated the tap. The balance is
     // re-read against the database below, where it can actually be wrong.
 
     const newBalance = playerEnergeia - item.price;
@@ -128,161 +116,17 @@ const MarketDetailsModal: React.FC<{
     alert("Purchase Successful!");
 
     // All DB work runs in the background after the user already sees success
-    (async () => {
-      try {
-        // 1. Re-read the balance before anything is written.
-        //
-        // playerEnergeia comes from the render that opened this modal and can
-        // have moved since. Because the deduct sets an absolute value rather
-        // than decrementing, a stale figure would overwrite whatever really
-        // happened in between. Checked here rather than after the inventory
-        // insert, so a rejected purchase does not leave the player holding an
-        // item they never paid for.
-        //
-        // This narrows the window; it does not close it. Two purchases racing
-        // still both read, both check, and both write. Only a server-side
-        // purchase RPC that reads the price, checks the balance and decrements
-        // in one statement fixes that — see docs/SECURITY-AUDIT.md finding 3.
-        const { data: liveProfile, error: balanceError } = await supabase
-          .from("profiles")
-          .select("energeia_currency")
-          .eq("id", userId)
-          .single();
-        if (balanceError) throw balanceError;
-
-        const liveBalance = liveProfile?.energeia_currency ?? 0;
-        if (liveBalance < item.price) {
-          throw new Error("Not enough Energeia for this item.");
-        }
-
-        // 2. Inventory write (sequential — currency deduct depends on this)
-        if (item.display_slot === "character_set" && item.set_group) {
-          const { data: groupItems } = await supabase
-            .from("items_master")
-            .select("id")
-            .eq("set_group", item.set_group);
-          const groupIds = (groupItems ?? []).map((i: any) => i.id);
-
-          const { data: existingRow } = await supabase
-            .from("user_inventory")
-            .select("id")
-            .eq("user_id", userId)
-            .in("item_master_id", groupIds)
-            .maybeSingle();
-
-          if (existingRow) {
-            const { error } = await supabase
-              .from("user_inventory")
-              .update({ item_master_id: item.id })
-              .eq("id", existingRow.id);
-            if (error) throw error;
-          } else {
-            const { error } = await supabase
-              .from("user_inventory")
-              .insert({ user_id: userId, item_master_id: item.id });
-            if (error) throw error;
-          }
-        } else {
-          const { error } = await supabase
-            .from("user_inventory")
-            .insert({ user_id: userId, item_master_id: item.id });
-          if (error) throw error;
-        }
-
-        // 3. Currency deduct
-        const { error: profileError } = await supabase
-          .from("profiles")
-          .update({ energeia_currency: liveBalance - item.price })
-          .eq("id", userId);
-        if (profileError) throw profileError;
-
-        // 4. Achievement checks — all 8 queries fire simultaneously
-        if (userId) {
-          if (item.type === "equippable") grantAchievement(userId, "first_weapon");
-          if (item.display_slot === "wall") grantAchievement(userId, "first_icon");
-
-          const [
-            invResult,
-            allIconsResult,
-            allItemsResult,
-            winterResult,
-            springResult,
-            summerResult,
-            autumnResult,
-            allSeasonalResult,
-          ] = await Promise.all([
-            supabase.from("user_inventory").select("item_master_id").eq("user_id", userId),
-            supabase.from("items_master").select("id").eq("display_slot", "wall"),
-            supabase.from("items_master").select("id").eq("is_in_market", true),
-            supabase.from("items_master").select("id").eq("season", "Winter (Dec–Feb)"),
-            supabase.from("items_master").select("id").eq("season", "Spring (Mar–May)"),
-            supabase.from("items_master").select("id").eq("season", "Summer (Jun–Aug)"),
-            supabase.from("items_master").select("id").eq("season", "Autumn (Sep–Nov)"),
-            supabase.from("items_master").select("id").not("season", "is", null),
-          ]);
-
-          const ownedIds = new Set([
-            ...(invResult.data ?? []).map((r: any) => r.item_master_id),
-            item.id,
-          ]);
-
-          if (allIconsResult.data?.length && allIconsResult.data.every((i: any) => ownedIds.has(i.id)))
-            grantAchievement(userId, "all_icons");
-          if (allItemsResult.data?.length && allItemsResult.data.every((i: any) => ownedIds.has(i.id)))
-            grantAchievement(userId, "all_items");
-
-          const seasonChecks = [
-            { data: winterResult.data,  id: "all_winter_gear" },
-            { data: springResult.data,  id: "all_spring_gear" },
-            { data: summerResult.data,  id: "all_summer_gear" },
-            { data: autumnResult.data,  id: "all_autumn_gear" },
-          ];
-          for (const { data, id } of seasonChecks) {
-            if (data?.length && data.every((i: any) => ownedIds.has(i.id)))
-              grantAchievement(userId, id);
-          }
-
-          if (allSeasonalResult.data?.length && allSeasonalResult.data.every((i: any) => ownedIds.has(i.id)))
-            grantAchievement(userId, "all_year_gear");
-        }
-
-        // 5. Auto-grant Default Room when buying a background for the first time
-        if (item.display_slot === "character_background") {
-          const { data: defaultRoom } = await supabase
-            .from("items_master")
-            .select("id")
-            .eq("image_path", "bg-grey")
-            .maybeSingle();
-          if (defaultRoom) {
-            const { data: alreadyOwns } = await supabase
-              .from("user_inventory")
-              .select("id")
-              .eq("user_id", userId)
-              .eq("item_master_id", defaultRoom.id)
-              .maybeSingle();
-            if (!alreadyOwns) {
-              await supabase.from("user_inventory").insert({ user_id: userId, item_master_id: defaultRoom.id });
-            }
-          }
-        }
-
-        // 6. Refresh market to sync real DB state
-        onPurchaseSuccess();
-      } catch (err: any) {
+    purchaseItem(userId, item)
+      .then(onPurchaseSuccess)
+      .catch((err: any) => {
         // Revert the optimistic balance update and inform the user
         onOptimisticDeduct(originalBalance);
         alert("Purchase Failed: " + err.message);
-      }
-    })();
+      });
   };
 
   return (
-    <Modal
-      transparent={true}
-      visible={isVisible}
-      animationType="fade"
-      onRequestClose={onClose}
-    >
+    <Modal transparent={true} visible={isVisible} animationType="fade" onRequestClose={onClose}>
       {/* Background Dimmer/Overlay - Clicking this calls onClose */}
       <TouchableOpacity
         style={modalStyles.overlay}
@@ -290,10 +134,7 @@ const MarketDetailsModal: React.FC<{
         onPress={onClose} // Close the modal when touching the background
       >
         {/* Modal Content - Stop propagation to prevent closing when pressing inside the card */}
-        <ThemedView
-          style={modalStyles.modalView}
-          onStartShouldSetResponder={() => true}
-        >
+        <ThemedView style={modalStyles.modalView} onStartShouldSetResponder={() => true}>
           {/* Close Button */}
           <TouchableOpacity style={modalStyles.closeButton} onPress={onClose}>
             <FontAwesome name="times" size={24} color={Colors.light.tint} />
@@ -308,27 +149,19 @@ const MarketDetailsModal: React.FC<{
           </View>
 
           {/* Item Image */}
-          {item.display_slot === "character_background" && item.image_path ? (
-            <BgColorSwatch imagePath={item.image_path} style={modalStyles.itemImage} />
-          ) : (
-            <Image source={item.imageSource} style={modalStyles.itemImage} resizeMode="contain" />
-          )}
+          <ItemPicture item={item} style={modalStyles.itemImage} />
 
           {/* Item Name */}
           <ThemedText style={modalStyles.itemName}>{item.name}</ThemedText>
 
           {/* Flavor Text and Description */}
-          <ThemedText style={modalStyles.itemFlavorText}>
-            {item.flavorText}
-          </ThemedText>
-          <ThemedText style={modalStyles.itemDescription}>
-            {item.description}
-          </ThemedText>
+          <ThemedText style={modalStyles.itemFlavorText}>{item.flavorText}</ThemedText>
+          <ThemedText style={modalStyles.itemDescription}>{item.description}</ThemedText>
 
           {item.hiddenBonus.buff > 0 && (
             <View style={modalStyles.hiddenBonusBox}>
               <ThemedText style={modalStyles.hiddenBonusText}>
-                +{item.hiddenBonus.buff} {STAT_LABELS[item.hiddenBonus.stat] ?? item.hiddenBonus.stat} when equipped
+                {bonusLabel(item.hiddenBonus)} when equipped
               </ThemedText>
             </View>
           )}
@@ -343,16 +176,11 @@ const MarketDetailsModal: React.FC<{
 
           {/* Action Button: BUY */}
           <TouchableOpacity
-            style={[
-              modalStyles.buyButton,
-              (!canAfford || item.isLocked || item.isSubscriberOnly) && modalStyles.disabledButton,
-            ]}
+            style={[modalStyles.buyButton, !buyButton.enabled && modalStyles.disabledButton]}
             onPress={handleBuy}
-            disabled={!canAfford || item.isLocked || item.isSubscriberOnly}
+            disabled={!buyButton.enabled}
           >
-            <Text style={modalStyles.buyButtonText}>
-              {item.isSubscriberOnly ? "SUBSCRIBERS ONLY" : item.isLocked ? "LOCKED" : canAfford ? "BUY" : "CANNOT AFFORD"}
-            </Text>
+            <Text style={modalStyles.buyButtonText}>{buyButton.label}</Text>
             {/* Price Tag */}
             <View style={modalStyles.priceTag}>
               <FontAwesome name="flash" size={14} color="#A06E00" />
@@ -372,22 +200,22 @@ const MarketItemCard: React.FC<{
   item: MarketItem;
   onPress: (item: MarketItem) => void;
 }> = ({ item, onPress }) => {
+  // Backgrounds dim the whole card; everything else gets an icon laid over it.
+  const isBackground = item.display_slot === "character_background";
+  const isUnavailable = item.isLocked || item.isSubscriberOnly;
+
   return (
     <TouchableOpacity
       style={[
         marketStyles.itemCard,
         { width: cardSize, height: cardSize * 1.4 }, // Adjusted height for market
-        (item.isLocked || (item.isSubscriberOnly && item.display_slot === "character_background")) && marketStyles.lockedCard,
+        (item.isLocked || (isBackground && isUnavailable)) && marketStyles.lockedCard,
       ]}
       onPress={() => onPress(item)} // Open modal on press
       activeOpacity={0.7}
       // Locked items can still be tapped so the modal shows the lock reason
     >
-      {item.display_slot === "character_background" && item.image_path ? (
-        <BgColorSwatch imagePath={item.image_path} style={marketStyles.bgSwatch} />
-      ) : (
-        <Image source={item.imageSource} style={marketStyles.itemImage} resizeMode="contain" />
-      )}
+      <ItemPicture item={item} style={marketStyles.itemImage} swatchStyle={marketStyles.bgSwatch} />
 
       {/* Item Name */}
       <Text style={marketStyles.itemName}>{item.name}</Text>
@@ -407,10 +235,13 @@ const MarketItemCard: React.FC<{
         </View>
       )}
 
-      {/* Lock Overlay (if locked) — backgrounds use card dimming only, no icon overlay */}
-      {(item.isLocked || item.isSubscriberOnly) && item.display_slot !== "character_background" && (
+      {isUnavailable && !isBackground && (
         <View style={marketStyles.lockOverlay}>
-          <FontAwesome name={item.isSubscriberOnly ? "star" : "lock"} size={40} color="rgba(0,0,0,0.5)" />
+          <FontAwesome
+            name={item.isSubscriberOnly ? "star" : "lock"}
+            size={40}
+            color="rgba(0,0,0,0.5)"
+          />
         </View>
       )}
     </TouchableOpacity>
@@ -440,12 +271,16 @@ const CharacterSetGroupRow: React.FC<{
           onPress={() => onPress(item)}
           activeOpacity={0.75}
         >
-          <Image source={item.imageSource} style={marketStyles.stageCardImage} resizeMode="contain" />
-          <Text style={marketStyles.stageCardName} numberOfLines={2}>{item.name}</Text>
+          <Image
+            source={item.imageSource}
+            style={marketStyles.stageCardImage}
+            resizeMode="contain"
+          />
+          <Text style={marketStyles.stageCardName} numberOfLines={2}>
+            {item.name}
+          </Text>
           {item.hiddenBonus.buff > 0 && (
-            <Text style={marketStyles.stageCardBonus}>
-              +{item.hiddenBonus.buff} {STAT_LABELS[item.hiddenBonus.stat] ?? item.hiddenBonus.stat}
-            </Text>
+            <Text style={marketStyles.stageCardBonus}>{bonusLabel(item.hiddenBonus)}</Text>
           )}
           <View style={marketStyles.stageCardPrice}>
             <FontAwesome
@@ -453,10 +288,12 @@ const CharacterSetGroupRow: React.FC<{
               size={11}
               color={item.isLocked ? "#999" : "#A06E00"}
             />
-            <Text style={[
-              marketStyles.stageCardPriceText,
-              item.isLocked && marketStyles.stageCardPriceTextLocked,
-            ]}>
+            <Text
+              style={[
+                marketStyles.stageCardPriceText,
+                item.isLocked && marketStyles.stageCardPriceTextLocked,
+              ]}
+            >
               {item.price}
             </Text>
           </View>
@@ -466,106 +303,156 @@ const CharacterSetGroupRow: React.FC<{
   </ScrollView>
 );
 
+/** A titled block of character sets, then items. Renders nothing when both are empty. */
+const MarketSection: React.FC<{
+  title: string;
+  groups?: CharacterSetGroup[];
+  items?: MarketItem[];
+  onSelectItem: (item: MarketItem) => void;
+}> = ({ title, groups = [], items = [], onSelectItem }) => {
+  if (groups.length === 0 && items.length === 0) return null;
+  return (
+    <>
+      <View style={marketStyles.sectionHeader}>
+        <Text style={marketStyles.sectionHeaderText}>{title}</Text>
+      </View>
+      {groups.map((group) => (
+        <CharacterSetGroupRow key={group.setGroup} group={group} onPress={onSelectItem} />
+      ))}
+      {items.length > 0 && (
+        <View style={marketStyles.itemGrid}>
+          {items.map((item) => (
+            <MarketItemCard key={item.id} item={item} onPress={onSelectItem} />
+          ))}
+        </View>
+      )}
+    </>
+  );
+};
+
 /**
  * Renders the main item grid structure including the shop header.
  */
 const MarketGrid: React.FC<{
   onSelectItem: (item: MarketItem) => void;
-  playerEnergeia: number;
-  seasonalItems: MarketItem[];
-  regularItems: MarketItem[];
-  subscriberItems: MarketItem[];
+  stock: MarketStock;
   seasonLabel: string;
   seasonDialogue: string;
-  seasonalCharSetGroups: CharacterSetGroup[];
-  baseCharSetGroups: CharacterSetGroup[];
-  subscriberCharSetGroups: CharacterSetGroup[];
-}> = ({ onSelectItem, seasonalItems, regularItems, subscriberItems, seasonLabel, seasonDialogue, seasonalCharSetGroups, baseCharSetGroups, subscriberCharSetGroups }) => {
-  return (
-    <ScrollView
-      style={marketStyles.gridContainer}
-      contentContainerStyle={marketStyles.gridContent}
-    >
-      {/* Seasonal dialogue */}
-      <View style={marketStyles.dialogueBox}>
-        <Text style={marketStyles.dialogueText}>{seasonDialogue}</Text>
-      </View>
+}> = ({ onSelectItem, stock: { items, sets }, seasonLabel, seasonDialogue }) => (
+  <ScrollView style={marketStyles.gridContainer} contentContainerStyle={marketStyles.gridContent}>
+    {/* Seasonal dialogue */}
+    <View style={marketStyles.dialogueBox}>
+      <Text style={marketStyles.dialogueText}>{seasonDialogue}</Text>
+    </View>
 
-      {/* Seasonal items section */}
-      {seasonalItems.length > 0 && (
-        <>
-          <View style={marketStyles.sectionHeader}>
-            <Text style={marketStyles.sectionHeaderText}>★ {seasonLabel}</Text>
-          </View>
-          <View style={marketStyles.itemGrid}>
-            {seasonalItems.map((item) => (
-              <MarketItemCard key={item.id} item={item} onPress={onSelectItem} />
-            ))}
-          </View>
-        </>
-      )}
+    <MarketSection title={`★ ${seasonLabel}`} items={items.seasonal} onSelectItem={onSelectItem} />
+    <MarketSection
+      title={`⚔ Character Sets — ${seasonLabel}`}
+      groups={sets.seasonal}
+      onSelectItem={onSelectItem}
+    />
+    <MarketSection title="General Store" items={items.regular} onSelectItem={onSelectItem} />
+    {/* Base class character progression (monk / nun) */}
+    <MarketSection title="Character Progression" groups={sets.base} onSelectItem={onSelectItem} />
+    {/* Subscriber / out-of-season section */}
+    <MarketSection
+      title="★ Subscriber Exclusives"
+      groups={sets.subscriber}
+      items={items.subscriber}
+      onSelectItem={onSelectItem}
+    />
 
-      {/* Seasonal character sets */}
-      {seasonalCharSetGroups.length > 0 && (
-        <>
-          <View style={marketStyles.sectionHeader}>
-            <Text style={marketStyles.sectionHeaderText}>⚔ Character Sets — {seasonLabel}</Text>
-          </View>
-          {seasonalCharSetGroups.map((group) => (
-            <CharacterSetGroupRow key={group.setGroup} group={group} onPress={onSelectItem} />
-          ))}
-        </>
-      )}
+    <View style={{ height: 50 }} />
+  </ScrollView>
+);
 
-      {/* Regular items section */}
-      {regularItems.length > 0 && (
-        <>
-          <View style={marketStyles.sectionHeader}>
-            <Text style={marketStyles.sectionHeaderText}>General Store</Text>
-          </View>
-          <View style={marketStyles.itemGrid}>
-            {regularItems.map((item) => (
-              <MarketItemCard key={item.id} item={item} onPress={onSelectItem} />
-            ))}
-          </View>
-        </>
-      )}
+// --- DATA ---
 
-      {/* Base class character progression (monk / nun) */}
-      {baseCharSetGroups.length > 0 && (
-        <>
-          <View style={marketStyles.sectionHeader}>
-            <Text style={marketStyles.sectionHeaderText}>Character Progression</Text>
-          </View>
-          {baseCharSetGroups.map((group) => (
-            <CharacterSetGroupRow key={group.setGroup} group={group} onPress={onSelectItem} />
-          ))}
-        </>
-      )}
+interface MarketStock {
+  items: ItemSections;
+  sets: CharacterSetSections;
+}
 
-      {/* Subscriber / out-of-season section */}
-      {(subscriberItems.length > 0 || subscriberCharSetGroups.length > 0) && (
-        <>
-          <View style={marketStyles.sectionHeader}>
-            <Text style={marketStyles.sectionHeaderText}>★ Subscriber Exclusives</Text>
-          </View>
-          {subscriberCharSetGroups.map((group) => (
-            <CharacterSetGroupRow key={group.setGroup} group={group} onPress={onSelectItem} />
-          ))}
-          {subscriberItems.length > 0 && (
-            <View style={marketStyles.itemGrid}>
-              {subscriberItems.map((item) => (
-                <MarketItemCard key={item.id} item={item} onPress={onSelectItem} />
-              ))}
-            </View>
-          )}
-        </>
-      )}
-
-      <View style={{ height: 50 }} />
-    </ScrollView>
-  );
+const EMPTY_STOCK: MarketStock = {
+  items: { seasonal: [], regular: [], subscriber: [] },
+  sets: { seasonal: [], base: [], subscriber: [] },
 };
+
+interface MarketProfile {
+  energeia_currency: number;
+  player_class: string | null;
+  character_image_path: string | null;
+  level: number | null;
+}
+
+const marketItemsQuery = () => supabase.from("items_master").select("*").eq("is_in_market", true);
+
+/** Narrows an items query to what this player's class and gender can wear. */
+const forPlayer = (query: ReturnType<typeof marketItemsQuery>, profile: MarketProfile) => {
+  const cls = classForFilter(profile.player_class);
+  const byClass = cls
+    ? query.or(`required_class.is.null,required_class.eq.${cls}`)
+    : query.is("required_class", null);
+  const gender = genderFromCharacterPath(profile.character_image_path);
+  return byClass.or(`gender.is.null,gender.eq.${gender}`);
+};
+
+async function fetchItemRows(profile: MarketProfile) {
+  const { data: items, error } = await forPlayer(
+    marketItemsQuery().or("display_slot.is.null,display_slot.neq.character_set"),
+    profile,
+  );
+  if (error) throw error;
+
+  const { data: characterSets } = await forPlayer(
+    marketItemsQuery().eq("display_slot", "character_set").order("set_group").order("stage_order"),
+    profile,
+  );
+  return {
+    items: (items ?? []) as ItemRow[],
+    characterSets: (characterSets ?? []) as ItemRow[],
+  };
+}
+
+async function fetchStageProgress(
+  userId: string,
+  characterSets: ItemRow[],
+): Promise<StageProgress> {
+  const { data: owned } = await supabase
+    .from("user_inventory")
+    .select("item_master_id, item:item_master_id(set_group, stage_order)")
+    .eq("user_id", userId);
+  const ownedStages = ((owned ?? []) as any[]).map((row) => row.item);
+
+  const groups = prerequisiteGroups(characterSets);
+  const { data: prerequisiteStages } =
+    groups.length > 0
+      ? await supabase.from("items_master").select("set_group, stage_order").in("set_group", groups)
+      : { data: [] };
+
+  return {
+    ownedKeys: ownedStageKeys(ownedStages),
+    maxOwned: maxStageByGroup(ownedStages),
+    prerequisiteMax: maxStageByGroup(prerequisiteStages ?? []),
+  };
+}
+
+async function fetchStock(userId: string, profile: MarketProfile): Promise<MarketStock> {
+  const { items, characterSets } = await fetchItemRows(profile);
+
+  const { data: owned } = await supabase
+    .from("user_inventory")
+    .select("item_master_id")
+    .eq("user_id", userId);
+  const ownedIds = (owned ?? []).map((row) => row.item_master_id);
+
+  const progress = await fetchStageProgress(userId, characterSets);
+  const season = getCurrentSeason();
+  return {
+    items: sectionItems(items, { ownedIds, level: profile.level ?? 1 }, season),
+    sets: sectionCharacterSets(characterSets, progress, season),
+  };
+}
 
 // --- MAIN TAB SCREEN ---
 
@@ -574,12 +461,7 @@ export default function MarketScreen() {
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [playerEnergeia, setPlayerEnergeia] = useState(0);
   const [userId, setUserId] = useState<string | null>(null);
-  const [seasonalItems, setSeasonalItems] = useState<MarketItem[]>([]);
-  const [regularItems, setRegularItems] = useState<MarketItem[]>([]);
-  const [subscriberItems, setSubscriberItems] = useState<MarketItem[]>([]);
-  const [seasonalCharSetGroups, setSeasonalCharSetGroups] = useState<CharacterSetGroup[]>([]);
-  const [baseCharSetGroups, setBaseCharSetGroups] = useState<CharacterSetGroup[]>([]);
-  const [subscriberCharSetGroups, setSubscriberCharSetGroups] = useState<CharacterSetGroup[]>([]);
+  const [stock, setStock] = useState<MarketStock>(EMPTY_STOCK);
   const currentSeason = getCurrentSeason();
   const seasonLabel = SEASON_LABELS[currentSeason];
   const seasonDialogue = SEASON_DIALOGUE[currentSeason];
@@ -594,217 +476,22 @@ export default function MarketScreen() {
     setSelectedItem(null);
   };
 
-  // Fetch: profile (currency + class + gender), regular items, character set items
   const fetchMarketData = useCallback(async (currentUserId: string) => {
     try {
-      // 1. Profile
-      const { data: profile, error: profileError } = await supabase
+      const { data: profile, error } = await supabase
         .from("profiles")
         .select("energeia_currency, player_class, character_image_path, level")
         .eq("id", currentUserId)
         .single();
-      if (profileError) throw profileError;
+      if (error) throw error;
 
       setPlayerEnergeia(profile.energeia_currency);
-      const playerLevel: number = profile.level ?? 1;
-      const playerClass: string | null = profile.player_class;
-      // Derive gender from character_image_path (e.g. "fighter_male" → "male")
-      const pathParts = (profile.character_image_path ?? "").split("_");
-      const playerGender = pathParts[pathParts.length - 1] === "female" ? "female" : "male";
-      // player_class is interpolated into the PostgREST .or() strings below, and
-      // it comes from a profile row the user can write. A comma or a dot in the
-      // value would be read as filter syntax and change which rows come back,
-      // so anything outside a-z is dropped rather than escaped.
-      const rawClass = playerClass?.toLowerCase() ?? null;
-      const cls = rawClass?.replace(/[^a-z]/g, "") || null;
-
-      // 2. Regular market items (everything except character sets)
-      let itemQuery = supabase
-        .from("items_master")
-        .select("*")
-        .eq("is_in_market", true)
-        .or("display_slot.is.null,display_slot.neq.character_set");
-      if (cls) {
-        itemQuery = itemQuery.or(`required_class.is.null,required_class.eq.${cls}`);
-      } else {
-        itemQuery = itemQuery.is("required_class", null);
-      }
-      itemQuery = itemQuery.or(`gender.is.null,gender.eq.${playerGender}`);
-      const { data: items, error: marketError } = await itemQuery;
-      if (marketError) throw marketError;
-
-      // 3. Character set items filtered by class AND gender
-      let charSetQuery = supabase
-        .from("items_master")
-        .select("*")
-        .eq("is_in_market", true)
-        .eq("display_slot", "character_set")
-        .order("set_group")
-        .order("stage_order");
-      if (cls) {
-        charSetQuery = charSetQuery.or(`required_class.is.null,required_class.eq.${cls}`);
-      } else {
-        charSetQuery = charSetQuery.is("required_class", null);
-      }
-      charSetQuery = charSetQuery.or(`gender.is.null,gender.eq.${playerGender}`);
-      const { data: charSetRaw } = await charSetQuery;
-
-      // 4. User inventory
-      const { data: userInv } = await supabase
-        .from("user_inventory")
-        .select("item_master_id")
-        .eq("user_id", currentUserId);
-      const ownedIds = userInv?.map((i) => i.item_master_id) || [];
-
-      const currentSeasonKey = getCurrentSeason(); // "spring" | "summer" | "autumn" | "winter"
-      const currentSeasonLabel = SEASON_LABELS[currentSeasonKey];
-
-      // 5. Ownership detail for stage-gate checks
-      const { data: ownedWithDetails } = await supabase
-        .from("user_inventory")
-        .select("item_master_id, item:item_master_id(set_group, stage_order)")
-        .eq("user_id", currentUserId);
-      const ownedSetStages = new Set(
-        (ownedWithDetails ?? [])
-          .filter((r: any) => r.item?.set_group)
-          .map((r: any) => `${r.item.set_group}:${r.item.stage_order}`)
-      );
-      // Highest stage owned per set_group — used to hide already-surpassed stages from market
-      const maxOwnedStage: Record<string, number> = {};
-      for (const r of (ownedWithDetails ?? []) as any[]) {
-        if (r.item?.set_group && r.item?.stage_order) {
-          const g = r.item.set_group as string;
-          const s = r.item.stage_order as number;
-          if (!maxOwnedStage[g] || s > maxOwnedStage[g]) maxOwnedStage[g] = s;
-        }
-      }
-
-      // 6. Prerequisite group totals for monk/nun base-class gate
-      const prereqGroups = [
-        ...new Set(
-          (charSetRaw ?? [])
-            .filter((i: any) => i.prerequisite_set_group)
-            .map((i: any) => i.prerequisite_set_group as string)
-        ),
-      ];
-      // Max stage that exists per prereq group — compared against maxOwnedStage to check completion
-      const prereqMaxStage: Record<string, number> = {};
-      if (prereqGroups.length > 0) {
-        const { data: prereqItems } = await supabase
-          .from("items_master")
-          .select("set_group, stage_order")
-          .in("set_group", prereqGroups);
-        for (const pi of prereqItems ?? []) {
-          if (pi.stage_order > (prereqMaxStage[pi.set_group] ?? 0))
-            prereqMaxStage[pi.set_group] = pi.stage_order;
-        }
-      }
-
-      const getLockInfo = (item: any): { isLocked: boolean; lockedReason: string | null } => {
-        if (item.stage_order && item.stage_order > 1) {
-          const prevKey = `${item.set_group}:${item.stage_order - 1}`;
-          if (!ownedSetStages.has(prevKey))
-            return { isLocked: true, lockedReason: `Purchase Stage ${item.stage_order - 1} first` };
-        }
-        if (item.prerequisite_set_group) {
-          const maxTotal = prereqMaxStage[item.prerequisite_set_group] ?? 0;
-          const maxOwned = maxOwnedStage[item.prerequisite_set_group] ?? 0;
-          if (maxOwned < maxTotal)
-            return { isLocked: true, lockedReason: `Complete the base class progression first (stage ${maxOwned}/${maxTotal})` };
-        }
-        return { isLocked: false, lockedReason: null };
-      };
-
-      const toMarketItem = (item: any, isCharSet: boolean): MarketItem => {
-        const lockInfo = isCharSet ? getLockInfo(item) : { isLocked: false, lockedReason: null };
-        const scrollLock = item.image_path === "scroll-of-undoing" && playerLevel < 100
-          ? { isLocked: true, lockedReason: `Available at level 100 (you are level ${playerLevel}), or for subscribers.` }
-          : { isLocked: false, lockedReason: null as string | null };
-        return {
-          id: item.id,
-          name: item.name,
-          imageSource: isCharSet
-            ? (resolveCharacterSetImage(item.image_path) ?? resolveItemImage(item.image_path))
-            : resolveItemImage(item.image_path),
-          price: item.base_energeia_cost,
-          isLocked: lockInfo.isLocked || scrollLock.isLocked,
-          lockedReason: lockInfo.lockedReason ?? scrollLock.lockedReason,
-          isSubscriberOnly: item.is_subscriber_only ?? false,
-          type: item.type,
-          display_slot: item.display_slot ?? null,
-          image_path: item.image_path ?? null,
-          flavorText: item.flavor_text ?? "",
-          description: item.description ?? "",
-          season: item.season ?? null,
-          hiddenBonus: { stat: item.hidden_stat_type, buff: item.hidden_buff_value },
-          set_group: item.set_group ?? null,
-          stage_order: item.stage_order ?? null,
-          prerequisite_set_group: item.prerequisite_set_group ?? null,
-        };
-      };
-
-      // 7. Regular items (non-character-set)
-      const availableItems = (items ?? [])
-        .filter((item: any) => !(item.is_unique && ownedIds.includes(item.id)))
-        .filter((item: any) => !(item.image_path === "scroll-of-undoing" && playerLevel < 100))
-        .filter((item: any) => item.display_slot !== "character_background")
-        .map((item: any) => toMarketItem(item, false));
-      setSeasonalItems(availableItems.filter((i) => i.season === currentSeasonLabel && !i.isSubscriberOnly));
-      setRegularItems(availableItems.filter((i) => !i.season && !i.isSubscriberOnly));
-      setSubscriberItems(
-        availableItems
-          .filter((i) => i.isSubscriberOnly || (!!i.season && i.season !== currentSeasonLabel))
-          .map((i) => ({ ...i, isSubscriberOnly: true }))
-      );
-
-      // 8. Character set items — group by set_group
-      // Hide stages already surpassed (stage_order <= max owned stage for that group)
-      const mappedCharSets = (charSetRaw ?? [])
-        .filter((item: any) => {
-          const maxOwned = item.set_group ? (maxOwnedStage[item.set_group] ?? 0) : 0;
-          return item.stage_order > maxOwned;
-        })
-        .map((item: any) => toMarketItem(item, true));
-
-      const groupMap = new Map<string, CharacterSetGroup>();
-      for (const item of mappedCharSets) {
-        if (!item.set_group) continue;
-        if (!groupMap.has(item.set_group)) {
-          groupMap.set(item.set_group, {
-            setGroup: item.set_group,
-            isBaseClass: item.set_group.includes("-base"),
-            season: item.season,
-            items: [],
-          });
-        }
-        groupMap.get(item.set_group)!.items.push(item);
-      }
-
-      // Normalize season key: character_sets.sql uses 'spring', market labels use 'Spring (Mar–May)'
-      const normalizeSeasonKey = (s: string | null): string | null => {
-        if (!s) return null;
-        return s.toLowerCase().split(" ")[0];
-      };
-
-      const allGroups = [...groupMap.values()];
-      setSeasonalCharSetGroups(
-        allGroups.filter((g) => normalizeSeasonKey(g.season) === currentSeasonKey && !g.isBaseClass)
-      );
-      setBaseCharSetGroups(allGroups.filter((g) => g.isBaseClass));
-      setSubscriberCharSetGroups(
-        allGroups
-          .filter((g) => !g.isBaseClass && normalizeSeasonKey(g.season) !== currentSeasonKey)
-          .map((g) => ({
-            ...g,
-            items: g.items.map((i) => ({ ...i, isLocked: true, isSubscriberOnly: true, lockedReason: "Subscribers only" })),
-          }))
-      );
+      setStock(await fetchStock(currentUserId, profile));
     } catch (e: any) {
       console.error("Error loading market:", e.message);
     }
   }, []);
 
-  // 3. Setup Auth and Focus listener
   useFocusEffect(
     useCallback(() => {
       const loadData = async () => {
@@ -830,13 +517,10 @@ export default function MarketScreen() {
           style={marketStyles.headerImage}
           resizeMode="cover"
         />
-        {/* 🌟 Updated to show live playerEnergeia state */}
         <View style={marketStyles.currencyOverlay}>
           <View style={marketStyles.currencyChip}>
             <FontAwesome name="flash" size={16} color="#FFC800" />
-            <Text style={marketStyles.currencyTextOverlay}>
-              {playerEnergeia}
-            </Text>
+            <Text style={marketStyles.currencyTextOverlay}>{playerEnergeia}</Text>
           </View>
         </View>
       </View>
@@ -844,15 +528,9 @@ export default function MarketScreen() {
       {/* 2. Item Grid */}
       <MarketGrid
         onSelectItem={handleSelectItem}
-        playerEnergeia={playerEnergeia}
-        seasonalItems={seasonalItems}
-        regularItems={regularItems}
-        subscriberItems={subscriberItems}
+        stock={stock}
         seasonLabel={seasonLabel}
         seasonDialogue={seasonDialogue}
-        seasonalCharSetGroups={seasonalCharSetGroups}
-        baseCharSetGroups={baseCharSetGroups}
-        subscriberCharSetGroups={subscriberCharSetGroups}
       />
 
       <MarketDetailsModal

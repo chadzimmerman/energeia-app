@@ -21,70 +21,66 @@ export default function TabLayout() {
 
   return (
     <ProfileProvider>
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme === "dark" ? "dark" : "light"].tint,
-        tabBarShowLabel: false,
-        // Disable the static render of the header on web
-        // to prevent a hydration error in React Navigation v6.
-        headerShown: useClientOnlyValue(false, true),
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: "Habits",
-          tabBarIcon: ({ color }) => <TabBarIcon name="bolt" color={color} />,
-          headerRight: () => (
-            <Link href="/modal" asChild>
-              <Pressable>
-                {({ pressed }) => (
-                  <FontAwesome
-                    name="plus"
-                    size={25}
-                    color={Colors[colorScheme === "dark" ? "dark" : "light"].tabIconDefault}
-                    style={{ marginRight: 15, opacity: pressed ? 0.5 : 1 }}
-                  />
-                )}
-              </Pressable>
-            </Link>
-          ),
+      <Tabs
+        screenOptions={{
+          tabBarActiveTintColor: Colors[colorScheme === "dark" ? "dark" : "light"].tint,
+          tabBarShowLabel: false,
+          // Disable the static render of the header on web
+          // to prevent a hydration error in React Navigation v6.
+          headerShown: useClientOnlyValue(false, true),
         }}
-      />
-      <Tabs.Screen
-        name="calendar-tab"
-        options={{
-          title: "Calendar",
-          tabBarIcon: ({ color }) => (
-            <TabBarIcon name="calendar" color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="items-tab"
-        options={{
-          title: "Items",
-          tabBarIcon: ({ color }) => (
-            <TabBarIcon name="briefcase" color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="settings"
-        options={{
-          title: "Settings",
-          tabBarIcon: ({ color }) => <TabBarIcon name="bars" color={color} />,
-          headerShown: false,
-        }}
-      />
-      {/* <Tabs.Screen
+      >
+        <Tabs.Screen
+          name="index"
+          options={{
+            title: "Habits",
+            tabBarIcon: ({ color }) => <TabBarIcon name="bolt" color={color} />,
+            headerRight: () => (
+              <Link href="/modal" asChild>
+                <Pressable>
+                  {({ pressed }) => (
+                    <FontAwesome
+                      name="plus"
+                      size={25}
+                      color={Colors[colorScheme === "dark" ? "dark" : "light"].tabIconDefault}
+                      style={{ marginRight: 15, opacity: pressed ? 0.5 : 1 }}
+                    />
+                  )}
+                </Pressable>
+              </Link>
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="calendar-tab"
+          options={{
+            title: "Calendar",
+            tabBarIcon: ({ color }) => <TabBarIcon name="calendar" color={color} />,
+          }}
+        />
+        <Tabs.Screen
+          name="items-tab"
+          options={{
+            title: "Items",
+            tabBarIcon: ({ color }) => <TabBarIcon name="briefcase" color={color} />,
+          }}
+        />
+        <Tabs.Screen
+          name="settings"
+          options={{
+            title: "Settings",
+            tabBarIcon: ({ color }) => <TabBarIcon name="bars" color={color} />,
+            headerShown: false,
+          }}
+        />
+        {/* <Tabs.Screen
         name="settings/about" // The path to the about.tsx file
         options={{
           href: null, // ✅ THIS HIDES THE TAB BUTTON
           // Header options will be set in about.tsx itself (Next Step)
         }}
       /> */}
-    </Tabs>
+      </Tabs>
     </ProfileProvider>
   );
 }

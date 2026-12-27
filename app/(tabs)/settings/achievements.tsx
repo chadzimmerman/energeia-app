@@ -1,10 +1,7 @@
 // app/AchievementsScreen.tsx (or wherever you place your pages)
 
 import AchievementItem from "@/components/AchievementItem";
-import {
-  ALL_ACHIEVEMENTS,
-  getAchievementImageSource,
-} from "@/data/achievements";
+import { ALL_ACHIEVEMENTS, getAchievementImageSource } from "@/data/achievements";
 import { supabase } from "@/utils/supabase";
 import { useSeason } from "@/contexts/SeasonContext";
 import React, { useCallback, useEffect, useState } from "react";
@@ -19,7 +16,6 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-
 
 interface SelectedAchievement {
   title: string;
@@ -53,30 +49,27 @@ export default function AchievementsScreen() {
   }, []);
 
   // 2. Fetch User Achievement Statuses
-  const fetchUserAchievementStatuses = useCallback(
-    async (currentUserId: string) => {
-      setLoading(true);
-      try {
-        // NOTE: You'll need to create a table named 'user_achievements' in Supabase
-        // with columns like 'user_id', 'achievement_id', and 'is_achieved'.
-        const { data, error } = await supabase
-          .from("user_achievements")
-          .select("achievement_id, is_achieved")
-          .eq("user_id", currentUserId);
+  const fetchUserAchievementStatuses = useCallback(async (currentUserId: string) => {
+    setLoading(true);
+    try {
+      // NOTE: You'll need to create a table named 'user_achievements' in Supabase
+      // with columns like 'user_id', 'achievement_id', and 'is_achieved'.
+      const { data, error } = await supabase
+        .from("user_achievements")
+        .select("achievement_id, is_achieved")
+        .eq("user_id", currentUserId);
 
-        if (error) throw error;
+      if (error) throw error;
 
-        setUserStatuses(data as UserAchievementStatus[]);
-      } catch (e: any) {
-        console.error("Error fetching achievement statuses:", e.message);
-        // For now, on error, we just show no achievements
-        setUserStatuses([]);
-      } finally {
-        setLoading(false);
-      }
-    },
-    []
-  );
+      setUserStatuses(data as UserAchievementStatus[]);
+    } catch (e: any) {
+      console.error("Error fetching achievement statuses:", e.message);
+      // For now, on error, we just show no achievements
+      setUserStatuses([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (userId) {
@@ -87,7 +80,7 @@ export default function AchievementsScreen() {
   // 3. Status Lookup and Rendering
   const getIsAchieved = (achievementId: string): boolean => {
     return userStatuses.some(
-      (status) => status.achievement_id === achievementId && status.is_achieved
+      (status) => status.achievement_id === achievementId && status.is_achieved,
     );
   };
 
@@ -112,21 +105,43 @@ export default function AchievementsScreen() {
               description={achievement.description}
               imageSource={imageSource}
               isAchieved={isAchieved}
-              onPress={() => setSelected({ title: achievement.title, description: achievement.description, imageSource })}
+              onPress={() =>
+                setSelected({
+                  title: achievement.title,
+                  description: achievement.description,
+                  imageSource,
+                })
+              }
             />
           );
         })}
       </ScrollView>
 
       {/* Lightbox modal — only opens for earned achievements */}
-      <Modal visible={!!selected} transparent animationType="fade" onRequestClose={() => setSelected(null)}>
-        <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={() => setSelected(null)}>
+      <Modal
+        visible={!!selected}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setSelected(null)}
+      >
+        <TouchableOpacity
+          style={styles.overlay}
+          activeOpacity={1}
+          onPress={() => setSelected(null)}
+        >
           <View style={styles.lightbox} onStartShouldSetResponder={() => true}>
-            <Image source={selected?.imageSource!} style={styles.lightboxImage} resizeMode="contain" />
+            <Image
+              source={selected?.imageSource!}
+              style={styles.lightboxImage}
+              resizeMode="contain"
+            />
             <Text style={styles.lightboxTitle}>{selected?.title}</Text>
             <View style={styles.divider} />
             <Text style={styles.lightboxDescription}>{selected?.description}</Text>
-            <TouchableOpacity style={[styles.closeButton, { backgroundColor: seasonColor }]} onPress={() => setSelected(null)}>
+            <TouchableOpacity
+              style={[styles.closeButton, { backgroundColor: seasonColor }]}
+              onPress={() => setSelected(null)}
+            >
               <Text style={styles.closeButtonText}>Close</Text>
             </TouchableOpacity>
           </View>

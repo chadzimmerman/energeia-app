@@ -1,9 +1,10 @@
 import React from "react";
 import { Text } from "react-native";
-import { render, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { ProfileProvider, useProfile } from "../ProfileContext";
 import {
   installSupabaseMock,
+  queriesTo,
   setSession,
   setTable,
   setTableError,
@@ -37,6 +38,9 @@ const Probe = () => {
       <Text testID="level">{String(ctx.profile?.level ?? "none")}</Text>
       <Text testID="pet">{ctx.petName ?? "none"}</Text>
       <Text testID="overlays">{String(ctx.equippedOverlays.length)}</Text>
+      <Text testID="tap" onPress={ctx.handlePetTap}>
+        {String(ctx.petTappedToday)}
+      </Text>
       <Text testID="wall">{ctx.characterBgColors.wall}</Text>
     </>
   );
@@ -164,9 +168,9 @@ describe("ProfileProvider equipment", () => {
     await waitFor(() =>
       expect(writesTo("user_inventory").some((w) => w.op === "update")).toBe(true),
     );
-    expect(
-      writesTo("user_inventory").find((w) => w.op === "update")?.payload,
-    ).toEqual({ is_equipped: false });
+    expect(writesTo("user_inventory").find((w) => w.op === "update")?.payload).toEqual({
+      is_equipped: false,
+    });
   });
 
   it("unequips an item whose gender no longer matches", async () => {
@@ -332,7 +336,9 @@ describe("max health derived from equipped gear", () => {
     // Every profile load runs this. It must not write on the common path, or
     // opening the app would issue a pointless update every single time.
     setSession("user-1");
-    setTable("profiles", [profileRow({ base_max_health: 120, max_health: 130, current_health: 50 })]);
+    setTable("profiles", [
+      profileRow({ base_max_health: 120, max_health: 130, current_health: 50 }),
+    ]);
     setTable("user_inventory", [gear("health", 10)]);
 
     renderProvider();
@@ -343,7 +349,9 @@ describe("max health derived from equipped gear", () => {
 
   it("pulls current health down when the ceiling drops below it", async () => {
     setSession("user-1");
-    setTable("profiles", [profileRow({ base_max_health: 100, max_health: 130, current_health: 130 })]);
+    setTable("profiles", [
+      profileRow({ base_max_health: 100, max_health: 130, current_health: 130 }),
+    ]);
     setTable("user_inventory", []);
 
     renderProvider();
@@ -354,7 +362,9 @@ describe("max health derived from equipped gear", () => {
 
   it("does not heal the player when the ceiling rises", async () => {
     setSession("user-1");
-    setTable("profiles", [profileRow({ base_max_health: 100, max_health: 100, current_health: 40 })]);
+    setTable("profiles", [
+      profileRow({ base_max_health: 100, max_health: 100, current_health: 40 }),
+    ]);
     setTable("user_inventory", [gear("health", 25)]);
 
     renderProvider();
@@ -380,7 +390,9 @@ describe("max health derived from equipped gear", () => {
     // opened the app, so the base is derived backwards from what they have and
     // this becomes a no-op.
     setSession("user-1");
-    setTable("profiles", [profileRow({ base_max_health: null, max_health: 300, current_health: 300 })]);
+    setTable("profiles", [
+      profileRow({ base_max_health: null, max_health: 300, current_health: 300 }),
+    ]);
     setTable("user_inventory", [gear("health", 10)]);
 
     renderProvider();
@@ -394,7 +406,9 @@ describe("max health derived from equipped gear", () => {
     // Deriving from it would strip every bonus out of max_health and clamp
     // current_health down to match, and the clamp does not come back.
     setSession("user-1");
-    setTable("profiles", [profileRow({ base_max_health: 120, max_health: 130, current_health: 130 })]);
+    setTable("profiles", [
+      profileRow({ base_max_health: 120, max_health: 130, current_health: 130 }),
+    ]);
     setTableError("user_inventory", new Error("offline"));
 
     renderProvider();
@@ -407,12 +421,68 @@ describe("max health derived from equipped gear", () => {
     // Otherwise a player who nulled their own current_health would reload into
     // a full heal.
     setSession("user-1");
-    setTable("profiles", [profileRow({ base_max_health: 120, max_health: 120, current_health: null })]);
+    setTable("profiles", [
+      profileRow({ base_max_health: 120, max_health: 120, current_health: null }),
+    ]);
     setTable("user_inventory", [gear("health", 10)]);
 
     renderProvider();
 
     await waitFor(() => expect(screen.getByTestId("username")).toHaveTextContent("Brother Chad"));
     expect(healthWrite()).toBeUndefined();
+  });
+});
+
+describe("petting the companion", () => {
+  const pet = (overrides: object = {}) => ({
+    id: "inv-pet",
+    pet_name: "Rex",
+    last_pet_tap_date: null,
+    happiness: 5,
+    item: { type: "animal", display_slot: "animal", image_path: "dog", default_pet_name: "Dog" },
+    ...overrides,
+  });
+
+  const tapPet = async (row: ReturnType<typeof pet>) => {
+    setSession("user-1");
+    setTable("profiles", [profileRow({ energeia_currency: 25 })]);
+    setTable("user_inventory", [row]);
+    renderProvider();
+    await waitFor(() => expect(screen.getByTestId("pet")).toHaveTextContent("Rex"));
+    await act(async () => {
+      fireEvent.press(screen.getByTestId("tap"));
+    });
+  };
+
+  it("makes it happier and pays one coin", async () => {
+    await tapPet(pet());
+
+    const today = new Date().toISOString().split("T")[0];
+    expect(writesTo("user_inventory")).toEqual([
+      {
+        op: "update",
+        payload: { last_pet_tap_date: today, happiness: 6, happiness_decay_date: today },
+      },
+    ]);
+    expect(queriesTo("user_inventory").find(([[method]]) => method === "update")).toContainEqual([
+      "eq",
+      "id",
+      "inv-pet",
+    ]);
+    expect(writesTo("profiles")).toContainEqual({
+      op: "update",
+      payload: { energeia_currency: 26 },
+    });
+  });
+
+  it("stops at full happiness", async () => {
+    await tapPet(pet({ happiness: 10 }));
+    expect(writesTo("user_inventory")[0].payload).toMatchObject({ happiness: 10 });
+  });
+
+  it("pays only once a day", async () => {
+    await tapPet(pet({ last_pet_tap_date: new Date().toISOString().split("T")[0] }));
+    expect(writesTo("user_inventory")).toEqual([]);
+    expect(writesTo("profiles")).toEqual([]);
   });
 });

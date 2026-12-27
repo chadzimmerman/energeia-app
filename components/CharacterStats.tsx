@@ -34,26 +34,18 @@ interface CharacterStatsProps {
   characterBgColors?: { wall: string; floor: string };
 }
 
-const CharacterStats: React.FC<CharacterStatsProps> = ({
-  backgroundImageSource,
-  characterImageSource,
-  equippedCharacterSet = null,
-  currentHealth,
-  maxHealth,
-  currentEnergy,
-  maxEnergy,
-  level = 1,
-  equippedOverlays = [],
-  animalCompanion = null,
-  petName = null,
-  petTappedToday = false,
+/** The equipped pet. Tapping makes it jump, and the first tap of the day pays out. */
+const AnimalCompanion = ({
+  source,
+  petName,
+  petTappedToday,
   onPetTap,
-  wallItems = [],
-  floorItems = [],
-  handItems = [],
-  characterBgColors = { wall: '#EBEBEB', floor: '#C0C0C0' },
+}: {
+  source: ImageSourcePropType;
+  petName?: string | null;
+  petTappedToday?: boolean;
+  onPetTap?: () => void;
 }) => {
-  const [modalVisible, setModalVisible] = useState(false);
   const [showBonus, setShowBonus] = useState(false);
   const jumpAnim = useRef(new Animated.Value(0)).current;
   const floatY = useRef(new Animated.Value(0)).current;
@@ -80,14 +72,137 @@ const CharacterStats: React.FC<CharacterStatsProps> = ({
     }
   };
 
+  return (
+    <TouchableOpacity
+      onPress={handleAnimalTap}
+      activeOpacity={petTappedToday ? 1 : 0.8}
+      style={styles.animalCompanion}
+    >
+      <Animated.Image
+        source={source}
+        style={[styles.animalCompanionImage, { transform: [{ translateY: jumpAnim }] }]}
+        resizeMode="contain"
+      />
+      {petName && <Text style={styles.petNameText}>{petName}</Text>}
+      {showBonus && (
+        <Animated.Text
+          style={[styles.bonusText, { transform: [{ translateY: floatY }], opacity: floatOpacity }]}
+        >
+          +1
+        </Animated.Text>
+      )}
+    </TouchableOpacity>
+  );
+};
+
+interface CharacterModalProps {
+  visible: boolean;
+  onClose: () => void;
+  backgroundImageSource: ImageSourcePropType;
+  characterSrc: ImageSourcePropType;
+  level: number;
+  equippedOverlays: ImageSourcePropType[];
+  animalCompanion?: ImageSourcePropType | null;
+  floorItems: ImageSourcePropType[];
+  handItems: ImageSourcePropType[];
+}
+
+// Modal cell size: square, most of the screen width
+const CELL = SCREEN_W * 0.72;
+
+/** The character up close, with everything it has equipped. */
+const CharacterModal = ({
+  visible,
+  onClose,
+  backgroundImageSource,
+  characterSrc,
+  level,
+  equippedOverlays,
+  animalCompanion,
+  floorItems,
+  handItems,
+}: CharacterModalProps) => (
+  <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={onClose}>
+      <View style={[styles.modalCard]} onStartShouldSetResponder={() => true}>
+        {/* Background scene */}
+        <View style={[styles.modalCell, { width: CELL, height: CELL }]}>
+          <Image source={backgroundImageSource} style={styles.modalBackground} />
+
+          {/* Floor items */}
+          {floorItems.map((src, i) => (
+            <Image
+              key={`mfloor-${i}`}
+              source={src}
+              style={[styles.modalFloorItem, { right: 12 + i * 48 }]}
+              resizeMode="contain"
+            />
+          ))}
+
+          {/* Character + overlays */}
+          <Image source={characterSrc} style={styles.modalCharacter} />
+          {equippedOverlays.map((src, i) => (
+            <Image
+              key={`mo-${i}`}
+              source={src}
+              style={[styles.modalCharacter, { backgroundColor: "transparent" }]}
+            />
+          ))}
+
+          {/* Hand items */}
+          {handItems.map((src, i) => (
+            <Image
+              key={`mhand-${i}`}
+              source={src}
+              style={[styles.modalHandItem, { bottom: CELL * 0.28 + i * 40 }]}
+              resizeMode="contain"
+            />
+          ))}
+
+          {/* Animal companion */}
+          {animalCompanion && (
+            <Image source={animalCompanion} style={styles.modalAnimal} resizeMode="contain" />
+          )}
+
+          {/* Level badge */}
+          <View style={styles.modalLevelBadge}>
+            <Text style={styles.modalLevelText}>Lv. {level}</Text>
+          </View>
+        </View>
+
+        <TouchableOpacity style={styles.modalCloseButton} onPress={onClose}>
+          <Text style={styles.modalCloseText}>Close</Text>
+        </TouchableOpacity>
+      </View>
+    </TouchableOpacity>
+  </Modal>
+);
+
+const CharacterStats: React.FC<CharacterStatsProps> = ({
+  backgroundImageSource,
+  characterImageSource,
+  equippedCharacterSet,
+  currentHealth,
+  maxHealth,
+  currentEnergy,
+  maxEnergy,
+  level = 1,
+  equippedOverlays = [],
+  animalCompanion,
+  petName,
+  petTappedToday,
+  onPetTap,
+  wallItems = [],
+  floorItems = [],
+  handItems = [],
+  characterBgColors = { wall: "#EBEBEB", floor: "#C0C0C0" },
+}) => {
+  const [modalVisible, setModalVisible] = useState(false);
   // When a character set is equipped it replaces the base sprite entirely.
   const characterSrc = equippedCharacterSet ?? characterImageSource;
 
   const healthPercent = (currentHealth / maxHealth) * 100;
   const energyPercent = (currentEnergy / maxEnergy) * 100;
-
-  // Modal cell size — square, most of the screen width
-  const CELL = SCREEN_W * 0.72;
 
   return (
     <View style={styles.container}>
@@ -117,92 +232,72 @@ const CharacterStats: React.FC<CharacterStatsProps> = ({
           ))}
         </TouchableOpacity>
 
-        {/* Animal Companion — tappable, sits on the background */}
         {animalCompanion && (
-          <TouchableOpacity
-            onPress={handleAnimalTap}
-            activeOpacity={petTappedToday ? 1 : 0.8}
-            style={styles.animalCompanion}
-          >
-            <Animated.Image
-              source={animalCompanion}
-              style={[styles.animalCompanionImage, { transform: [{ translateY: jumpAnim }] }]}
-              resizeMode="contain"
-            />
-            {petName && <Text style={styles.petNameText}>{petName}</Text>}
-            {showBonus && (
-              <Animated.Text style={[styles.bonusText, { transform: [{ translateY: floatY }], opacity: floatOpacity }]}>
-                +1
-              </Animated.Text>
-            )}
-          </TouchableOpacity>
+          <AnimalCompanion
+            source={animalCompanion}
+            petName={petName}
+            petTappedToday={petTappedToday}
+            onPetTap={onPetTap}
+          />
         )}
 
         {/* Hand Items — right side of character, mid-height */}
         {handItems.map((src, i) => (
-          <Image key={`hand-${i}`} source={src} style={[styles.handItem, { top: 55 + i * 30 }]} resizeMode="contain" />
+          <Image
+            key={`hand-${i}`}
+            source={src}
+            style={[styles.handItem, { top: 55 + i * 30 }]}
+            resizeMode="contain"
+          />
         ))}
 
         {/* Wall Decorations — upper-right inside character box */}
         {wallItems.map((src, i) => (
-          <Image key={`wall-${i}`} source={src} style={[styles.wallItem, { left: 65 - i * 33 }]} resizeMode="contain" />
+          <Image
+            key={`wall-${i}`}
+            source={src}
+            style={[styles.wallItem, { left: 65 - i * 33 }]}
+            resizeMode="contain"
+          />
         ))}
 
         {/* Floor Decorations — lower-right inside character box */}
         {floorItems.map((src, i) => (
-          <Image key={`floor-${i}`} source={src} style={[styles.floorItem, { left: 65 - i * 36 }]} resizeMode="contain" />
+          <Image
+            key={`floor-${i}`}
+            source={src}
+            style={[styles.floorItem, { left: 65 - i * 36 }]}
+            resizeMode="contain"
+          />
         ))}
 
-        {/* ── Character Detail Modal ─────────────────────────────────────── */}
-        <Modal visible={modalVisible} transparent animationType="fade" onRequestClose={() => setModalVisible(false)}>
-          <TouchableOpacity style={styles.modalOverlay} activeOpacity={1} onPress={() => setModalVisible(false)}>
-            <View style={[styles.modalCard]} onStartShouldSetResponder={() => true}>
-              {/* Background scene */}
-              <View style={[styles.modalCell, { width: CELL, height: CELL }]}>
-                <Image source={backgroundImageSource} style={styles.modalBackground} />
-
-                {/* Floor items */}
-                {floorItems.map((src, i) => (
-                  <Image key={`mfloor-${i}`} source={src} style={[styles.modalFloorItem, { right: 12 + i * 48 }]} resizeMode="contain" />
-                ))}
-
-                {/* Character + overlays */}
-                <Image source={characterSrc} style={styles.modalCharacter} />
-                {equippedOverlays.map((src, i) => (
-                  <Image key={`mo-${i}`} source={src} style={[styles.modalCharacter, { backgroundColor: "transparent" }]} />
-                ))}
-
-                {/* Hand items */}
-                {handItems.map((src, i) => (
-                  <Image key={`mhand-${i}`} source={src} style={[styles.modalHandItem, { bottom: CELL * 0.28 + i * 40 }]} resizeMode="contain" />
-                ))}
-
-                {/* Animal companion */}
-                {animalCompanion && (
-                  <Image source={animalCompanion} style={styles.modalAnimal} resizeMode="contain" />
-                )}
-
-                {/* Level badge */}
-                <View style={styles.modalLevelBadge}>
-                  <Text style={styles.modalLevelText}>Lv. {level}</Text>
-                </View>
-              </View>
-
-              <TouchableOpacity style={styles.modalCloseButton} onPress={() => setModalVisible(false)}>
-                <Text style={styles.modalCloseText}>Close</Text>
-              </TouchableOpacity>
-            </View>
-          </TouchableOpacity>
-        </Modal>
+        <CharacterModal
+          visible={modalVisible}
+          onClose={() => setModalVisible(false)}
+          backgroundImageSource={backgroundImageSource}
+          characterSrc={characterSrc}
+          level={level}
+          equippedOverlays={equippedOverlays}
+          animalCompanion={animalCompanion}
+          floorItems={floorItems}
+          handItems={handItems}
+        />
 
         {/* 4. Stats Bars Container */}
         <View style={styles.statsContainer}>
           {/* Health Bar (Red) */}
           <View style={styles.barWrapper}>
-            <View style={[styles.barBackground, { height: 35, backgroundColor: "rgba(197, 197, 197, 0.5)" }]}>
+            <View
+              style={[
+                styles.barBackground,
+                { height: 35, backgroundColor: "rgba(197, 197, 197, 0.5)" },
+              ]}
+            >
               <View style={[styles.healthBar, { width: `${healthPercent}%` }]} />
             </View>
-            <Text style={styles.statLabel}>Health: {currentHealth}/{maxHealth}</Text>
+            <Text style={styles.statLabel}>
+              Health: {currentHealth}/{maxHealth}
+            </Text>
           </View>
 
           {/* Energy Bar (Gold/Yellow) */}
@@ -210,7 +305,9 @@ const CharacterStats: React.FC<CharacterStatsProps> = ({
             <View style={[styles.barBackground, { height: 25 }]}>
               <View style={[styles.energyBar, { width: `${energyPercent}%` }]} />
             </View>
-            <Text style={styles.statLabel}>Energeia: {currentEnergy}/{maxEnergy}</Text>
+            <Text style={styles.statLabel}>
+              Energeia: {currentEnergy}/{maxEnergy}
+            </Text>
           </View>
 
           {/* Level Display */}

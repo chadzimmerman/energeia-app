@@ -1,0 +1,152 @@
+import React from "react";
+import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { describeQuest, type Quest, type QuestProgress } from "@/utils/questProgress";
+
+const ProgressBar = ({ progress, color }: { progress: number; color: string }) => (
+  <View
+    style={{
+      height: 10,
+      width: "100%",
+      backgroundColor: "#E0E0E0",
+      borderRadius: 5,
+      overflow: "hidden",
+    }}
+  >
+    <View
+      style={{
+        height: "100%",
+        width: `${Math.min(Math.max(progress * 100, 0), 100)}%`,
+        backgroundColor: color,
+      }}
+    />
+  </View>
+);
+
+const PauseButton = ({ isPaused, onPress }: { isPaused: boolean; onPress: () => void }) => (
+  <TouchableOpacity style={[styles.pauseButton, isPaused && styles.pausedActive]} onPress={onPress}>
+    <Text style={{ color: "white" }}>{isPaused ? "Resume Quest" : "Pause Quest"}</Text>
+  </TouchableOpacity>
+);
+
+const CompletedBadge = () => (
+  <View style={styles.completedBadge}>
+    <Text style={{ color: "white", fontWeight: "bold" }}>Quest Complete!</Text>
+  </View>
+);
+
+interface QuestNodeProps {
+  quest: Quest;
+  progress: QuestProgress | undefined;
+  isLocked: boolean;
+  isExpanded: boolean;
+  onToggleExpand: () => void;
+  onTogglePause: () => void;
+}
+
+/** One part of a quest line: thumbnail, progress bar, and the story when open. */
+export default function QuestNode({
+  quest,
+  progress,
+  isLocked,
+  isExpanded,
+  onToggleExpand,
+  onTogglePause,
+}: QuestNodeProps) {
+  const status = describeQuest(quest, progress);
+
+  return (
+    <View style={[styles.node, isLocked && styles.lockedNode]}>
+      {isLocked && (
+        <View style={styles.lockOverlay}>
+          <Text style={styles.lockIcon}>🔒</Text>
+        </View>
+      )}
+      <TouchableOpacity disabled={isLocked} onPress={onToggleExpand}>
+        <View style={styles.row}>
+          <Image
+            source={
+              quest.quest_image
+                ? { uri: quest.quest_image }
+                : require("../assets/sprites/quests/quest-placeholder.png")
+            }
+            style={styles.thumb}
+          />
+          <View style={styles.textContainer}>
+            <Text style={styles.nodeTitle}>{quest.title}</Text>
+            <Text style={styles.subtext}>{isLocked ? "??? (Locked)" : status.text}</Text>
+          </View>
+        </View>
+      </TouchableOpacity>
+
+      {!isLocked && (
+        <View style={styles.progressSection}>
+          <ProgressBar progress={status.ratio} color={status.barColor} />
+        </View>
+      )}
+
+      {isExpanded && (
+        <View style={styles.descriptionBox}>
+          <Text style={styles.storyText}>
+            {status.isCompleted ? quest.completion_text : quest.intro_text}
+          </Text>
+          {status.isCompleted ? (
+            <CompletedBadge />
+          ) : (
+            <PauseButton isPaused={!!progress?.is_paused} onPress={onTogglePause} />
+          )}
+        </View>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  node: {
+    backgroundColor: "white",
+    borderRadius: 12,
+    padding: 15,
+    marginBottom: 15,
+    elevation: 2,
+  },
+  lockedNode: { opacity: 0.5 },
+  row: { flexDirection: "row", alignItems: "center" },
+  thumb: { width: 50, height: 50, borderRadius: 8, marginRight: 15 },
+  textContainer: { flex: 1 },
+  nodeTitle: { fontSize: 18, fontWeight: "bold" },
+  subtext: { color: "#666" },
+  progressSection: { marginTop: 15 },
+  descriptionBox: {
+    marginTop: 15,
+    padding: 10,
+    backgroundColor: "#f9f9f9",
+    borderRadius: 8,
+  },
+  storyText: { fontSize: 14, color: "#444", lineHeight: 20 },
+  pauseButton: {
+    marginTop: 10,
+    backgroundColor: "#E67E22",
+    padding: 8,
+    borderRadius: 5,
+    alignItems: "center",
+  },
+  pausedActive: { backgroundColor: "#2ECC71" },
+  completedBadge: {
+    marginTop: 10,
+    backgroundColor: "#3498DB",
+    padding: 8,
+    borderRadius: 5,
+    alignItems: "center",
+  },
+  lockOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0,0,0,0.05)",
+    justifyContent: "center",
+    alignItems: "center",
+    zIndex: 1,
+    borderRadius: 12,
+  },
+  lockIcon: {
+    fontSize: 24,
+    opacity: 0.6,
+  },
+});

@@ -77,14 +77,16 @@ export const ALL_ACHIEVEMENTS: AchievementDefinition[] = [
   {
     id: "first_icon",
     title: "Collect First Icon",
-    description: "Hurray! You're first icon! Don't forget to equip it to really benefit from its use.",
+    description:
+      "Hurray! You're first icon! Don't forget to equip it to really benefit from its use.",
     imageKey: "FIRST_ICON",
   },
   // --- UNCOMMENTED ACHIEVEMENTS BELOW ---
   {
     id: "first_journey",
     title: "First Spiritual Journey",
-    description: "You have completed your first major quest or task sequence. The road is long, but you have begun!",
+    description:
+      "You have completed your first major quest or task sequence. The road is long, but you have begun!",
     imageKey: "FIRST_JOURNEY",
   },
   {
@@ -132,7 +134,8 @@ export const ALL_ACHIEVEMENTS: AchievementDefinition[] = [
   {
     id: "subscriber",
     title: "Philanthropist",
-    description: "You have supported the monastery through a subscription. Thank you for your generosity!",
+    description:
+      "You have supported the monastery through a subscription. Thank you for your generosity!",
     imageKey: "SUBSCRIBER",
   },
 
@@ -160,13 +163,15 @@ export const ALL_ACHIEVEMENTS: AchievementDefinition[] = [
   {
     id: "streak_7",
     title: "Week of Watchfulness",
-    description: "Seven days without missing a single positive habit. A small but meaningful victory.",
+    description:
+      "Seven days without missing a single positive habit. A small but meaningful victory.",
     imageKey: "STREAK_7",
   },
   {
     id: "streak_30",
     title: "A Month of Discipline",
-    description: "Thirty consecutive days of faithfulness. Your cell is becoming a place of real work.",
+    description:
+      "Thirty consecutive days of faithfulness. Your cell is becoming a place of real work.",
     imageKey: "STREAK_30",
   },
   {
@@ -186,25 +191,29 @@ export const ALL_ACHIEVEMENTS: AchievementDefinition[] = [
   {
     id: "all_winter_gear",
     title: "The Winter Schema",
-    description: "You have collected every piece of Winter seasonal gear. The cold holds no fear for you.",
+    description:
+      "You have collected every piece of Winter seasonal gear. The cold holds no fear for you.",
     imageKey: "ALL_WINTER_GEAR",
   },
   {
     id: "all_spring_gear",
     title: "Flowers of Pascha",
-    description: "You have collected every piece of Spring seasonal gear. New life blooms in your hands.",
+    description:
+      "You have collected every piece of Spring seasonal gear. New life blooms in your hands.",
     imageKey: "ALL_SPRING_GEAR",
   },
   {
     id: "all_summer_gear",
     title: "The Blazing Hours",
-    description: "You have collected every piece of Summer seasonal gear. You endure the heat of the day.",
+    description:
+      "You have collected every piece of Summer seasonal gear. You endure the heat of the day.",
     imageKey: "ALL_SUMMER_GEAR",
   },
   {
     id: "all_autumn_gear",
     title: "The Harvest Cell",
-    description: "You have collected every piece of Autumn seasonal gear. The harvest is stored and the year draws close.",
+    description:
+      "You have collected every piece of Autumn seasonal gear. The harvest is stored and the year draws close.",
     imageKey: "ALL_AUTUMN_GEAR",
   },
 
@@ -212,7 +221,8 @@ export const ALL_ACHIEVEMENTS: AchievementDefinition[] = [
   {
     id: "all_year_gear",
     title: "Keeper of the Seasons",
-    description: "You have gathered all seasonal gear across every season in a single year. A true steward of the monastery's treasures.",
+    description:
+      "You have gathered all seasonal gear across every season in a single year. A true steward of the monastery's treasures.",
     imageKey: "ALL_YEAR_GEAR",
   },
 ];
@@ -220,7 +230,7 @@ export const ALL_ACHIEVEMENTS: AchievementDefinition[] = [
 // Helper function to get the correct image based on completion status
 export const getAchievementImageSource = (
   imageKey: keyof typeof ACHIEVEMENTS_IMAGES,
-  isAchieved: boolean
+  isAchieved: boolean,
 ): ImageAsset => {
   if (isAchieved) {
     return ACHIEVEMENTS_IMAGES[imageKey];

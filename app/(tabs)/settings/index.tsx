@@ -33,8 +33,8 @@ interface Profile {
 }
 
 const CLASS_HUB_LABEL: Record<string, string> = {
-  monk:    "Monastery",
-  noble:   "Court",
+  monk: "Monastery",
+  noble: "Court",
   fighter: "Barracks",
 };
 
@@ -92,7 +92,15 @@ const cautionSection = [
 ];
 
 // --- Component 1: Dynamic User Header ---
-const UserHeader = ({ profile, equippedCharacterSet, equippedOverlays }: { profile: Profile; equippedCharacterSet: ImageSourcePropType | null; equippedOverlays: ImageSourcePropType[] }) => {
+const UserHeader = ({
+  profile,
+  equippedCharacterSet,
+  equippedOverlays,
+}: {
+  profile: Profile;
+  equippedCharacterSet: ImageSourcePropType | null;
+  equippedOverlays: ImageSourcePropType[];
+}) => {
   const { seasonColor } = useSeason();
 
   return (
@@ -105,16 +113,19 @@ const UserHeader = ({ profile, equippedCharacterSet, equippedOverlays }: { profi
             resizeMode="contain"
           />
           {equippedOverlays.map((src, i) => (
-            <Image key={i} source={src} style={[headerStyles.avatar, headerStyles.avatarOverlay]} resizeMode="contain" />
+            <Image
+              key={i}
+              source={src}
+              style={[headerStyles.avatar, headerStyles.avatarOverlay]}
+              resizeMode="contain"
+            />
           ))}
         </View>
         <View style={headerStyles.textContainer}>
           <Text style={headerStyles.name}>{profile.username}</Text>
           {/* Fallback to @username if handle is null */}
           <Text style={headerStyles.username}>
-            @
-            {profile.handle ||
-              profile.username.toLowerCase().replace(/\s/g, "")}
+            @{profile.handle || profile.username.toLowerCase().replace(/\s/g, "")}
           </Text>
         </View>
       </View>
@@ -148,22 +159,34 @@ const SettingsSection = ({
       Alert.alert(
         "Restore Purchases",
         "If you have an active subscription, it will be restored automatically when you log in. If you're still having trouble, please contact us at chadzimmerman.codes@gmail.com.",
-        [{ text: "OK" }]
+        [{ text: "OK" }],
       );
     } else if (
-      ["about", "market", "achievements", "seasonal-stories", "stable", "subscription", "username", "password", "monastery", "journey"].includes(itemId)
+      [
+        "about",
+        "market",
+        "achievements",
+        "seasonal-stories",
+        "stable",
+        "subscription",
+        "username",
+        "password",
+        "monastery",
+        "journey",
+      ].includes(itemId)
     ) {
       navigation.navigate(itemId);
     } else {
-      Alert.alert("Coming Soon", "This feature is currently in development and will be available in a future update.");
+      Alert.alert(
+        "Coming Soon",
+        "This feature is currently in development and will be available in a future update.",
+      );
     }
   };
 
   return (
     <View style={sectionStyles.sectionContainer}>
-      {section.title && (
-        <Text style={sectionStyles.sectionTitle}>{section.title}</Text>
-      )}
+      {section.title && <Text style={sectionStyles.sectionTitle}>{section.title}</Text>}
       <View style={sectionStyles.list}>
         {section.items.map((item: any, index: number) => (
           <TouchableOpacity
@@ -192,18 +215,16 @@ const SettingsSection = ({
 const CautionSection = ({ section, onTutorial }: { section: any; onTutorial?: () => void }) => {
   const handleCautionPress = async (itemId: string) => {
     if (itemId === "logout") {
-      Alert.alert(
-        "Log Out",
-        "Are you sure you want to log out?",
-        [
-          { text: "Cancel", style: "cancel" },
-          {
-            text: "Log Out",
-            style: "destructive",
-            onPress: async () => { await supabase.auth.signOut(); },
+      Alert.alert("Log Out", "Are you sure you want to log out?", [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Log Out",
+          style: "destructive",
+          onPress: async () => {
+            await supabase.auth.signOut();
           },
-        ]
-      );
+        },
+      ]);
     } else if (itemId === "deleteAccount") {
       Alert.alert(
         "Delete Account",
@@ -224,20 +245,21 @@ const CautionSection = ({ section, onTutorial }: { section: any; onTutorial?: ()
               }
             },
           },
-        ]
+        ],
       );
     } else if (itemId === "tutorial") {
       onTutorial?.();
     } else {
-      Alert.alert("Coming Soon", "This feature is currently in development and will be available in a future update.");
+      Alert.alert(
+        "Coming Soon",
+        "This feature is currently in development and will be available in a future update.",
+      );
     }
   };
 
   return (
     <View style={sectionStyles.sectionContainer}>
-      {section.title && (
-        <Text style={sectionStyles.sectionTitle}>{section.title}</Text>
-      )}
+      {section.title && <Text style={sectionStyles.sectionTitle}>{section.title}</Text>}
       <View style={sectionStyles.list}>
         {section.items.map((item: any, index: number) => (
           <TouchableOpacity
@@ -305,7 +327,11 @@ export default function SettingsTabScreen() {
 
   return (
     <View style={styles.container}>
-      <UserHeader profile={profile} equippedCharacterSet={equippedCharacterSet} equippedOverlays={equippedOverlays} />
+      <UserHeader
+        profile={profile}
+        equippedCharacterSet={equippedCharacterSet}
+        equippedOverlays={equippedOverlays}
+      />
       <ScrollView style={styles.listContainer}>
         {settingsSections.map((section, index) => (
           <SettingsSection
@@ -314,8 +340,11 @@ export default function SettingsTabScreen() {
               ...section,
               items: section.items.map((item) =>
                 item.id === "monastery"
-                  ? { ...item, label: CLASS_HUB_LABEL[profile.player_class?.toLowerCase()] ?? "Monastery" }
-                  : item
+                  ? {
+                      ...item,
+                      label: CLASS_HUB_LABEL[profile.player_class?.toLowerCase()] ?? "Monastery",
+                    }
+                  : item,
               ),
             }}
             navigation={navigation}

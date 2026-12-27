@@ -63,7 +63,13 @@ describe("AchievementItem", () => {
   it("calls onPress when earned", () => {
     const onPress = jest.fn();
     render(
-      <AchievementItem title="T" description="d" imageSource={IMAGE} isAchieved onPress={onPress} />,
+      <AchievementItem
+        title="T"
+        description="d"
+        imageSource={IMAGE}
+        isAchieved
+        onPress={onPress}
+      />,
     );
     fireEvent.press(screen.UNSAFE_getByType(TouchableOpacity));
     expect(onPress).toHaveBeenCalled();
@@ -92,7 +98,13 @@ describe("AchievementItem", () => {
   it("attaches the handler and a press effect once earned", () => {
     const onPress = jest.fn();
     render(
-      <AchievementItem title="T" description="d" imageSource={IMAGE} isAchieved onPress={onPress} />,
+      <AchievementItem
+        title="T"
+        description="d"
+        imageSource={IMAGE}
+        isAchieved
+        onPress={onPress}
+      />,
     );
     const touchable = screen.UNSAFE_getByType(TouchableOpacity);
     expect(touchable.props.onPress).toBe(onPress);
@@ -164,9 +176,7 @@ describe("HabitList", () => {
     const onScore = jest.fn();
     const onEdit = jest.fn();
     const onReorder = jest.fn();
-    render(
-      <HabitList habits={habits} onScore={onScore} onEdit={onEdit} onReorder={onReorder} />,
-    );
+    render(<HabitList habits={habits} onScore={onScore} onEdit={onEdit} onReorder={onReorder} />);
     return { onScore, onEdit, onReorder };
   };
 

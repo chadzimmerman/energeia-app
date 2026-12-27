@@ -12,16 +12,16 @@ Each tier is a week or two of evenings. None of them depend on the tier after.
 
 ## Where it stands
 
-| Area | Files | Coverage |
-|---|---|---|
-| `utils/` | 10 | **98% statements** |
-| `data/` | 1 | **100%** |
-| `contexts/` | 1 | 0% |
-| `components/` | 15 | 0% |
-| `app/` (routes) | 25 | 0% |
-| Postgres RLS policies | 13 tables | **not tested at all** |
+| Area | Statements covered |
+|---|---|
+| `utils/` | **99%** |
+| `data/` | **100%** |
+| `contexts/` | **99%** |
+| `components/` | 83% |
+| `app/` (routes) | not measured |
+| Postgres RLS policies | **not tested at all** |
 
-118 tests, 8 suites. Run with `npm test`, `npm run test:coverage`.
+610 tests, 38 suites. Run with `npm test`, `npm run test:coverage`.
 
 ---
 
@@ -160,24 +160,19 @@ bugs, not unit bugs.
 Aim for a **ratchet, not a number**. The floor only ever goes up, and it goes up
 when a tier lands rather than on a schedule.
 
-```js
-// jest.config.js: raise these as tiers complete
-coverageThreshold: {
-  global: { statements: 40, branches: 35, functions: 25, lines: 40 },
-  './utils/**': { statements: 95, branches: 90, functions: 95, lines: 95 },
-}
-```
+The floors are in `jest.config.js`. The table below is the plan they followed, and
+components and contexts are already past it.
 
 | After tier | Global floor |
 |---|---|
-| 1 (now) | 40% |
+| 1 | 40% |
 | 3 | 65% |
 | 4 | 70% |
 | 5 | 85% |
 
 **Stop at 85%.** The last 15% is error branches that cannot be reached without
 contorting the code, and chasing 100% produces tests written to satisfy the
-instrument rather than to catch bugs. `utils/` stays at 95% because that is
+instrument rather than to catch bugs. `utils/` is held higher because that is
 where the real logic lives.
 
 ## What not to test

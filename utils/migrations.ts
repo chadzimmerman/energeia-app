@@ -24,7 +24,12 @@ const MIGRATIONS: Migration[] = [
         // base_max_health resets alongside max_health: the profile load that
         // follows derives max_health from the base, so resetting only the
         // derived value would be undone immediately.
-        .update({ energeia_currency: 0, base_max_health: 100, max_health: 100, current_health: 100 })
+        .update({
+          energeia_currency: 0,
+          base_max_health: 100,
+          max_health: 100,
+          current_health: 100,
+        })
         .eq("id", userId);
     },
   },
@@ -35,9 +40,6 @@ export async function runPendingMigrations(userId: string, currentVersion: numbe
   for (const migration of pending) {
     await migration.run(userId);
     // Update version after each migration so a crash mid-run doesn't skip steps
-    await supabase
-      .from("profiles")
-      .update({ data_version: migration.version })
-      .eq("id", userId);
+    await supabase.from("profiles").update({ data_version: migration.version }).eq("id", userId);
   }
 }

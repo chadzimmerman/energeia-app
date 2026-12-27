@@ -111,11 +111,11 @@ describe("seasonal colors", () => {
 describe("nextSeasonBoundary", () => {
   const cases: [number, number, string][] = [
     // [month, day, expected boundary ISO date]
-    [1, 15, "2026-03-01"],   // winter  -> spring
-    [4, 2, "2026-06-01"],    // spring  -> summer
-    [7, 20, "2026-09-01"],   // summer  -> autumn
-    [10, 5, "2026-12-01"],   // autumn  -> winter
-    [12, 25, "2027-03-01"],  // Dec rolls over into next year
+    [1, 15, "2026-03-01"], // winter  -> spring
+    [4, 2, "2026-06-01"], // spring  -> summer
+    [7, 20, "2026-09-01"], // summer  -> autumn
+    [10, 5, "2026-12-01"], // autumn  -> winter
+    [12, 25, "2027-03-01"], // Dec rolls over into next year
   ];
 
   it.each(cases)("from %i/%i the next boundary is %s", (month, day, expected) => {

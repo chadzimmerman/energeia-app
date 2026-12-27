@@ -13,8 +13,7 @@ const WED = new Date(2026, 7, 12); // Aug 12 2026
 const SUN = new Date(2026, 2, 1); //  Mar 1 2026
 
 /** Builds a log map from `{ 'YYYY-MM-DD': status }`. */
-const logs = (entries: Record<string, string>): LogMap =>
-  new Map(Object.entries(entries));
+const logs = (entries: Record<string, string>): LogMap => new Map(Object.entries(entries));
 
 /** N consecutive days of one status, walking backwards from `from`. */
 const run = (from: Date, count: number, status: string): Record<string, string> => {
@@ -102,9 +101,7 @@ describe("computeStreak — daily", () => {
   });
 
   it("never returns below -1", () => {
-    expect(
-      computeStreak(logs(run(WED, 10, "red")), "Daily", WED),
-    ).toBeGreaterThanOrEqual(-1);
+    expect(computeStreak(logs(run(WED, 10, "red")), "Daily", WED)).toBeGreaterThanOrEqual(-1);
   });
 
   it("crosses a month boundary", () => {
@@ -169,13 +166,9 @@ describe("computeStreak — weekly", () => {
   });
 
   it("a green day outranks a red day in the same week", () => {
-    expect(
-      computeStreak(
-        logs({ "2026-08-10": "red", "2026-08-12": "green" }),
-        "Weekly",
-        WED,
-      ),
-    ).toBe(1);
+    expect(computeStreak(logs({ "2026-08-10": "red", "2026-08-12": "green" }), "Weekly", WED)).toBe(
+      1,
+    );
   });
 
   it("returns -1 for a red-only current week", () => {

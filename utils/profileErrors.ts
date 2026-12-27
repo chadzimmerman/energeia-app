@@ -27,5 +27,4 @@ export function isDuplicateNameError(error: PostgrestError | null | undefined): 
 }
 
 /** What to show a player whose chosen name is taken. */
-export const DUPLICATE_NAME_MESSAGE =
-  "That name is already taken. Please choose another.";
+export const DUPLICATE_NAME_MESSAGE = "That name is already taken. Please choose another.";

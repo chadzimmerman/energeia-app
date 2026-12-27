@@ -1,5 +1,6 @@
 import { runPendingMigrations, CURRENT_DATA_VERSION } from "../migrations";
 import { supabase } from "../supabase";
+import { installSupabaseMock, queriesTo } from "@/test/supabaseMock";
 
 /**
  * Records every table touched, in order, so a test can assert both what a
@@ -54,9 +55,9 @@ describe("runPendingMigrations", () => {
     );
 
     expect(versionWrites).toHaveLength(CURRENT_DATA_VERSION);
-    expect(
-      (versionWrites.at(-1)?.payload as { data_version: number }).data_version,
-    ).toBe(CURRENT_DATA_VERSION);
+    expect((versionWrites.at(-1)?.payload as { data_version: number }).data_version).toBe(
+      CURRENT_DATA_VERSION,
+    );
   });
 
   it("writes the version last, so a crash mid-run repeats rather than skips", async () => {
@@ -117,5 +118,20 @@ describe("runPendingMigrations", () => {
 
     expect(firstRun).toBeGreaterThan(0);
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe("whose rows a migration touches", () => {
+  beforeEach(() => installSupabaseMock());
+
+  it("deletes and resets only this player's rows", async () => {
+    await runPendingMigrations("user-1", 0);
+
+    expect(queriesTo("user_inventory")).toEqual([[["delete"], ["eq", "user_id", "user-1"]]]);
+    expect(queriesTo("user_story_progress")).toEqual([[["delete"], ["eq", "user_id", "user-1"]]]);
+    expect(queriesTo("profiles")).toHaveLength(2);
+    for (const query of queriesTo("profiles")) {
+      expect(query).toContainEqual(["eq", "id", "user-1"]);
+    }
   });
 });

@@ -1,4 +1,4 @@
-import { ImageSourcePropType } from 'react-native';
+import { ImageSourcePropType } from "react-native";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // LEVEL TIERS
@@ -15,67 +15,63 @@ import { ImageSourcePropType } from 'react-native';
 // ─────────────────────────────────────────────────────────────────────────────
 
 // ── Placeholders (swap these out as art is ready) ──────────────────────────
- 
-const MALE_PLACEHOLDER   = require('../assets/sprites/characters/genders/base-male.png');
- 
-const FEMALE_PLACEHOLDER = require('../assets/sprites/characters/genders/princess-base.png');
+
+const MALE_PLACEHOLDER = require("../assets/sprites/characters/genders/base-male.png");
+
+const FEMALE_PLACEHOLDER = require("../assets/sprites/characters/genders/princess-base.png");
 
 const CHARACTER_IMAGE_MAP: Record<string, ImageSourcePropType> = {
-
   // ── Monk ──────────────────────────────────────────────────────────────────
-   
-  monk_male_young:   require('../assets/sprites/characters/characters_final/monk guy/vanilla monk boy no cross.png'),
-  monk_male_adult:   MALE_PLACEHOLDER,
-  monk_male_elder:   MALE_PLACEHOLDER,
 
-   
-  monk_female_young: require('../assets/sprites/characters/characters_final/nun girl/nun girl_vanilla 3.png'),
+  monk_male_young: require("../assets/sprites/characters/characters_final/monk guy/vanilla monk boy no cross.png"),
+  monk_male_adult: MALE_PLACEHOLDER,
+  monk_male_elder: MALE_PLACEHOLDER,
+
+  monk_female_young: require("../assets/sprites/characters/characters_final/nun girl/nun girl_vanilla 3.png"),
   monk_female_adult: FEMALE_PLACEHOLDER,
   monk_female_elder: FEMALE_PLACEHOLDER,
 
   // ── Fighter ───────────────────────────────────────────────────────────────
-   
-  fighter_male_young:   require('../assets/sprites/characters/characters_final/fighter boy/vanilla fighter boy.png'),
-  fighter_male_adult:   MALE_PLACEHOLDER,
-  fighter_male_elder:   MALE_PLACEHOLDER,
 
-   
-  fighter_female_young: require('../assets/sprites/characters/characters_final/warrior girl/fighter girl_vanilla.png'),
+  fighter_male_young: require("../assets/sprites/characters/characters_final/fighter boy/vanilla fighter boy.png"),
+  fighter_male_adult: MALE_PLACEHOLDER,
+  fighter_male_elder: MALE_PLACEHOLDER,
+
+  fighter_female_young: require("../assets/sprites/characters/characters_final/warrior girl/fighter girl_vanilla.png"),
   fighter_female_adult: FEMALE_PLACEHOLDER,
   fighter_female_elder: FEMALE_PLACEHOLDER,
 
   // ── Noble ─────────────────────────────────────────────────────────────────
-   
-  noble_male_young:   require('../assets/sprites/characters/characters_final/fighter boy/vanilla fighter boy.png'),
-  noble_male_adult:   MALE_PLACEHOLDER,
-  noble_male_elder:   MALE_PLACEHOLDER,
 
-   
-  noble_female_young: require('../assets/sprites/characters/characters_final/noble girl/noble girl_vanilla.png'),
+  noble_male_young: require("../assets/sprites/characters/characters_final/fighter boy/vanilla fighter boy.png"),
+  noble_male_adult: MALE_PLACEHOLDER,
+  noble_male_elder: MALE_PLACEHOLDER,
+
+  noble_female_young: require("../assets/sprites/characters/characters_final/noble girl/noble girl_vanilla.png"),
   noble_female_adult: FEMALE_PLACEHOLDER,
   noble_female_elder: FEMALE_PLACEHOLDER,
 
   // ── Base keys (fallback, no level suffix) ─────────────────────────────────
-   
-  monk_male:    require('../assets/sprites/characters/characters_final/monk guy/vanilla monk boy no cross.png'),
-   
-  monk_female:  require('../assets/sprites/characters/characters_final/nun girl/nun girl_vanilla 3.png'),
-   
-  fighter_male:    require('../assets/sprites/characters/characters_final/fighter boy/vanilla fighter boy.png'),
-   
-  fighter_female:  require('../assets/sprites/characters/characters_final/warrior girl/fighter girl_vanilla.png'),
-   
-  noble_male:    require('../assets/sprites/characters/characters_final/fighter boy/vanilla fighter boy.png'),
-   
-  noble_female:  require('../assets/sprites/characters/characters_final/noble girl/noble girl_vanilla.png'),
+
+  monk_male: require("../assets/sprites/characters/characters_final/monk guy/vanilla monk boy no cross.png"),
+
+  monk_female: require("../assets/sprites/characters/characters_final/nun girl/nun girl_vanilla 3.png"),
+
+  fighter_male: require("../assets/sprites/characters/characters_final/fighter boy/vanilla fighter boy.png"),
+
+  fighter_female: require("../assets/sprites/characters/characters_final/warrior girl/fighter girl_vanilla.png"),
+
+  noble_male: require("../assets/sprites/characters/characters_final/fighter boy/vanilla fighter boy.png"),
+
+  noble_female: require("../assets/sprites/characters/characters_final/noble girl/noble girl_vanilla.png"),
 };
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-const getLevelTier = (level: number): 'young' | 'adult' | 'elder' => {
-  if (level >= 40) return 'elder';
-  if (level >= 20) return 'adult';
-  return 'young';
+const getLevelTier = (level: number): "young" | "adult" | "elder" => {
+  if (level >= 40) return "elder";
+  if (level >= 20) return "adult";
+  return "young";
 };
 
 /**
@@ -92,10 +88,10 @@ export const resolveCharacterImage = (
   if (!path) return CHARACTER_IMAGE_MAP.monk_male_young;
 
   // Legacy path fallback
-  if (path.includes('novice-monk-male.png')) return CHARACTER_IMAGE_MAP.monk_male_young;
+  if (path.includes("novice-monk-male.png")) return CHARACTER_IMAGE_MAP.monk_male_young;
 
   // Remote URL — return as-is (level tiers handled locally only)
-  if (path.startsWith('http')) return { uri: path };
+  if (path.startsWith("http")) return { uri: path };
 
   // Try tier-specific key first, fall back to base key
   const tier = getLevelTier(level);

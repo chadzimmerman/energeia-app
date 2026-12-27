@@ -75,7 +75,9 @@ const FeedbackModal = ({
 
     setSubmitting(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       const { error } = await supabase.from("feedback").insert({
         user_id: session?.user.id ?? null,
         type,
@@ -87,7 +89,15 @@ const FeedbackModal = ({
       Alert.alert(
         type === "bug" ? "Bug Reported" : "Feedback Sent",
         "Thank you! Your message has been received.",
-        [{ text: "OK", onPress: () => { setMessage(""); onClose(); } }],
+        [
+          {
+            text: "OK",
+            onPress: () => {
+              setMessage("");
+              onClose();
+            },
+          },
+        ],
       );
     } catch (e: any) {
       Alert.alert("Error", e.message);
@@ -106,14 +116,13 @@ const FeedbackModal = ({
           <TouchableOpacity onPress={onClose} disabled={submitting}>
             <Text style={modalStyles.cancelText}>Cancel</Text>
           </TouchableOpacity>
-          <Text style={modalStyles.title}>
-            {type === "bug" ? "Report a Bug" : "Send Feedback"}
-          </Text>
+          <Text style={modalStyles.title}>{type === "bug" ? "Report a Bug" : "Send Feedback"}</Text>
           <TouchableOpacity onPress={handleSubmit} disabled={submitting}>
-            {submitting
-              ? <ActivityIndicator color={seasonColor} />
-              : <Text style={[modalStyles.submitText, { color: seasonColor }]}>Send</Text>
-            }
+            {submitting ? (
+              <ActivityIndicator color={seasonColor} />
+            ) : (
+              <Text style={[modalStyles.submitText, { color: seasonColor }]}>Send</Text>
+            )}
           </TouchableOpacity>
         </View>
 
@@ -132,6 +141,22 @@ const FeedbackModal = ({
   );
 };
 
+// ── Links ─────────────────────────────────────────────────────────────────────
+
+const PROFILE_URLS: Record<string, string> = {
+  website: "https://",
+  twitter: "https://twitter.com/",
+  github: "https://github.com/",
+  linkedin: "https://www.linkedin.com/in/",
+};
+
+/** The page an item opens, or null while its address is still to be decided. */
+const linkFor = ({ id, detail }: AboutItem): string | null => {
+  const base = PROFILE_URLS[id];
+  if (!base || !detail || detail === "TBD") return null;
+  return base + detail.replace("@", "");
+};
+
 // ── Section List ──────────────────────────────────────────────────────────────
 const AboutSection = ({
   section,
@@ -146,12 +171,8 @@ const AboutSection = ({
       return;
     }
 
-    if (item.action === "link" && item.detail && item.detail !== "TBD") {
-      let url = "";
-      if (item.id === "website") url = `https://${item.detail}`;
-      if (item.id === "twitter") url = `https://twitter.com/${item.detail.replace("@", "")}`;
-      if (item.id === "github") url = `https://github.com/${item.detail.replace("@", "")}`;
-      if (item.id === "linkedin") url = `https://www.linkedin.com/in/${item.detail}`;
+    if (item.action === "link") {
+      const url = linkFor(item);
       if (url) Linking.openURL(url).catch(() => {});
       return;
     }
@@ -167,16 +188,11 @@ const AboutSection = ({
         {section.items.map((item, index) => (
           <TouchableOpacity
             key={item.id}
-            style={[
-              aboutStyles.item,
-              index < section.items.length - 1 && aboutStyles.separator,
-            ]}
+            style={[aboutStyles.item, index < section.items.length - 1 && aboutStyles.separator]}
             onPress={() => handlePress(item)}
           >
             <Text style={aboutStyles.label}>{item.label}</Text>
-            {item.detail && (
-              <Text style={aboutStyles.detailText}>{item.detail}</Text>
-            )}
+            {item.detail && <Text style={aboutStyles.detailText}>{item.detail}</Text>}
           </TouchableOpacity>
         ))}
       </View>

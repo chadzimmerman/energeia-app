@@ -42,8 +42,8 @@ choices earned.
 | **Backend** | 13 Postgres tables on Supabase, row level security on every one |
 | **Art pipeline** | 171 pixel-art sprites, statically resolved for the bundler |
 | **Platform** | Expo SDK 55, React 19.2, React Native 0.83 |
-| **Tests** | 187 across 11 suites. 98% on the logic layer, 78% on context |
-| **CI** | Typecheck, lint, and tests on every pull request |
+| **Tests** | 610 across 38 suites. 99% of statements on the logic layer, 87% on components and context |
+| **CI** | Format, lint, types, complexity, coverage, mutation, dependency, and secret checks on every pull request |
 | **Built by** | One engineer, 70 commits, ESLint clean |
 
 ---
@@ -168,7 +168,7 @@ Server-authoritative grants follow from that. `grantAchievement` writes to
 
 ### Testing the part that can be wrong quietly
 
-The logic layer carries 187 tests. The streak engine alone has 36, because it is
+Most of the 610 tests are on the logic layer. The streak engine alone has 36, because it is
 the function most able to be wrong without anyone noticing: a miscounted streak
 looks to a user like the app forgot their progress, and there is no error to
 report.
@@ -186,7 +186,7 @@ The injected clock is not a style preference. The weekly branch rewinds to
 Monday, so a suite that read the system clock would pass on Tuesday and fail on
 Sunday.
 
-Coverage is deliberately uneven. Pure logic is at 98%, and screens are not
+Coverage is deliberately uneven. Pure logic is at 99%, and most screens are not
 covered yet. Tests earn their place by catching bugs, and the bugs in this app
 live in date arithmetic, fallback paths, and the boundary between an app update
 and a user's existing rows. A test roadmap for the remaining tiers is in
@@ -199,6 +199,21 @@ Two tests exist for failures that would be silent and severe:
 - **The version gate fails open.** Failing closed would show a blocking update
   modal to every install the moment a config query failed, for a release that
   does not exist.
+
+---
+
+## Quality gates
+
+`npm run gate` runs every local check, and CI runs the same scripts.
+
+- **Complexity cap of 10.** No function has more than 10 branches, and a comment cannot switch the rule off.
+- **Strict types, zero lint warnings, and one format**, from TypeScript, ESLint, and Prettier.
+- **Coverage floors** that only go up.
+- **Mutation testing.** Stryker breaks the code on purpose and checks that a test notices. 96% of the changes it makes to the logic layer are caught.
+- **Supply chain.** An audit with a reasoned allowlist, a seven-day wait on new package versions, a license check, and GitHub Actions pinned to commits.
+- **Security scans.** CodeQL on the code, and gitleaks on the full history.
+
+What each one catches is in [docs/QUALITY_GATES.md](docs/QUALITY_GATES.md).
 
 ---
 

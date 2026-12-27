@@ -1,14 +1,14 @@
-import { ImageSourcePropType } from 'react-native';
+import { ImageSourcePropType } from "react-native";
 
-export type Season = 'winter' | 'spring' | 'summer' | 'autumn';
+export type Season = "winter" | "spring" | "summer" | "autumn";
 
 // Meteorological seasons: clean month-based boundaries
 export function getCurrentSeason(): Season {
   const month = new Date().getMonth() + 1; // 1–12
-  if (month >= 3 && month <= 5) return 'spring';
-  if (month >= 6 && month <= 8) return 'summer';
-  if (month >= 9 && month <= 11) return 'autumn';
-  return 'winter'; // Dec, Jan, Feb
+  if (month >= 3 && month <= 5) return "spring";
+  if (month >= 6 && month <= 8) return "summer";
+  if (month >= 9 && month <= 11) return "autumn";
+  return "winter"; // Dec, Jan, Feb
 }
 
 // First day of each season, 1-indexed: Mar 1, Jun 1, Sep 1, Dec 1
@@ -29,10 +29,10 @@ export function nextSeasonBoundary(now: Date = new Date()): Date {
 
 // require() must use static strings — Metro bundler resolves these at build time
 const SEASON_BACKGROUNDS: Record<Season, ImageSourcePropType> = {
-  spring: require('../assets/sprites/ui-elements/grand finale/fin_spring_header.png'),
-  summer: require('../assets/sprites/ui-elements/grand finale/fin_summer_header.png'),
-  autumn: require('../assets/sprites/ui-elements/grand finale/fin_autumn_header.png'),
-  winter: require('../assets/sprites/ui-elements/grand finale/fin_winter_header.png'),
+  spring: require("../assets/sprites/ui-elements/grand finale/fin_spring_header.png"),
+  summer: require("../assets/sprites/ui-elements/grand finale/fin_summer_header.png"),
+  autumn: require("../assets/sprites/ui-elements/grand finale/fin_autumn_header.png"),
+  winter: require("../assets/sprites/ui-elements/grand finale/fin_winter_header.png"),
 };
 
 export function getSeasonalBackground(season: Season = getCurrentSeason()): ImageSourcePropType {
@@ -40,10 +40,10 @@ export function getSeasonalBackground(season: Season = getCurrentSeason()): Imag
 }
 
 const SEASON_LOGIN_BACKGROUNDS: Record<Season, ImageSourcePropType> = {
-  spring: require('../assets/sprites/ui-elements/grand finale/fin_spring splash.png'),
-  summer: require('../assets/sprites/ui-elements/grand finale/fin_summer splash.png'),
-  autumn: require('../assets/sprites/ui-elements/grand finale/fin_autumn splash.png'),
-  winter: require('../assets/sprites/ui-elements/grand finale/fin_splash winter.png'),
+  spring: require("../assets/sprites/ui-elements/grand finale/fin_spring splash.png"),
+  summer: require("../assets/sprites/ui-elements/grand finale/fin_summer splash.png"),
+  autumn: require("../assets/sprites/ui-elements/grand finale/fin_autumn splash.png"),
+  winter: require("../assets/sprites/ui-elements/grand finale/fin_splash winter.png"),
 };
 
 export function getLoginBackground(season: Season = getCurrentSeason()): ImageSourcePropType {
@@ -52,10 +52,10 @@ export function getLoginBackground(season: Season = getCurrentSeason()): ImageSo
 
 // Primary UI accent color — replaces purple (#A737FD) throughout the app
 const SEASON_COLORS: Record<Season, { primary: string; dark: string }> = {
-  spring: { primary: '#5A9E6F', dark: '#3D7A52' },
-  summer: { primary: '#E8A020', dark: '#B07010' },
-  autumn: { primary: '#C4622D', dark: '#8B3A18' },
-  winter: { primary: '#4A8FB5', dark: '#2E6A8A' },
+  spring: { primary: "#5A9E6F", dark: "#3D7A52" },
+  summer: { primary: "#E8A020", dark: "#B07010" },
+  autumn: { primary: "#C4622D", dark: "#8B3A18" },
+  winter: { primary: "#4A8FB5", dark: "#2E6A8A" },
 };
 
 export function getSeasonalColor(season: Season = getCurrentSeason()): string {

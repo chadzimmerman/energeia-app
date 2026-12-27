@@ -4,7 +4,20 @@ import { supabase } from "@/utils/supabase";
 import { useSeason } from "@/contexts/SeasonContext";
 import { resolveCharacterImage } from "@/utils/resolveCharacterImage";
 import { resolveItemImage, resolveCharacterSetImage } from "@/utils/resolveItemImage";
-import BgColorSwatch from "@/components/BgColorSwatch";
+import {
+  consumableEffect,
+  groupInventory,
+  isWearable,
+  itemsToSwapOut,
+  sortForWearer,
+  type InventoryMasterRow,
+  type InventoryRow,
+  type Item,
+} from "@/utils/inventory";
+import { resetCharacter } from "@/utils/classReset";
+import { energeiaForLevel } from "@/utils/leveling";
+import { wearerFromProfile, wearerTitle } from "@/utils/playerIdentity";
+import ItemPicture from "@/components/ItemPicture";
 import { useProfile } from "@/contexts/ProfileContext";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -12,7 +25,6 @@ import {
   ActivityIndicator,
   Alert,
   Dimensions,
-  Image,
   ImageSourcePropType,
   Modal,
   ScrollView,
@@ -22,39 +34,11 @@ import {
   View,
 } from "react-native";
 
-// --- TYPES (KEPT) ---
-
-// Define the structure for an item
-interface Item {
-  id: string; // The user_inventory row ID (UUID)
-  item_id: string; // The actual item type ID (e.g., "1", "2")
-  quantity: number; //number of items
-  name: string;
-  energeiaNumber: number; // Base value (base_energeia_cost from DB)
-  is_equipped: boolean; // Tracking equipped state (from user_inventory)
-  isLocked: boolean; // Tracking locked state (from items_master, if you add it)
-  requiredClass: string | null;
-  requiredGender: string | null;
-  isUsable: boolean;
-  imageSource: ImageSourcePropType;
-  type: "consumable" | "equippable";
-  display_slot: string | null;
-  image_path: string | null;
-  is_quest_reward: boolean;
-  flavorText: string;
-  description: string;
-  hiddenBonus: {
-    stat: "energeia" | "defense" | "health" | "currency";
-    buff: number;
-  };
-}
-
 const STAT_LABELS: Record<string, string> = {
   health: "Max Health",
   energeia: "Bonus XP per Habit",
   currency: "Energeia Earned",
 };
-
 
 // Get screen width to calculate responsive card size
 const screenWidth = Dimensions.get("window").width;
@@ -77,6 +61,13 @@ const ResolvedImageSourceMap: { [key: string]: ImageSourcePropType } = {
   "4390acf4-8880-4647-a540-4920f5114644": require("../../assets/sprites/quests/quest-scroll-temp.jpg"),
 };
 
+const imageForItem = (master: InventoryMasterRow): ImageSourcePropType => {
+  const bundled = ResolvedImageSourceMap[master.id];
+  if (bundled) return bundled;
+  const characterSet =
+    master.display_slot === "character_set" ? resolveCharacterSetImage(master.image_path) : null;
+  return characterSet ?? resolveItemImage(master.image_path);
+};
 
 // --- COMPONENTS (UPDATED WITH PROPS) ---
 
@@ -91,14 +82,7 @@ const ItemDetailsModal: React.FC<{
   playerEnergeia: number;
   handleSell: (item: Item) => Promise<void>; // New prop
   handleUseEquip: (item: Item) => Promise<void>; // New prop
-}> = ({
-  isVisible,
-  item,
-  onClose,
-  playerEnergeia,
-  handleSell,
-  handleUseEquip,
-}) => {
+}> = ({ isVisible, item, onClose, playerEnergeia, handleSell, handleUseEquip }) => {
   if (!item) return null;
 
   // Use the handlers passed from the parent
@@ -106,26 +90,14 @@ const ItemDetailsModal: React.FC<{
   const handleSellClick = () => handleSell(item);
 
   // Determine button text and prices
-  const useEquipText =
-    item.type === "consumable" ? "Use" : item.is_equipped ? "Unequip" : "Equip";
+  const equipText = item.is_equipped ? "Unequip" : "Equip";
+  const useEquipText = item.type === "consumable" ? "Use" : equipText;
   const sellPrice = Math.floor(item.energeiaNumber / 2);
 
   return (
-    <Modal
-      transparent={true}
-      visible={isVisible}
-      animationType="fade"
-      onRequestClose={onClose}
-    >
-      <TouchableOpacity
-        style={modalStyles.overlay}
-        activeOpacity={1}
-        onPress={onClose}
-      >
-        <ThemedView
-          style={modalStyles.modalView}
-          onStartShouldSetResponder={() => true}
-        >
+    <Modal transparent={true} visible={isVisible} animationType="fade" onRequestClose={onClose}>
+      <TouchableOpacity style={modalStyles.overlay} activeOpacity={1} onPress={onClose}>
+        <ThemedView style={modalStyles.modalView} onStartShouldSetResponder={() => true}>
           {/* Top Currency Display (Energeia) */}
           <View style={modalStyles.currencyDisplay}>
             <View style={modalStyles.currencyChip}>
@@ -135,35 +107,25 @@ const ItemDetailsModal: React.FC<{
           </View>
 
           {/* Item Image */}
-          {item.display_slot === "character_background" && item.image_path ? (
-            <BgColorSwatch imagePath={item.image_path} style={modalStyles.itemImage} />
-          ) : (
-            <Image source={item.imageSource} style={modalStyles.itemImage} resizeMode="contain" />
-          )}
+          <ItemPicture item={item} style={modalStyles.itemImage} />
 
           {/* Item Name & Equipped Status */}
           <ThemedText style={modalStyles.itemName}>
             {item.name}
             {item.is_equipped && (
-              <Text style={{ fontSize: 14, color: "#2ECC71" }}>
-                {" "}
-                (EQUIPPED)
-              </Text>
+              <Text style={{ fontSize: 14, color: "#2ECC71" }}> (EQUIPPED)</Text>
             )}
           </ThemedText>
 
           {/* Flavor Text and Description */}
-          <ThemedText style={modalStyles.itemFlavorText}>
-            {item.flavorText}
-          </ThemedText>
-          <ThemedText style={modalStyles.itemDescription}>
-            {item.description}
-          </ThemedText>
+          <ThemedText style={modalStyles.itemFlavorText}>{item.flavorText}</ThemedText>
+          <ThemedText style={modalStyles.itemDescription}>{item.description}</ThemedText>
 
           {item.hiddenBonus.buff > 0 && (
             <View style={modalStyles.hiddenBonusBox}>
               <ThemedText style={modalStyles.hiddenBonusText}>
-                +{item.hiddenBonus.buff} {STAT_LABELS[item.hiddenBonus.stat] ?? item.hiddenBonus.stat} when equipped
+                +{item.hiddenBonus.buff}{" "}
+                {STAT_LABELS[item.hiddenBonus.stat] ?? item.hiddenBonus.stat} when equipped
               </ThemedText>
             </View>
           )}
@@ -205,10 +167,7 @@ const ItemDetailsModal: React.FC<{
 /**
  * Renders a single item card with its image, price, and lock status.
  */
-const ItemCard: React.FC<{ item: Item; onPress: (item: Item) => void }> = ({
-  item,
-  onPress,
-}) => {
+const ItemCard: React.FC<{ item: Item; onPress: (item: Item) => void }> = ({ item, onPress }) => {
   return (
     <TouchableOpacity
       style={[
@@ -219,11 +178,7 @@ const ItemCard: React.FC<{ item: Item; onPress: (item: Item) => void }> = ({
       ]}
       onPress={() => onPress(item)}
     >
-      {item.display_slot === "character_background" && item.image_path ? (
-        <BgColorSwatch imagePath={item.image_path} style={styles.itemImage} />
-      ) : (
-        <Image source={item.imageSource} style={styles.itemImage} resizeMode="contain" />
-      )}
+      <ItemPicture item={item} style={styles.itemImage} />
 
       {/* 🌟 NEW: Stack Quantity Badge */}
       {item.quantity > 1 && (
@@ -241,17 +196,18 @@ const ItemCard: React.FC<{ item: Item; onPress: (item: Item) => void }> = ({
 };
 
 const INVENTORY_SECTIONS: { key: string; label: string }[] = [
-  { key: "consumable",  label: "Consumables"      },
-  { key: "gear",        label: "Gear & Equipment" },
-  { key: "quest",       label: "Quests"           },
-  { key: "room",        label: "Room"             },
+  { key: "consumable", label: "Consumables" },
+  { key: "gear", label: "Gear & Equipment" },
+  { key: "quest", label: "Quests" },
+  { key: "room", label: "Room" },
 ];
 
 const getItemSection = (item: Item): string => {
   if (item.is_quest_reward || item.image_path === "help-wanted-scroll") return "quest";
   if (item.type === "consumable") return "consumable";
   const slot = item.display_slot ?? "";
-  if (slot === "character_background" || slot === "wall" || slot === "floor" || slot === "hand") return "room";
+  if (slot === "character_background" || slot === "wall" || slot === "floor" || slot === "hand")
+    return "room";
   return "gear";
 };
 
@@ -260,15 +216,13 @@ const ItemGrid: React.FC<{
   inventory: Item[];
   playerEnergeia: number;
 }> = ({ onSelectItem, inventory, playerEnergeia }) => {
-  const sections = INVENTORY_SECTIONS
-    .map((s) => ({ ...s, items: inventory.filter((i) => getItemSection(i) === s.key) }))
-    .filter((s) => s.items.length > 0);
+  const sections = INVENTORY_SECTIONS.map((s) => ({
+    ...s,
+    items: inventory.filter((i) => getItemSection(i) === s.key),
+  })).filter((s) => s.items.length > 0);
 
   return (
-    <ScrollView
-      style={styles.gridContainer}
-      contentContainerStyle={styles.gridContent}
-    >
+    <ScrollView style={styles.gridContainer} contentContainerStyle={styles.gridContent}>
       {/* Currency chip */}
       <View style={styles.currencyRow}>
         <View style={styles.currencyChip}>
@@ -280,9 +234,7 @@ const ItemGrid: React.FC<{
       {inventory.length === 0 ? (
         <View style={styles.emptyState}>
           <Text style={styles.emptyStateText}>Nothing to see here!</Text>
-          <Text style={styles.emptyStateSubtext}>
-            Try going to town and visiting the Market!
-          </Text>
+          <Text style={styles.emptyStateSubtext}>Try going to town and visiting the Market!</Text>
         </View>
       ) : (
         sections.map((section) => (
@@ -309,11 +261,23 @@ export default function ItemsTabScreen() {
   const router = useRouter();
   const [selectedItem, setSelectedItem] = useState<Item | null>(null);
   const [isModalVisible, setIsModalVisible] = useState(false);
-  const { profile, equippedCharacterSet, equippedOverlays, animalCompanion, petName, petTappedToday, handlePetTap, wallItems, floorItems, handItems, characterBgColors, refreshProfile } = useProfile();
+  const {
+    profile,
+    equippedCharacterSet,
+    equippedOverlays,
+    animalCompanion,
+    petName,
+    petTappedToday,
+    handlePetTap,
+    wallItems,
+    floorItems,
+    handItems,
+    characterBgColors,
+    refreshProfile,
+  } = useProfile();
   const [inventory, setInventory] = useState<Item[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-
 
   // --- FETCH INVENTORY (LIVE QUERY IMPLEMENTED) ---
   const fetchInventory = useCallback(async (currentUserId: string) => {
@@ -346,57 +310,9 @@ export default function ItemsTabScreen() {
 
       if (error) throw error;
 
-      // --- GROUPING LOGIC START ---
-      const groupedItems: { [key: string]: Item } = {};
-
-      data.forEach((record) => {
-        const itemMaster = record.item as any;
-        if (!itemMaster) return;
-        if (itemMaster.type === "animal") return;
-        if (itemMaster.display_slot === "character_background") return;
-
-        const itemId = itemMaster.id;
-
-        // We group by item_id ONLY for consumables.
-        // Equippables (sword, etc.) usually stay unique so you can equip one and not the other.
-        const isStackable = itemMaster.type === "consumable";
-        const groupKey = isStackable ? itemId : record.id;
-
-        if (groupedItems[groupKey]) {
-          groupedItems[groupKey].quantity += 1;
-        } else {
-          groupedItems[groupKey] = {
-            id: record.id,
-            item_id: itemId,
-            quantity: 1,
-            name: itemMaster.name,
-            imageSource: ResolvedImageSourceMap[itemId]
-              ?? (itemMaster.display_slot === "character_set" ? resolveCharacterSetImage(itemMaster.image_path) : null)
-              ?? resolveItemImage(itemMaster.image_path),
-            energeiaNumber: itemMaster.base_energeia_cost,
-            type: itemMaster.type,
-            display_slot: itemMaster.display_slot ?? null,
-            image_path: itemMaster.image_path ?? null,
-            is_quest_reward: itemMaster.is_quest_reward ?? false,
-            is_equipped: record.is_equipped ?? false,
-            isLocked: record.is_locked ?? false,
-            isUsable: true,
-            flavorText: itemMaster.flavor_text,
-            description: itemMaster.description,
-            requiredClass: itemMaster.required_class,
-            requiredGender: itemMaster.gender ?? null,
-            hiddenBonus: {
-              stat: itemMaster.hidden_stat_type,
-              buff: itemMaster.hidden_buff_value,
-            },
-          };
-        }
-      });
-
       // Store raw items; usability + sort is derived from the live profile
       // in a useMemo so it stays correct even if the profile loads after this fetch.
-      setInventory(Object.values(groupedItems));
-      // --- GROUPING LOGIC END ---
+      setInventory(groupInventory(data as unknown as InventoryRow[], imageForItem));
     } catch (e: any) {
       console.error("Inventory Fetch Error:", e.message);
     }
@@ -404,23 +320,13 @@ export default function ItemsTabScreen() {
 
   // Derive usability + sort from the live profile so the list stays correct
   // regardless of whether the profile loaded before or after the fetch.
-  const sortedInventory = useMemo(() => {
-    const playerClass = profile?.player_class?.toLowerCase() ?? null;
-    const pathParts = (profile?.character_image_path ?? "").split("_");
-    const playerGender = pathParts[pathParts.length - 1] === "female" ? "female" : "male";
-
-    return inventory
-      .map((item) => ({
-        ...item,
-        isUsable:
-          (!item.requiredClass || !playerClass || item.requiredClass.toLowerCase() === playerClass) &&
-          (!item.requiredGender || item.requiredGender === playerGender),
-      }))
-      .sort((a, b) => {
-        const rank = (i: Item) => (i.is_equipped ? 2 : i.isUsable ? 1 : 0);
-        return rank(b) - rank(a);
-      });
-  }, [inventory, profile?.player_class, profile?.character_image_path]);
+  const playerClass = profile?.player_class;
+  const characterPath = profile?.character_image_path;
+  const wearer = useMemo(
+    () => wearerFromProfile({ player_class: playerClass, character_image_path: characterPath }),
+    [playerClass, characterPath],
+  );
+  const sortedInventory = useMemo(() => sortForWearer(inventory, wearer), [inventory, wearer]);
 
   // --- AUTH & REFRESH (KEPT) ---
   useEffect(() => {
@@ -429,8 +335,7 @@ export default function ItemsTabScreen() {
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      const user =
-        session?.user || (await supabase.auth.signInAnonymously()).data.user;
+      const user = session?.user || (await supabase.auth.signInAnonymously()).data.user;
 
       if (user?.id) {
         setUserId(user.id);
@@ -488,177 +393,90 @@ export default function ItemsTabScreen() {
     }
   };
 
+  /** Puts an item on, or takes it off. Returns false if this player may not wear it. */
+  const toggleEquipped = async (item: Item): Promise<boolean> => {
+    const equipping = !item.is_equipped;
+
+    if (equipping && !isWearable(item, wearer)) {
+      const title = wearerTitle(item.requiredClass, item.requiredGender);
+      Alert.alert("Can't Equip", `Only a ${title} can equip this item.`);
+      return false;
+    }
+
+    // Unequip any other item in the same slot before equipping this one.
+    const swapOut = equipping ? itemsToSwapOut(item, inventory) : [];
+    if (swapOut.length > 0) {
+      await supabase
+        .from("user_inventory")
+        .update({ is_equipped: false })
+        .in(
+          "id",
+          swapOut.map((i) => i.id),
+        );
+    }
+
+    // No max_health arithmetic here. It used to be adjusted by hand on both
+    // sides of the swap, which meant every new path that changed what was
+    // equipped had to remember to do the same and one of them did not.
+    // refreshProfile() after this now derives it from the equipped set instead.
+    await supabase.from("user_inventory").update({ is_equipped: equipping }).eq("id", item.id);
+    return true;
+  };
+
+  const performReset = async (item: Item) => {
+    if (!userId) return;
+    try {
+      await resetCharacter(userId, item.id);
+      router.replace("/onboarding");
+    } catch (e: any) {
+      console.error("Class reset error:", e.message);
+      Alert.alert("Error", "Something went wrong. Please try again.");
+    }
+  };
+
+  const confirmResetAgain = (item: Item) =>
+    Alert.alert(
+      "Final Warning",
+      "There is no going back. Your level, gold, and class will be permanently erased.\n\nAre you absolutely certain?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Yes, Reset Everything",
+          style: "destructive",
+          onPress: () => performReset(item),
+        },
+      ],
+    );
+
+  const confirmReset = (item: Item) =>
+    Alert.alert(
+      "Warning — This Cannot Be Undone",
+      "Using this scroll will:\n\n• Reset your level to 1\n• Wipe all your Energeia gold\n• Unequip all class-exclusive gear\n• Clear your class — you must choose a new one\n\nPets, room items, and seasonal stories will remain.\n\nThis action is permanent and cannot be reversed.",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "I Understand", style: "destructive", onPress: () => confirmResetAgain(item) },
+      ],
+    );
+
+  const consume = async (item: Item) => {
+    const effect = profile && consumableEffect(item.hiddenBonus, profile);
+    if (!effect) return;
+    await supabase.from("profiles").update(effect).eq("id", userId);
+    await supabase.from("user_inventory").delete().eq("id", item.id);
+  };
+
   const handleUseEquip = async (item: Item) => {
     if (!userId || !profile) return;
 
+    if (item.type === "consumable" && item.image_path === "scroll-of-undoing") {
+      handleCloseModal();
+      confirmReset(item);
+      return;
+    }
+
     try {
-      if (item.type === "equippable") {
-        const newState = !item.is_equipped;
-
-        // Block equipping items that don't match the player's class or gender
-        if (newState) {
-          const playerClass = profile.player_class?.toLowerCase() ?? null;
-          const pathParts = (profile.character_image_path ?? "").split("_");
-          const playerGender = pathParts[pathParts.length - 1] === "female" ? "female" : "male";
-          const classMismatch = item.requiredClass && playerClass && item.requiredClass.toLowerCase() !== playerClass;
-          const genderMismatch = item.requiredGender && item.requiredGender !== playerGender;
-          if (classMismatch || genderMismatch) {
-            const reqClass = item.requiredClass?.toLowerCase() ?? null;
-            const reqGender = item.requiredGender;
-            const label =
-              reqClass === "monk" && reqGender === "female" ? "Nun" :
-              reqClass === "monk" && reqGender === "male"   ? "Monk" :
-              reqClass ? reqClass.charAt(0).toUpperCase() + reqClass.slice(1) : "this class";
-            Alert.alert("Can't Equip", `Only a ${label} can equip this item.`);
-            return;
-          }
-        }
-
-        // Unequip any other item in the same slot before equipping this one.
-        if (newState && item.display_slot?.startsWith("character_")) {
-          const sameSlotItems = inventory.filter(
-            (i) => i.display_slot === item.display_slot && i.id !== item.id && i.is_equipped
-          );
-          if (sameSlotItems.length > 0) {
-            await supabase
-              .from("user_inventory")
-              .update({ is_equipped: false })
-              .in("id", sameSlotItems.map((i) => i.id));
-          }
-        }
-
-        await supabase
-          .from("user_inventory")
-          .update({ is_equipped: newState })
-          .eq("id", item.id);
-
-        // No max_health arithmetic here. It used to be adjusted by hand on both
-        // sides of the swap, which meant every new path that changed what was
-        // equipped had to remember to do the same and one of them did not.
-        // refreshProfile() at the end of this handler now derives it from the
-        // equipped set instead.
-      } else if (item.type === "consumable") {
-        if (item.image_path === "scroll-of-undoing") {
-          handleCloseModal();
-          Alert.alert(
-            "Warning — This Cannot Be Undone",
-            "Using this scroll will:\n\n• Reset your level to 1\n• Wipe all your Energeia gold\n• Unequip all class-exclusive gear\n• Clear your class — you must choose a new one\n\nPets, room items, and seasonal stories will remain.\n\nThis action is permanent and cannot be reversed.",
-            [
-              { text: "Cancel", style: "cancel" },
-              {
-                text: "I Understand",
-                style: "destructive",
-                onPress: () => {
-                  Alert.alert(
-                    "Final Warning",
-                    "There is no going back. Your level, gold, and class will be permanently erased.\n\nAre you absolutely certain?",
-                    [
-                      { text: "Cancel", style: "cancel" },
-                      {
-                        text: "Yes, Reset Everything",
-                        style: "destructive",
-                        onPress: async () => {
-                          try {
-                            // 1. Find and unequip all class-specific gear
-                            const { data: equipped } = await supabase
-                              .from("user_inventory")
-                              .select("id, item:item_master_id(required_class)")
-                              .eq("user_id", userId)
-                              .eq("is_equipped", true);
-                            const classGearIds = ((equipped ?? []) as any[])
-                              .filter((r) => r.item?.required_class)
-                              .map((r) => r.id);
-                            if (classGearIds.length > 0) {
-                              await supabase
-                                .from("user_inventory")
-                                .update({ is_equipped: false })
-                                .in("id", classGearIds);
-                            }
-
-                            // 2. Reset profile to level-1 blank slate
-                            await supabase
-                              .from("profiles")
-                              .update({
-                                level: 1,
-                                energeia_currency: 0,
-                                current_energeia: 0,
-                                // Both, or the next profile load derives
-                                // max_health back up from the untouched base.
-                                base_max_health: 100,
-                                max_health: 100,
-                                current_health: 100,
-                                player_class: null,
-                                character_image_path: null,
-                              })
-                              .eq("id", userId);
-
-                            // 3. Consume the scroll
-                            await supabase
-                              .from("user_inventory")
-                              .delete()
-                              .eq("id", item.id);
-
-                            // 4. Send to character creation
-                            router.replace("/onboarding");
-                          } catch (e: any) {
-                            console.error("Class reset error:", e.message);
-                            Alert.alert("Error", "Something went wrong. Please try again.");
-                          }
-                        },
-                      },
-                    ]
-                  );
-                },
-              },
-            ]
-          );
-          return;
-        }
-
-        if (item.hiddenBonus.stat === "energeia") {
-          const buff = item.hiddenBonus.buff;
-          let newEnergeia = profile.current_energeia + buff;
-          let newLevel = profile.level;
-          const newCurrency = profile.energeia_currency + buff;
-          let didLevelUp = false;
-
-          let levelThreshold = 100 + (newLevel - 1) * 20;
-          while (newEnergeia >= levelThreshold) {
-            newEnergeia -= levelThreshold;
-            newLevel += 1;
-            didLevelUp = true;
-            levelThreshold = 100 + (newLevel - 1) * 20;
-          }
-
-          const updateData: any = {
-            current_energeia: newEnergeia,
-            energeia_currency: newCurrency,
-            level: newLevel,
-          };
-          if (didLevelUp) {
-            updateData.current_health = profile.max_health;
-          }
-
-          await supabase
-            .from("profiles")
-            .update(updateData)
-            .eq("id", userId);
-
-          await supabase.from("user_inventory").delete().eq("id", item.id);
-        } else if (item.hiddenBonus.stat === "health") {
-          const newHealth = Math.min(
-            profile.current_health + item.hiddenBonus.buff,
-            profile.max_health
-          );
-
-          await supabase
-            .from("profiles")
-            .update({ current_health: newHealth })
-            .eq("id", userId);
-
-          await supabase.from("user_inventory").delete().eq("id", item.id);
-        }
-      }
+      if (item.type === "equippable" && !(await toggleEquipped(item))) return;
+      if (item.type === "consumable") await consume(item);
 
       await refreshProfile();
       await fetchInventory(userId);
@@ -671,11 +489,7 @@ export default function ItemsTabScreen() {
   if (loading || !profile) {
     return (
       <ThemedView style={styles.container}>
-        <ActivityIndicator
-          size="large"
-          color="#0000ff"
-          style={styles.loading}
-        />
+        <ActivityIndicator size="large" color="#0000ff" style={styles.loading} />
         <ThemedText style={styles.text}>Loading Inventory...</ThemedText>
       </ThemedView>
     );
@@ -691,7 +505,7 @@ export default function ItemsTabScreen() {
         currentHealth={profile.current_health}
         maxHealth={profile.max_health}
         currentEnergy={profile.current_energeia}
-        maxEnergy={100 + (profile.level - 1) * 20}
+        maxEnergy={energeiaForLevel(profile.level)}
         level={profile.level}
         equippedOverlays={equippedOverlays}
         animalCompanion={animalCompanion}

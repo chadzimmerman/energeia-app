@@ -21,9 +21,9 @@ type Gender = "male" | "female";
 type PlayerClass = "Monk" | "Fighter" | "Noble";
 
 const CLASS_OPTIONS: { id: PlayerClass; label: string; tagline: string; bonus: string }[] = [
-  { id: "Monk",    label: "Monk",    tagline: "Prayer & fasting",      bonus: "+10% XP from all habits" },
-  { id: "Fighter", label: "Fighter", tagline: "Shield & sword",        bonus: "+10% damage to bosses"   },
-  { id: "Noble",   label: "Noble",   tagline: "Wisdom & stewardship",  bonus: "+10% Energeia earned"    },
+  { id: "Monk", label: "Monk", tagline: "Prayer & fasting", bonus: "+10% XP from all habits" },
+  { id: "Fighter", label: "Fighter", tagline: "Shield & sword", bonus: "+10% damage to bosses" },
+  { id: "Noble", label: "Noble", tagline: "Wisdom & stewardship", bonus: "+10% Energeia earned" },
 ];
 
 export default function OnboardingScreen() {
@@ -79,7 +79,10 @@ export default function OnboardingScreen() {
       router.replace("/(tabs)");
     } catch (e: any) {
       console.error("Onboarding save error:", e.message);
-      Alert.alert("Could Not Save", "Something went wrong setting up your character. Please try again.");
+      Alert.alert(
+        "Could Not Save",
+        "Something went wrong setting up your character. Please try again.",
+      );
     } finally {
       setSaving(false);
     }
@@ -126,33 +129,21 @@ export default function OnboardingScreen() {
       <Text style={styles.sectionLabel}>Your Character</Text>
       <View style={styles.genderRow}>
         <TouchableOpacity
-          style={[
-            styles.genderButton,
-            gender === "male" && styles.genderButtonActive,
-          ]}
+          style={[styles.genderButton, gender === "male" && styles.genderButtonActive]}
           onPress={() => setGender("male")}
         >
           <Text
-            style={[
-              styles.genderButtonText,
-              gender === "male" && styles.genderButtonTextActive,
-            ]}
+            style={[styles.genderButtonText, gender === "male" && styles.genderButtonTextActive]}
           >
             Boy
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
-          style={[
-            styles.genderButton,
-            gender === "female" && styles.genderButtonActive,
-          ]}
+          style={[styles.genderButton, gender === "female" && styles.genderButtonActive]}
           onPress={() => setGender("female")}
         >
           <Text
-            style={[
-              styles.genderButtonText,
-              gender === "female" && styles.genderButtonTextActive,
-            ]}
+            style={[styles.genderButtonText, gender === "female" && styles.genderButtonTextActive]}
           >
             Girl
           </Text>
@@ -165,34 +156,18 @@ export default function OnboardingScreen() {
         {CLASS_OPTIONS.map((cls) => (
           <TouchableOpacity
             key={cls.id}
-            style={[
-              styles.classCard,
-              selectedClass === cls.id && styles.classCardActive,
-            ]}
+            style={[styles.classCard, selectedClass === cls.id && styles.classCardActive]}
             onPress={() => setSelectedClass(cls.id)}
           >
-            <Text
-              style={[
-                styles.classLabel,
-                selectedClass === cls.id && styles.classLabelActive,
-              ]}
-            >
+            <Text style={[styles.classLabel, selectedClass === cls.id && styles.classLabelActive]}>
               {cls.id === "Monk" && gender === "female" ? "Nun" : cls.label}
             </Text>
             <Text
-              style={[
-                styles.classTagline,
-                selectedClass === cls.id && styles.classTaglineActive,
-              ]}
+              style={[styles.classTagline, selectedClass === cls.id && styles.classTaglineActive]}
             >
               {cls.tagline}
             </Text>
-            <Text
-              style={[
-                styles.classBonus,
-                selectedClass === cls.id && styles.classBonusActive,
-              ]}
-            >
+            <Text style={[styles.classBonus, selectedClass === cls.id && styles.classBonusActive]}>
               {cls.bonus}
             </Text>
           </TouchableOpacity>
@@ -201,10 +176,7 @@ export default function OnboardingScreen() {
 
       {/* Begin Button */}
       <TouchableOpacity
-        style={[
-          styles.beginButton,
-          !canBegin && styles.beginButtonDisabled,
-        ]}
+        style={[styles.beginButton, !canBegin && styles.beginButtonDisabled]}
         onPress={handleBegin}
         disabled={!canBegin || saving}
       >
@@ -217,157 +189,158 @@ export default function OnboardingScreen() {
     </ScrollView>
   );
 }
-const makeStyles = (PURPLE: string) => StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#fff",
-  },
-  content: {
-    paddingBottom: 50,
-    alignItems: "center",
-  },
-  header: {
-    paddingTop: 70,
-    paddingBottom: 20,
-    alignItems: "center",
-  },
-  appName: {
-    fontSize: 38,
-    fontWeight: "bold",
-    color: PURPLE,
-    letterSpacing: 1,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: "#999",
-    marginTop: 6,
-    letterSpacing: 2,
-    textTransform: "uppercase",
-  },
-  previewContainer: {
-    width: 180,
-    height: 180,
-    backgroundColor: "#f5f5f5",
-    borderRadius: 90,
-    borderWidth: 2,
-    borderColor: PURPLE,
-    alignItems: "center",
-    justifyContent: "center",
-    marginVertical: 20,
-  },
-  characterImage: {
-    width: 150,
-    height: 150,
-  },
-  inputWrapper: {
-    width: "100%",
-    paddingHorizontal: 24,
-    marginBottom: 30,
-  },
-  input: {
-    backgroundColor: "#f5f5f5",
-    borderWidth: 1.5,
-    borderColor: "#ddd",
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    fontSize: 16,
-    color: "#1a1a1a",
-  },
-  genderRow: {
-    flexDirection: "row",
-    gap: 12,
-    marginBottom: 30,
-  },
-  genderButton: {
-    paddingHorizontal: 32,
-    paddingVertical: 10,
-    borderRadius: 999,
-    borderWidth: 1.5,
-    borderColor: "rgba(0,0,0,0.18)",
-  },
-  genderButtonActive: {
-    backgroundColor: PURPLE,
-    borderColor: PURPLE,
-  },
-  genderButtonText: {
-    color: "#888",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  genderButtonTextActive: {
-    color: "#fff",
-  },
-  sectionLabel: {
-    fontSize: 13,
-    fontWeight: "bold",
-    color: "#999",
-    textTransform: "uppercase",
-    letterSpacing: 2,
-    marginBottom: 12,
-    alignSelf: "flex-start",
-    paddingHorizontal: 24,
-  },
-  classRow: {
-    flexDirection: "row",
-    gap: 10,
-    paddingHorizontal: 20,
-    marginBottom: 36,
-  },
-  classCard: {
-    flex: 1,
-    paddingVertical: 16,
-    paddingHorizontal: 8,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: "#e0e0e0",
-    alignItems: "center",
-    backgroundColor: "#fafafa",
-  },
-  classCardActive: {
-    borderColor: PURPLE,
-    backgroundColor: "#f0f0f0",
-  },
-  classLabel: {
-    fontSize: 15,
-    fontWeight: "bold",
-    color: "#555",
-    marginBottom: 4,
-  },
-  classLabelActive: {
-    color: PURPLE,
-  },
-  classTagline: {
-    fontSize: 11,
-    color: "#aaa",
-    textAlign: "center",
-    marginBottom: 6,
-  },
-  classTaglineActive: {
-    color: "#666",
-  },
-  classBonus: {
-    fontSize: 10,
-    color: "#bbb",
-    textAlign: "center",
-    fontStyle: "italic",
-  },
-  classBonusActive: {
-    color: "#A06E00",
-  },
-  beginButton: {
-    backgroundColor: PURPLE,
-    paddingVertical: 16,
-    paddingHorizontal: 60,
-    borderRadius: 12,
-    alignItems: "center",
-  },
-  beginButtonDisabled: {
-    backgroundColor: "#ccc",
-  },
-  beginButtonText: {
-    color: "#fff",
-    fontSize: 18,
-    fontWeight: "bold",
-  },
-});
+const makeStyles = (PURPLE: string) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: "#fff",
+    },
+    content: {
+      paddingBottom: 50,
+      alignItems: "center",
+    },
+    header: {
+      paddingTop: 70,
+      paddingBottom: 20,
+      alignItems: "center",
+    },
+    appName: {
+      fontSize: 38,
+      fontWeight: "bold",
+      color: PURPLE,
+      letterSpacing: 1,
+    },
+    subtitle: {
+      fontSize: 16,
+      color: "#999",
+      marginTop: 6,
+      letterSpacing: 2,
+      textTransform: "uppercase",
+    },
+    previewContainer: {
+      width: 180,
+      height: 180,
+      backgroundColor: "#f5f5f5",
+      borderRadius: 90,
+      borderWidth: 2,
+      borderColor: PURPLE,
+      alignItems: "center",
+      justifyContent: "center",
+      marginVertical: 20,
+    },
+    characterImage: {
+      width: 150,
+      height: 150,
+    },
+    inputWrapper: {
+      width: "100%",
+      paddingHorizontal: 24,
+      marginBottom: 30,
+    },
+    input: {
+      backgroundColor: "#f5f5f5",
+      borderWidth: 1.5,
+      borderColor: "#ddd",
+      borderRadius: 12,
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      fontSize: 16,
+      color: "#1a1a1a",
+    },
+    genderRow: {
+      flexDirection: "row",
+      gap: 12,
+      marginBottom: 30,
+    },
+    genderButton: {
+      paddingHorizontal: 32,
+      paddingVertical: 10,
+      borderRadius: 999,
+      borderWidth: 1.5,
+      borderColor: "rgba(0,0,0,0.18)",
+    },
+    genderButtonActive: {
+      backgroundColor: PURPLE,
+      borderColor: PURPLE,
+    },
+    genderButtonText: {
+      color: "#888",
+      fontSize: 16,
+      fontWeight: "600",
+    },
+    genderButtonTextActive: {
+      color: "#fff",
+    },
+    sectionLabel: {
+      fontSize: 13,
+      fontWeight: "bold",
+      color: "#999",
+      textTransform: "uppercase",
+      letterSpacing: 2,
+      marginBottom: 12,
+      alignSelf: "flex-start",
+      paddingHorizontal: 24,
+    },
+    classRow: {
+      flexDirection: "row",
+      gap: 10,
+      paddingHorizontal: 20,
+      marginBottom: 36,
+    },
+    classCard: {
+      flex: 1,
+      paddingVertical: 16,
+      paddingHorizontal: 8,
+      borderRadius: 12,
+      borderWidth: 1.5,
+      borderColor: "#e0e0e0",
+      alignItems: "center",
+      backgroundColor: "#fafafa",
+    },
+    classCardActive: {
+      borderColor: PURPLE,
+      backgroundColor: "#f0f0f0",
+    },
+    classLabel: {
+      fontSize: 15,
+      fontWeight: "bold",
+      color: "#555",
+      marginBottom: 4,
+    },
+    classLabelActive: {
+      color: PURPLE,
+    },
+    classTagline: {
+      fontSize: 11,
+      color: "#aaa",
+      textAlign: "center",
+      marginBottom: 6,
+    },
+    classTaglineActive: {
+      color: "#666",
+    },
+    classBonus: {
+      fontSize: 10,
+      color: "#bbb",
+      textAlign: "center",
+      fontStyle: "italic",
+    },
+    classBonusActive: {
+      color: "#A06E00",
+    },
+    beginButton: {
+      backgroundColor: PURPLE,
+      paddingVertical: 16,
+      paddingHorizontal: 60,
+      borderRadius: 12,
+      alignItems: "center",
+    },
+    beginButtonDisabled: {
+      backgroundColor: "#ccc",
+    },
+    beginButtonText: {
+      color: "#fff",
+      fontSize: 18,
+      fontWeight: "bold",
+    },
+  });

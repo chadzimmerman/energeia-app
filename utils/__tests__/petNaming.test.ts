@@ -139,3 +139,18 @@ describe("consumesFreeRename", () => {
     expect(canRenamePet(countAfterLapse, false)).toEqual({ allowed: true, reason: "free" });
   });
 });
+
+describe("what the player is told", () => {
+  it("explains why a name was refused", () => {
+    expect(validatePetName("  ")).toEqual({ valid: false, error: "Your companion needs a name." });
+    expect(validatePetName("x".repeat(MAX_PET_NAME_LENGTH + 1))).toEqual({
+      valid: false,
+      error: `Names can be at most ${MAX_PET_NAME_LENGTH} characters.`,
+    });
+  });
+
+  it("does not count stray spaces in the stored name as a rename", () => {
+    expect(isActualRename(" Rex ", "Rex")).toBe(false);
+    expect(isActualRename(null, "")).toBe(false);
+  });
+});

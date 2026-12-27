@@ -1,0 +1,3 @@
+# The offline half of the gate. CI runs all of it, and mutation testing.
+# In a hurry: git push --no-verify, and CI will say what this would have.
+npm run gate -- --fast

@@ -1,5 +1,6 @@
 import { recomputeStreak } from "../recomputeStreak";
 import { supabase } from "../supabase";
+import { installSupabaseMock, queriesTo } from "@/test/supabaseMock";
 
 /**
  * The walk itself is covered in computeStreak.test.ts. This file covers only the
@@ -96,5 +97,20 @@ describe("recomputeStreak", () => {
     mockDb([{ log_date: todayKey, status: "green" }]);
     await recomputeStreak("habit-1", "user-1", "Monthly");
     expect(updated?.payload).toEqual({ streak_level: 1 });
+  });
+});
+
+describe("the rows it reads and writes", () => {
+  beforeEach(() => installSupabaseMock());
+
+  it("reads one habit of one player, newest first, and updates only that habit", async () => {
+    // Without newest first, the limit would keep the oldest logs and drop today.
+    await recomputeStreak("habit-1", "user-1", "Daily");
+
+    const [read] = queriesTo("habit_logs");
+    expect(read).toContainEqual(["eq", "habit_id", "habit-1"]);
+    expect(read).toContainEqual(["eq", "user_id", "user-1"]);
+    expect(read).toContainEqual(["order", "log_date", { ascending: false }]);
+    expect(queriesTo("user_habits")[0]).toContainEqual(["eq", "id", "habit-1"]);
   });
 });

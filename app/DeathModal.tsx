@@ -42,11 +42,7 @@ export default function DeathModal({ visible, gender, lostItemName, onRise }: Pr
       <View style={styles.container}>
         {/* ── Angel Image ── */}
         <View style={styles.imageSection}>
-          <Image
-            source={ANGEL_IMAGES[gender]}
-            style={styles.angelImage}
-            resizeMode="cover"
-          />
+          <Image source={ANGEL_IMAGES[gender]} style={styles.angelImage} resizeMode="cover" />
           {/* Dark fade at bottom of image bleeding into the text panel */}
           <View style={styles.imageFade} />
         </View>
@@ -78,9 +74,7 @@ export default function DeathModal({ visible, gender, lostItemName, onRise }: Pr
             <Text style={styles.riseButtonText}>Rise Again</Text>
           </TouchableOpacity>
 
-          <Text style={styles.scripture}>
-            — Proverbs 24:16
-          </Text>
+          <Text style={styles.scripture}>— Proverbs 24:16</Text>
         </ScrollView>
       </View>
     </Modal>
