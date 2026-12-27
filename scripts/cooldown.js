@@ -71,7 +71,7 @@ function baseRef() {
 async function publishedAt(pin) {
   const at = pin.lastIndexOf("@");
   const [name, version] = [pin.slice(0, at), pin.slice(at + 1)];
-  const response = await fetch(`https://registry.npmjs.org/${name.replace("/", "%2f")}`);
+  const response = await fetch(`https://registry.npmjs.org/${encodeURIComponent(name)}`);
   if (!response.ok) throw new Error(`${pin}: registry answered ${response.status}`);
   const time = (await response.json()).time?.[version];
   if (!time) throw new Error(`${pin}: no publish date`);
