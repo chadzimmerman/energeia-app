@@ -28,7 +28,7 @@ const mockProfile = {
   player_class: "Monk",
   character_image_path: "monk_male",
 };
-const mockRefresh = jest.fn(async () => {});
+const mockRefresh = jest.fn();
 jest.mock("@/contexts/ProfileContext", () => ({
   useProfile: () => ({
     ...jest.requireActual("@/utils/loadout").EMPTY_LOADOUT,
@@ -55,7 +55,9 @@ let alert: jest.SpyInstance;
 beforeEach(() => {
   installSupabaseMock();
   setSession("user-1");
+  setTable("profiles", [{ id: "user-1" }]);
   setTable("user_inventory", [{ id: "row-1", item: bread }]);
+  mockRefresh.mockReset().mockResolvedValue(undefined);
   jest.spyOn(console, "error").mockImplementation(() => {});
   jest.spyOn(console, "log").mockImplementation(() => {});
   alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
@@ -64,16 +66,17 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 /** Opens the bread, and presses one of its buttons. */
-const pressOnBread = async (button: "Sell" | "Use") => {
+const pressOnBread = async (button: "Sell" | "Use", beforePress = () => {}) => {
   render(<ItemsTab />);
   fireEvent.press(await screen.findByText("31"));
+  beforePress();
   await act(async () => fireEvent.press(screen.getByText(button)));
 };
 
 describe.each([
-  ["Sell", { energeia_currency: 25 }],
-  ["Use", { current_health: 70 }],
-] as const)("%s", (button, columns) => {
+  ["Sell", { energeia_currency: 25 }, "Sold"],
+  ["Use", { current_health: 70 }, "Used"],
+] as const)("%s", (button, columns, done) => {
   it("changes the profile and takes the item", async () => {
     await pressOnBread(button);
     expect(writesTo("profiles")).toEqual([{ op: "update", payload: columns }]);
@@ -87,5 +90,19 @@ describe.each([
     expect(writesTo("user_inventory")).toEqual([]);
     expect(alert).toHaveBeenCalledTimes(1);
     expect(alert.mock.calls[0][1]).toMatch(/still have/);
+  });
+
+  it("does not claim nothing happened when only the item could not be removed", async () => {
+    setWriteError("user_inventory", new Error("offline"));
+    await pressOnBread(button);
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(alert).toHaveBeenCalledWith(done, expect.stringMatching(/could not be removed/));
+    expect(mockRefresh).toHaveBeenCalled();
+  });
+
+  it("does not claim nothing happened when the page could not refresh", async () => {
+    await pressOnBread(button, () => mockRefresh.mockRejectedValue(new Error("offline")));
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(alert).toHaveBeenCalledWith("Could Not Refresh", expect.stringMatching(/was saved/));
   });
 });

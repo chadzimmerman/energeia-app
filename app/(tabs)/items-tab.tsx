@@ -364,6 +364,18 @@ export default function ItemsTabScreen() {
     setSelectedItem(null);
   };
 
+  /** Reloads what a finished change touched. The change itself is already saved. */
+  const showChange = async (currentUserId: string) => {
+    try {
+      await refreshProfile();
+      await fetchInventory(currentUserId);
+    } catch (e: any) {
+      console.error("Refresh Error:", e.message);
+      Alert.alert("Could Not Refresh", "Your change was saved, but this page may be out of date.");
+    }
+    handleCloseModal();
+  };
+
   const handleSell = async (item: Item) => {
     if (!userId || !profile) return;
     if (item.is_equipped) {
@@ -373,18 +385,19 @@ export default function ItemsTabScreen() {
     try {
       const sellPrice = Math.floor(item.energeiaNumber / 2);
 
-      await spendItem(userId, item.id, {
+      const removed = await spendItem(userId, item.id, {
         energeia_currency: profile.energeia_currency + sellPrice,
       });
-
-      await refreshProfile();
-      await fetchInventory(userId);
+      if (!removed) {
+        Alert.alert("Sold", `You were paid, but ${item.name} could not be removed from your bag.`);
+      }
       console.log(`${item.name} sold for ${sellPrice} Energeia.`);
-      handleCloseModal();
     } catch (e: any) {
       console.error("Sell Item Error:", e.message);
       Alert.alert("Not Sold", `Something went wrong. You still have ${item.name}.`);
+      return;
     }
+    await showChange(userId);
   };
 
   /** Puts an item on, or takes it off. Returns false if this player may not wear it. */
@@ -455,7 +468,9 @@ export default function ItemsTabScreen() {
   const consume = async (item: Item) => {
     const effect = profile && consumableEffect(item.hiddenBonus, profile);
     if (!effect || !userId) return;
-    await spendItem(userId, item.id, effect);
+    if (!(await spendItem(userId, item.id, effect))) {
+      Alert.alert("Used", `${item.name} worked, but could not be removed from your bag.`);
+    }
   };
 
   const handleUseEquip = async (item: Item) => {
@@ -470,14 +485,12 @@ export default function ItemsTabScreen() {
     try {
       if (item.type === "equippable" && !(await toggleEquipped(item))) return;
       if (item.type === "consumable") await consume(item);
-
-      await refreshProfile();
-      await fetchInventory(userId);
-      handleCloseModal();
     } catch (e: any) {
       console.error("Use/Equip Item Error:", e.message);
       Alert.alert("Could Not Use Item", `Something went wrong. You still have ${item.name}.`);
+      return;
     }
+    await showChange(userId);
   };
 
   if (loading || !profile) {

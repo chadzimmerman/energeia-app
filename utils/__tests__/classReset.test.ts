@@ -7,7 +7,10 @@ import {
 } from "@/test/supabaseMock";
 import { resetCharacter } from "../classReset";
 
-beforeEach(installSupabaseMock);
+beforeEach(() => {
+  installSupabaseMock();
+  setTable("profiles", [{ id: "user-1" }]);
+});
 
 describe("resetCharacter", () => {
   it("returns the player to level 1 with no class, base health included", async () => {
