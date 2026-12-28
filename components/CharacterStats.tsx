@@ -327,7 +327,7 @@ const CARD_HEIGHT = Math.round(SCREEN_W * (786 / 1170));
 const styles = StyleSheet.create({
   container: {
     width: "100%",
-    height: CARD_HEIGHT,
+    height: CARD_HEIGHT + 24,
     overflow: "visible", // Important for layered elements
   },
   backgroundImage: {
