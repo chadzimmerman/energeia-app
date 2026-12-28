@@ -105,7 +105,6 @@ const STEPS: TutorialStep[] = [
         <Text style={{ fontStyle: "italic" }}>Energeia</Text>
         {". "}
         <Text style={{ fontStyle: "italic" }}>Cluck cluck…</Text>
-        {" As we grow closer to the source of all things, we participate in them more and more."}
       </>
     ),
     spotlight: null,
@@ -178,9 +177,6 @@ const STEPS: TutorialStep[] = [
         <Text style={{ fontStyle: "italic" }}>Cluck.</Text>
         {"\n\nTap a habit's name to change it. Hold the grip on the left to move it around. "}
         <Text style={{ fontStyle: "italic" }}>Bwak!</Text>
-        {
-          "\n\nAll those who came before you tended themselves as farmers till soil. Tend to yourself diligently as they did."
-        }
       </>
     ),
     spotlight: { cx: 0.5, cy: 0.693, r: 88 },
@@ -295,7 +291,7 @@ const buildLastStepBody = (_playerClass?: string): React.ReactNode => (
       " Every good work matters. Tend to your habits — they're the heartbeat of this little retreat from the world. "
     }
     <Text style={{ fontStyle: "italic" }}>Cluck cluck…</Text>
-    {"\n\n☩  Your journey has only just begun.  ☩"}
+    {"\n\nYour journey has only just begun."}
   </>
 );
 
@@ -359,7 +355,7 @@ const StepNavigation = ({
       onPress={onNext}
       accessibilityLabel={isLast ? "Begin journey" : "Next step"}
     >
-      <Text style={styles.nextText}>{isLast ? "Begin  ☩" : "Next"}</Text>
+      <Text style={styles.nextText}>{isLast ? "Begin" : "Next"}</Text>
       {!isLast && (
         <FontAwesome name="chevron-right" size={13} color="#fff" style={{ marginLeft: 6 }} />
       )}
