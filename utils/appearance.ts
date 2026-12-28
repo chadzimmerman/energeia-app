@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Appearance } from "react-native";
+import { setOverrideActive } from "./colorScheme";
 
 export const APPEARANCE_CHOICES = ["system", "light", "dark"] as const;
 export type AppearanceChoice = (typeof APPEARANCE_CHOICES)[number];
@@ -36,14 +37,22 @@ export async function loadAppearanceChoice(): Promise<AppearanceChoice> {
   }
 }
 
+function applyChoice(choice: AppearanceChoice): void {
+  setOverrideActive(choice !== "system");
+  Appearance.setColorScheme(colorSchemeForChoice(choice));
+}
+
 /** Saves the choice and applies it to the whole app at once. */
 export async function setAppearanceChoice(choice: AppearanceChoice): Promise<void> {
-  Appearance.setColorScheme(colorSchemeForChoice(choice));
+  applyChoice(choice);
   await AsyncStorage.setItem(APPEARANCE_STORAGE_KEY, choice);
 }
 
-/** Applies the saved choice on app start. Called once, before the first screen paints. */
+/**
+ * Applies the saved choice on app start. System sets nothing: a fresh process has
+ * no override, and setting 'unspecified' would leave RN reporting a non-scheme.
+ */
 export async function applyStoredAppearance(): Promise<void> {
   const choice = await loadAppearanceChoice();
-  Appearance.setColorScheme(colorSchemeForChoice(choice));
+  if (choice !== "system") applyChoice(choice);
 }

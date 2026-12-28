@@ -62,10 +62,31 @@ describe("storage", () => {
     expect(await AsyncStorage.getItem(APPEARANCE_STORAGE_KEY)).toBe("light");
   });
 
-  it("applies the saved choice on start", async () => {
+  it("leaves the phone's scheme alone at start when the choice is System", async () => {
     await AsyncStorage.setItem(APPEARANCE_STORAGE_KEY, "system");
     const set = jest.spyOn(Appearance, "setColorScheme").mockImplementation(() => undefined);
     await applyStoredAppearance();
-    expect(set).toHaveBeenCalledWith("unspecified");
+    expect(set).not.toHaveBeenCalled();
+  });
+});
+
+describe("start-up", () => {
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+    jest.restoreAllMocks();
+  });
+
+  it("does not call setColorScheme when the saved choice is System", async () => {
+    await AsyncStorage.setItem(APPEARANCE_STORAGE_KEY, "system");
+    const set = jest.spyOn(Appearance, "setColorScheme").mockImplementation(() => undefined);
+    await applyStoredAppearance();
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it("calls setColorScheme with dark when the saved choice is Dark", async () => {
+    await AsyncStorage.setItem(APPEARANCE_STORAGE_KEY, "dark");
+    const set = jest.spyOn(Appearance, "setColorScheme").mockImplementation(() => undefined);
+    await applyStoredAppearance();
+    expect(set).toHaveBeenCalledWith("dark");
   });
 });
