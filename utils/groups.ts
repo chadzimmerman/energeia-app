@@ -13,7 +13,7 @@ export const MAX_INVITE_CODE_LENGTH = 16;
 
 const JOIN_RESULTS = ["joined", "not_found", "full", "already_in_group", "rate_limited"] as const;
 
-export type JoinResult = (typeof JOIN_RESULTS)[number] | "failed";
+export type JoinResult = (typeof JOIN_RESULTS)[number] | "failed" | "unknown";
 
 /** Runs a database function, and returns whether it worked. */
 async function run(name: string, args?: Record<string, unknown>): Promise<boolean> {
@@ -25,6 +25,13 @@ async function run(name: string, args?: Record<string, unknown>): Promise<boolea
 /** Creates a group with the player in it. */
 export const createGroup = (name: string) => run("create_group", { group_name: name });
 
+/** What a join did, going by whether the player is in a group now. */
+async function resultFromMembership(): Promise<JoinResult> {
+  const { data, error } = await supabase.rpc("get_my_group_id");
+  if (error) return "unknown";
+  return data ? "joined" : "failed";
+}
+
 /**
  * Joins the group with this code.
  *
@@ -34,7 +41,7 @@ export const createGroup = (name: string) => run("create_group", { group_name: n
 export async function joinGroup(inviteCode: string): Promise<JoinResult> {
   if (!(await run("join_group", { code: inviteCode.trim().toUpperCase() }))) return "failed";
   const { data } = await supabase.rpc("join_group_result");
-  return JOIN_RESULTS.find((result) => result === data) ?? "failed";
+  return JOIN_RESULTS.find((result) => result === data) ?? resultFromMembership();
 }
 
 export const leaveGroup = () => run("leave_group");

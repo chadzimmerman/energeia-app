@@ -51,6 +51,7 @@ const JOIN_PROBLEMS: Record<Exclude<JoinResult, "joined">, [string, string]> = {
   full: ["Group Full", `This group already has ${MAX_MEMBERS} members.`],
   already_in_group: ["Already in a Group", "Leave your current group before joining another."],
   rate_limited: ["Too Many Attempts", "Please wait an hour before trying another code."],
+  unknown: ["Not Sure", "We could not check whether you joined. Open this page again to see."],
   failed: ["Could Not Join", "Something went wrong. Please try again in a moment."],
 };
 

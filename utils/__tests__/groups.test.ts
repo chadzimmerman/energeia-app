@@ -36,9 +36,26 @@ describe("joining a group", () => {
     expect(await joinGroup("AB12CD")).toBe("failed");
   });
 
-  it("is failed for an answer this version does not know", async () => {
-    setRpc("join_group_result", "banned");
-    expect(await joinGroup("AB12CD")).toBe("failed");
+  describe.each([
+    ["could not be read", () => setRpcError("join_group_result", new Error("offline"))],
+    ["is one this version does not know", () => setRpc("join_group_result", "banned")],
+  ])("when the result %s", (_name, arrange) => {
+    beforeEach(arrange);
+
+    it("goes by whether the player is in a group now", async () => {
+      setRpc("get_my_group_id", "group-1");
+      expect(await joinGroup("AB12CD")).toBe("joined");
+    });
+
+    it("is failed when they are not", async () => {
+      setRpc("get_my_group_id", null);
+      expect(await joinGroup("AB12CD")).toBe("failed");
+    });
+
+    it("is unknown when that cannot be read either", async () => {
+      setRpcError("get_my_group_id", new Error("offline"));
+      expect(await joinGroup("AB12CD")).toBe("unknown");
+    });
   });
 });
 

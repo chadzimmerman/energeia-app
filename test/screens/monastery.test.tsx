@@ -84,6 +84,13 @@ describe("without a group", () => {
     expect(writesTo("user_achievements")).toEqual([]);
   });
 
+  it("does not call a join failed when it cannot tell", async () => {
+    setRpcError("join_group_result", new Error("offline"));
+    setRpcError("get_my_group_id", new Error("offline"));
+    await join();
+    expect(alert).toHaveBeenCalledWith("Not Sure", expect.any(String));
+  });
+
   it("says so when a group could not be created", async () => {
     setRpcError("create_group", new Error("denied"));
     render(<MonasteryScreen />);
