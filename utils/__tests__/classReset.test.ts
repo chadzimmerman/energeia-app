@@ -1,4 +1,10 @@
-import { installSupabaseMock, queriesTo, setTable, writesTo } from "@/test/supabaseMock";
+import {
+  installSupabaseMock,
+  queriesTo,
+  setTable,
+  setWriteError,
+  writesTo,
+} from "@/test/supabaseMock";
 import { resetCharacter } from "../classReset";
 
 beforeEach(installSupabaseMock);
@@ -46,5 +52,11 @@ describe("resetCharacter", () => {
     await resetCharacter("user-1", "scroll");
     expect(writesTo("user_inventory")).toEqual([{ op: "delete" }]);
     expect(queriesTo("user_inventory").at(-1)).toEqual([["delete"], ["eq", "id", "scroll"]]);
+  });
+
+  it("keeps the scroll when the profile is refused", async () => {
+    setWriteError("profiles", new Error("denied"));
+    await expect(resetCharacter("user-1", "scroll")).rejects.toThrow("denied");
+    expect(writesTo("user_inventory")).toEqual([]);
   });
 });

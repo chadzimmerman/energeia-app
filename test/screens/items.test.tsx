@@ -1,0 +1,91 @@
+import React from "react";
+import { Alert } from "react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import ItemsTab from "@/app/(tabs)/items-tab";
+import {
+  installSupabaseMock,
+  setSession,
+  setTable,
+  setWriteError,
+  writesTo,
+} from "@/test/supabaseMock";
+
+jest.mock("expo-router", () => {
+  const { useEffect } = jest.requireActual("react");
+  return {
+    useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
+    useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
+  };
+});
+
+const mockProfile = {
+  id: "user-1",
+  level: 1,
+  current_health: 50,
+  max_health: 100,
+  current_energeia: 0,
+  energeia_currency: 10,
+  player_class: "Monk",
+  character_image_path: "monk_male",
+};
+const mockRefresh = jest.fn(async () => {});
+jest.mock("@/contexts/ProfileContext", () => ({
+  useProfile: () => ({
+    ...jest.requireActual("@/utils/loadout").EMPTY_LOADOUT,
+    profile: mockProfile,
+    refreshProfile: mockRefresh,
+    handlePetTap: jest.fn(),
+  }),
+}));
+
+const bread = {
+  id: "bread",
+  name: "Holy Bread",
+  type: "consumable",
+  base_energeia_cost: 31,
+  image_path: "bread",
+  flavor_text: "Warm.",
+  description: "Restores health.",
+  hidden_stat_type: "health",
+  hidden_buff_value: 20,
+};
+
+let alert: jest.SpyInstance;
+
+beforeEach(() => {
+  installSupabaseMock();
+  setSession("user-1");
+  setTable("user_inventory", [{ id: "row-1", item: bread }]);
+  jest.spyOn(console, "error").mockImplementation(() => {});
+  jest.spyOn(console, "log").mockImplementation(() => {});
+  alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+});
+
+afterEach(() => jest.restoreAllMocks());
+
+/** Opens the bread, and presses one of its buttons. */
+const pressOnBread = async (button: "Sell" | "Use") => {
+  render(<ItemsTab />);
+  fireEvent.press(await screen.findByText("31"));
+  await act(async () => fireEvent.press(screen.getByText(button)));
+};
+
+describe.each([
+  ["Sell", { energeia_currency: 25 }],
+  ["Use", { current_health: 70 }],
+] as const)("%s", (button, columns) => {
+  it("changes the profile and takes the item", async () => {
+    await pressOnBread(button);
+    expect(writesTo("profiles")).toEqual([{ op: "update", payload: columns }]);
+    expect(writesTo("user_inventory")).toEqual([{ op: "delete" }]);
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  it("keeps the item and says so when the profile is refused", async () => {
+    setWriteError("profiles", new Error("energeia_currency is out of range"));
+    await pressOnBread(button);
+    expect(writesTo("user_inventory")).toEqual([]);
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(alert.mock.calls[0][1]).toMatch(/still have/);
+  });
+});

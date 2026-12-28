@@ -15,6 +15,7 @@ import {
   type Item,
 } from "@/utils/inventory";
 import { resetCharacter } from "@/utils/classReset";
+import { spendItem } from "@/utils/spendItem";
 import { energeiaForLevel } from "@/utils/leveling";
 import { wearerFromProfile, wearerTitle } from "@/utils/playerIdentity";
 import ItemPicture from "@/components/ItemPicture";
@@ -372,12 +373,9 @@ export default function ItemsTabScreen() {
     try {
       const sellPrice = Math.floor(item.energeiaNumber / 2);
 
-      await supabase
-        .from("profiles")
-        .update({ energeia_currency: profile.energeia_currency + sellPrice })
-        .eq("id", userId);
-
-      await supabase.from("user_inventory").delete().eq("id", item.id);
+      await spendItem(userId, item.id, {
+        energeia_currency: profile.energeia_currency + sellPrice,
+      });
 
       await refreshProfile();
       await fetchInventory(userId);
@@ -385,6 +383,7 @@ export default function ItemsTabScreen() {
       handleCloseModal();
     } catch (e: any) {
       console.error("Sell Item Error:", e.message);
+      Alert.alert("Not Sold", `Something went wrong. You still have ${item.name}.`);
     }
   };
 
@@ -455,9 +454,8 @@ export default function ItemsTabScreen() {
 
   const consume = async (item: Item) => {
     const effect = profile && consumableEffect(item.hiddenBonus, profile);
-    if (!effect) return;
-    await supabase.from("profiles").update(effect).eq("id", userId);
-    await supabase.from("user_inventory").delete().eq("id", item.id);
+    if (!effect || !userId) return;
+    await spendItem(userId, item.id, effect);
   };
 
   const handleUseEquip = async (item: Item) => {
@@ -478,6 +476,7 @@ export default function ItemsTabScreen() {
       handleCloseModal();
     } catch (e: any) {
       console.error("Use/Equip Item Error:", e.message);
+      Alert.alert("Could Not Use Item", `Something went wrong. You still have ${item.name}.`);
     }
   };
 

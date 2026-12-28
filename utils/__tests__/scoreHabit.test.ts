@@ -228,6 +228,13 @@ describe("dying", () => {
     expect(writesTo("user_inventory")).toEqual([]);
   });
 
+  it("takes nothing when the fall itself could not be saved", async () => {
+    setTable("user_inventory", [{ id: "row-1", item_master_id: "sword" }]);
+    setWriteError("profiles", new Error("denied"));
+    await expect(down()).rejects.toThrow("denied");
+    expect(writesTo("user_inventory")).toEqual([]);
+  });
+
   it("still takes an item it cannot name", async () => {
     setTable("user_inventory", [{ id: "row-1", item_master_id: "sword" }]);
     await expect(down()).resolves.toEqual({ died: true, lostItemName: null });
