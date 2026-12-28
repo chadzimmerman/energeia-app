@@ -32,7 +32,7 @@ const HabitList: React.FC<HabitListProps> = ({ habits, onScore, onEdit, onReorde
   if (!habits || habits.length === 0) {
     return (
       <View style={styles.noHabitsContainer}>
-        <Text style={styles.noHabitsText}>You haven't added any habits yet! 🧘‍♂️</Text>
+        <Text style={styles.noHabitsText}>You haven't added any habits yet!</Text>
         <Text style={styles.noHabitsSubtext}>
           Tap the '+' icon above to define your first task.
         </Text>
