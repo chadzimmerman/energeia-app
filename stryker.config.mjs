@@ -28,6 +28,9 @@ export default {
   // every core swaps a 16 GB laptop to a stop.
   concurrency: 3,
   timeoutMS: 15000,
+  // The initial run is the whole Jest suite with per-test coverage. It took 4m58s
+  // locally and timed out at Stryker's 5-minute default on the CI runner.
+  dryRunTimeoutMinutes: 15,
   // Just under the weakest file, because a pull request that changes only that
   // file is scored on it alone. Raise it when that file improves.
   thresholds: { high: 95, low: 90, break: 88 },

@@ -83,7 +83,7 @@ export default function RootLayout() {
     }
   }, [loaded, session, versionOk, appearanceReady]);
 
-  if (!loaded || session === undefined || versionOk === undefined || !appearanceReady) {
+  if (!loaded || session === undefined || versionOk === undefined) {
     return null; // Splash stays visible while any check is still pending
   }
 

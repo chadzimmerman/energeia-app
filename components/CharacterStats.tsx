@@ -111,17 +111,12 @@ interface CharacterModalProps {
 // Modal cell size: square, most of the screen width
 const CELL = SCREEN_W * 0.72;
 
-// Dark mode only: a translucent plate behind the character and a hairline under the
-// banner, so the art sits on the palette instead of bare black. Light renders nothing.
-const DarkBannerDecor = ({ position }: { position: "plate" | "rule" }) => {
-  const { scheme, colors } = useTheme();
+// Dark mode only: a very light tint over the banner art, so it sits on the palette.
+// Light renders nothing.
+const DarkBannerTint = () => {
+  const { scheme } = useTheme();
   if (scheme !== "dark") return null;
-  if (position === "plate") {
-    return <View pointerEvents="none" style={styles.darkPlate} />;
-  }
-  return (
-    <View pointerEvents="none" style={[styles.darkRule, { backgroundColor: colors.border }]} />
-  );
+  return <View pointerEvents="none" style={styles.darkBannerTint} />;
 };
 
 /** The character up close, with everything it has equipped. */
@@ -222,10 +217,10 @@ const CharacterStats: React.FC<CharacterStatsProps> = ({
     <View style={styles.container}>
       {/* 1. Background Image */}
       <Image source={backgroundImageSource} style={styles.backgroundImage} />
+      <DarkBannerTint />
 
       {/* 2. Character Stats Card Area */}
       <View style={styles.card}>
-        <DarkBannerDecor position="plate" />
         {/* 3. Character Image + Equipment Overlays — tappable to open modal */}
         <TouchableOpacity
           activeOpacity={0.85}
@@ -261,7 +256,7 @@ const CharacterStats: React.FC<CharacterStatsProps> = ({
           <Image
             key={`hand-${i}`}
             source={src}
-            style={[styles.handItem, { top: 55 + i * 30 }]}
+            style={[styles.handItem, { top: CHAR_SHIFT + 55 + i * 30 }]}
             resizeMode="contain"
           />
         ))}
@@ -271,7 +266,7 @@ const CharacterStats: React.FC<CharacterStatsProps> = ({
           <Image
             key={`wall-${i}`}
             source={src}
-            style={[styles.wallItem, { left: 65 - i * 33 }]}
+            style={[styles.wallItem, { left: 65 - i * 33, top: CHAR_SHIFT + 5 }]}
             resizeMode="contain"
           />
         ))}
@@ -281,7 +276,7 @@ const CharacterStats: React.FC<CharacterStatsProps> = ({
           <Image
             key={`floor-${i}`}
             source={src}
-            style={[styles.floorItem, { left: 65 - i * 36 }]}
+            style={[styles.floorItem, { left: 65 - i * 36, top: CHAR_SHIFT + 65 }]}
             resizeMode="contain"
           />
         ))}
@@ -297,8 +292,6 @@ const CharacterStats: React.FC<CharacterStatsProps> = ({
           floorItems={floorItems}
           handItems={handItems}
         />
-
-        <DarkBannerDecor position="rule" />
 
         {/* 4. Stats Bars Container */}
         <View style={styles.statsContainer}>
@@ -341,10 +334,20 @@ const CharacterStats: React.FC<CharacterStatsProps> = ({
 // artwork is visible without cropping, regardless of screen width.
 const CARD_HEIGHT = Math.round(SCREEN_W * (786 / 1170));
 
+// The character stands on the banner's snow: its box bottom sits FEET_GAP above the
+// banner's bottom edge. Positions are card-relative, and the card starts CARD_OFFSET
+// below the container top. Decorations and the pet keep their old offsets from the
+// character by moving with CHAR_SHIFT.
+const CARD_OFFSET = 25;
+const CHAR_BOX = 144;
+const FEET_GAP = 12;
+const CHAR_TOP = CARD_HEIGHT - FEET_GAP - CHAR_BOX - CARD_OFFSET;
+const CHAR_SHIFT = CHAR_TOP - 115;
+
 const styles = StyleSheet.create({
   container: {
     width: "100%",
-    height: CARD_HEIGHT + 24,
+    height: CARD_HEIGHT,
     overflow: "visible", // Important for layered elements
   },
   backgroundImage: {
@@ -493,7 +496,7 @@ const styles = StyleSheet.create({
   animalCompanion: {
     position: "absolute",
     left: 140,
-    bottom: 30,
+    bottom: 30 - CHAR_SHIFT,
     zIndex: 22,
     alignItems: "center",
   },
@@ -545,28 +548,18 @@ const styles = StyleSheet.create({
   characterTouchable: {
     position: "absolute",
     left: 0,
-    top: 115,
+    top: CHAR_TOP,
     width: 144,
     height: 144,
     zIndex: 20,
   },
-  darkPlate: {
+  darkBannerTint: {
     position: "absolute",
+    top: 0,
     left: 0,
-    top: 115,
-    width: 144,
-    height: 144,
-    borderRadius: 8,
-    backgroundColor: "rgba(22,26,43,0.22)",
-    zIndex: 4,
-  },
-  darkRule: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: 2,
-    zIndex: 30,
+    width: "100%",
+    height: CARD_HEIGHT,
+    backgroundColor: "rgba(22,26,43,0.12)",
   },
   characterShadowPx: {
     position: "absolute",

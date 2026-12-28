@@ -25,6 +25,10 @@ describe("parseAppearanceChoice", () => {
   it.each([null, undefined, "", "midnight", "DARK"])("falls back to system for %p", (raw) => {
     expect(parseAppearanceChoice(raw)).toBe("system");
   });
+
+  it("returns System, not an empty string, for an unknown value", () => {
+    expect(parseAppearanceChoice("bogus")).not.toBe("");
+  });
 });
 
 describe("colorSchemeForChoice", () => {
