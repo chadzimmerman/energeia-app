@@ -1,10 +1,14 @@
 -- Undoes step 2 and leaves step 1 in place.
+--
+-- The replaced invite codes stay replaced: the old ones are not kept. An app version
+-- from before the group functions takes 6 characters only, so it cannot join a group
+-- by a longer code. New groups get short codes again.
 
 BEGIN;
 
 GRANT UPDATE (group_id) ON public.profiles TO authenticated;
 
-GRANT INSERT ON public.groups TO authenticated;
+GRANT INSERT (name, created_by) ON public.groups TO authenticated;
 DROP POLICY IF EXISTS "Members read their group" ON public.groups;
 DROP POLICY IF EXISTS "Players create their own groups" ON public.groups;
 DROP POLICY IF EXISTS "Players read groups" ON public.groups;

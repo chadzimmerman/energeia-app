@@ -34,6 +34,7 @@ DROP INDEX IF EXISTS public.groups_invite_code_key;
 -- Functions
 DROP FUNCTION IF EXISTS public.create_group(text);
 DROP FUNCTION IF EXISTS public.join_group(text);
+DROP FUNCTION IF EXISTS public.join_group_result();
 DROP FUNCTION IF EXISTS public.leave_group();
 DROP FUNCTION IF EXISTS public.start_group_quest(integer);
 DROP FUNCTION IF EXISTS public.abandon_group_quest(integer);
@@ -53,10 +54,12 @@ GRANT EXECUTE ON FUNCTION public.delete_user(), public.enforce_group_member_cap(
   TO PUBLIC, anon, authenticated, service_role;
 
 -- Grants. Revoking first clears the column grants.
-REVOKE INSERT, UPDATE ON public.profiles FROM authenticated;
+REVOKE INSERT, UPDATE ON public.profiles, public.groups FROM authenticated;
 GRANT ALL ON ALL TABLES IN SCHEMA public TO anon, authenticated;
 GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO anon;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon;
+ALTER DEFAULT PRIVILEGES GRANT EXECUTE ON FUNCTIONS TO PUBLIC;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon;
 
 DROP SCHEMA app_private CASCADE;
 

@@ -32,6 +32,10 @@ CREATE TABLE IF NOT EXISTS app_private.group_join_failures (
   user_id uuid NOT NULL,
   failed_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS app_private.group_join_results (
+  user_id uuid PRIMARY KEY,
+  result text NOT NULL
+);
 CREATE INDEX IF NOT EXISTS group_join_failures_user_idx
   ON app_private.group_join_failures (user_id, failed_at);
 
@@ -62,6 +66,12 @@ ON CONFLICT (item) DO NOTHING;
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon;
+
+-- Functions made later need a grant of their own. PUBLIC has its access from
+-- Postgres itself, which can only be taken away for every schema at once. Both
+-- apply to what the role running this file creates.
+ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM anon;
 
 DO $$
 BEGIN
@@ -173,17 +183,17 @@ BEGIN
     END IF;
   END IF;
 
-  PERFORM app_private.check_stat('level', was.level, NEW.level,
+  PERFORM app_private.check_stat('level', was.level::numeric, NEW.level::numeric,
     CASE WHEN is_new THEN 0 ELSE 10 END, 1000);
-  PERFORM app_private.check_stat('energeia_currency', was.energeia_currency, NEW.energeia_currency,
+  PERFORM app_private.check_stat('energeia_currency', was.energeia_currency::numeric, NEW.energeia_currency::numeric,
     CASE WHEN is_new THEN 0 ELSE 1000 END, 1000000);
-  PERFORM app_private.check_stat('current_energeia', was.current_energeia, NEW.current_energeia,
+  PERFORM app_private.check_stat('current_energeia', was.current_energeia::numeric, NEW.current_energeia::numeric,
     CASE WHEN is_new THEN 0 ELSE 25000 END, 25000);
-  PERFORM app_private.check_stat('base_max_health', was.base_max_health, NEW.base_max_health,
+  PERFORM app_private.check_stat('base_max_health', was.base_max_health::numeric, NEW.base_max_health::numeric,
     CASE WHEN is_new THEN 0 ELSE 1000 END, 100000);
-  PERFORM app_private.check_stat('max_health', was.max_health, NEW.max_health,
+  PERFORM app_private.check_stat('max_health', was.max_health::numeric, NEW.max_health::numeric,
     CASE WHEN is_new THEN 0 ELSE 1000 END, 100000);
-  PERFORM app_private.check_stat('current_health', was.current_health, NEW.current_health,
+  PERFORM app_private.check_stat('current_health', was.current_health::numeric, NEW.current_health::numeric,
     CASE WHEN is_new THEN 0 ELSE 100000 END, 100000);
   RETURN NEW;
 END;
@@ -199,8 +209,8 @@ CREATE TRIGGER profiles_guard_write BEFORE INSERT OR UPDATE ON public.profiles
 -- The same caps as utils/textLimits.ts, utils/username.ts and utils/petNaming.ts.
 --
 -- groups and feedback rows are not edited after they are written, so a CHECK does
--- the job. It is added NOT VALID, so older rows cannot fail this migration, and
--- validated only if they all fit.
+-- the job. It is added NOT VALID and validated after, and older feedback that does
+-- not fit is left as it is.
 --
 -- The other tables use a trigger. Even a NOT VALID check runs again on every
 -- update of a row, so a habit with a long title from before the cap could not be
@@ -208,7 +218,26 @@ CREATE TRIGGER profiles_guard_write BEFORE INSERT OR UPDATE ON public.profiles
 -- that was already long be shortened a little at a time, as the app does.
 -- ------------------------------------------------------------
 
+-- A group whose name breaks the rule could not be updated at all, which would stop
+-- its code being replaced and its creator's account being deleted. So those names
+-- are cleaned first, the way the app already shows them. The rollback restores them.
 ALTER TABLE public.groups DROP CONSTRAINT IF EXISTS groups_name_format;
+
+WITH cleaned AS (
+  SELECT id, name AS was, coalesce(nullif(btrim(left(regexp_replace(
+    name, '[\u0001-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]', '', 'g'), 40)), ''), 'Group') AS becomes
+  FROM public.groups
+  WHERE char_length(name) NOT BETWEEN 1 AND 40
+     OR name ~ '[\u0001-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]'
+), saved AS (
+  INSERT INTO app_private.hardening_undo (item, restore_sql)
+  SELECT 'group name ' || id,
+         format('UPDATE public.groups SET name = %L WHERE id = %L AND name = %L', was, id, becomes)
+  FROM cleaned
+  ON CONFLICT (item) DO NOTHING
+)
+UPDATE public.groups SET name = cleaned.becomes FROM cleaned WHERE groups.id = cleaned.id;
+
 ALTER TABLE public.groups ADD CONSTRAINT groups_name_format
   CHECK (char_length(name) BETWEEN 1 AND 40 AND name !~ '[\u0001-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]')
   NOT VALID;
@@ -216,18 +245,12 @@ ALTER TABLE public.feedback DROP CONSTRAINT IF EXISTS feedback_message_length;
 ALTER TABLE public.feedback ADD CONSTRAINT feedback_message_length
   CHECK (char_length(message) BETWEEN 1 AND 4000) NOT VALID;
 
+ALTER TABLE public.groups VALIDATE CONSTRAINT groups_name_format;
 DO $$
 BEGIN
-  BEGIN
-    ALTER TABLE public.groups VALIDATE CONSTRAINT groups_name_format;
-  EXCEPTION WHEN check_violation THEN
-    RAISE WARNING 'groups_name_format applies to new rows only: an older row breaks it.';
-  END;
-  BEGIN
-    ALTER TABLE public.feedback VALIDATE CONSTRAINT feedback_message_length;
-  EXCEPTION WHEN check_violation THEN
-    RAISE WARNING 'feedback_message_length applies to new rows only: an older row breaks it.';
-  END;
+  ALTER TABLE public.feedback VALIDATE CONSTRAINT feedback_message_length;
+EXCEPTION WHEN check_violation THEN
+  RAISE WARNING 'feedback_message_length applies to new rows only: an older row breaks it.';
 END $$;
 
 -- Arguments: column, cap, pattern the text must not match (or ''), repeated.
@@ -292,7 +315,9 @@ AS $$ SELECT group_id FROM public.profiles WHERE id = auth.uid() $$;
 
 CREATE UNIQUE INDEX IF NOT EXISTS groups_invite_code_key ON public.groups (invite_code);
 
-REVOKE UPDATE, DELETE ON public.groups FROM authenticated;
+-- The code is not a column a client can choose.
+REVOKE INSERT, UPDATE, DELETE ON public.groups FROM authenticated;
+GRANT INSERT (name, created_by) ON public.groups TO authenticated;
 DROP POLICY IF EXISTS "Users can create groups" ON public.groups;
 DROP POLICY IF EXISTS "Anyone can read groups" ON public.groups;
 DROP POLICY IF EXISTS "Players create their own groups" ON public.groups;
@@ -364,17 +389,12 @@ BEGIN
 END;
 $$;
 
-/*
- * Joins the group with this invite code.
- *
- * Returns joined, not_found, full, already_in_group or rate_limited. These are
- * results and not errors, because an error would undo the record of the failure.
- */
-CREATE OR REPLACE FUNCTION public.join_group(code text) RETURNS text
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+-- Returns joined, not_found, full, already_in_group or rate_limited. Only a wrong
+-- code counts towards the limit of ten an hour.
+CREATE OR REPLACE FUNCTION app_private.try_join(me public.profiles, code text) RETURNS text
+LANGUAGE plpgsql SET search_path = ''
 AS $$
 DECLARE
-  me public.profiles := app_private.lock_my_profile();
   wanted bytea := sha256(convert_to(upper(btrim(coalesce(code, ''))), 'UTF8'));
   found_id uuid;
 BEGIN
@@ -404,6 +424,36 @@ BEGIN
   RETURN 'joined';
 END;
 $$;
+
+/*
+ * Joins the group with this invite code, if it can. What came of it is in
+ * join_group_result.
+ *
+ * It returns nothing, on purpose. The caller can make the request fail after this
+ * has run, which undoes the record of a wrong code along with everything else. So
+ * the outcome must not be in the same response: a request that is undone then also
+ * tells the caller nothing, and one that is kept counts.
+ *
+ * What is left: how long a request takes can still hint at the outcome, and the
+ * limit is per account. Step 2 replaces the short codes, and a 12-character one
+ * has too many possibilities for either to help.
+ */
+CREATE OR REPLACE FUNCTION public.join_group(code text) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $$
+DECLARE
+  me public.profiles := app_private.lock_my_profile();
+BEGIN
+  INSERT INTO app_private.group_join_results (user_id, result)
+  VALUES (me.id, app_private.try_join(me, code))
+  ON CONFLICT (user_id) DO UPDATE SET result = excluded.result;
+END;
+$$;
+
+/* What the caller's last join_group did: see try_join. Null if there was none. */
+CREATE OR REPLACE FUNCTION public.join_group_result() RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $$ SELECT result FROM app_private.group_join_results WHERE user_id = auth.uid() $$;
 
 CREATE OR REPLACE FUNCTION public.leave_group() RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
@@ -468,7 +518,8 @@ END;
 $$;
 
 -- Dropped first, because the names of its arguments and its result may differ.
--- No version of the app calls it.
+-- No version of the app calls it, so no client is granted it either. It checks
+-- membership for when one does.
 DROP FUNCTION IF EXISTS public.increment_group_progress(uuid, integer, integer);
 CREATE FUNCTION public.increment_group_progress(
   p_group_id uuid, p_quest_id integer, p_amount integer
@@ -521,6 +572,7 @@ BEGIN
   DELETE FROM public.user_boss_progress WHERE user_id = me;
   DELETE FROM public.feedback WHERE user_id = me;
   DELETE FROM app_private.group_join_failures WHERE user_id = me;
+  DELETE FROM app_private.group_join_results WHERE user_id = me;
 
   UPDATE public.groups owned
   SET created_by = (SELECT id FROM public.profiles
@@ -567,8 +619,10 @@ GRANT EXECUTE ON FUNCTION app_private.check_stat(text, numeric, numeric, numeric
 
 GRANT EXECUTE ON FUNCTION
   public.get_my_group_id(), public.create_group(text), public.join_group(text),
-  public.leave_group(), public.start_group_quest(integer), public.abandon_group_quest(integer),
-  public.increment_group_progress(uuid, integer, integer), public.delete_user()
+  public.join_group_result(), public.leave_group(), public.start_group_quest(integer),
+  public.abandon_group_quest(integer), public.delete_user()
   TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.increment_group_progress(uuid, integer, integer)
+  FROM authenticated;
 
 COMMIT;
