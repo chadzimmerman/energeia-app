@@ -2,7 +2,8 @@
  * Proves the policy tests can fail: breaks one rule at a time in a copy of the SQL,
  * runs the tests on it, and expects them to notice.
  *
- *   npm run test:rls:breaks        about 30 seconds a break
+ *   npm run test:rls:breaks            about 45 seconds a break
+ *   npm run test:rls:breaks -- codes   only the breaks with "codes" in the name
  *
  * The last recorded run is in supabase/tests/README.md.
  */
@@ -52,8 +53,8 @@ const BREAKS = [
   [
     "clients may call increment_group_progress",
     STEP_1,
-    /REVOKE EXECUTE ON FUNCTION public\.increment_group_progress[\s\S]*?;/,
-    "",
+    /REVOKE (EXECUTE ON FUNCTION public\.increment_group_progress\(.*\)\s+)FROM authenticated;/,
+    "GRANT $1TO authenticated;",
   ],
   [
     "clients choose the invite code",
@@ -80,7 +81,24 @@ const BREAKS = [
     "",
   ],
   ["every player can read groups", STEP_2, "USING (id = public.get_my_group_id())", "USING (true)"],
-  ["short codes are kept", STEP_2, /UPDATE public\.groups SET invite_code[\s\S]*?;/, ""],
+  [
+    "long codes made between the steps are kept",
+    STEP_2,
+    "SET invite_code = app_private.new_invite_code();",
+    "SET invite_code = app_private.new_invite_code() WHERE length(invite_code) < 12;",
+  ],
+  [
+    "no code is replaced",
+    STEP_2,
+    "UPDATE public.groups SET invite_code = app_private.new_invite_code();",
+    "",
+  ],
+  [
+    "step 1 runs on top of step 2",
+    STEP_1,
+    "RAISE EXCEPTION 'Step 2 is already applied.",
+    "RAISE NOTICE 'Step 2 is already applied.",
+  ],
 ];
 
 /** Runs the tests on a copy with one change, and returns the names of those that failed. */
@@ -104,12 +122,13 @@ function failuresWith([, file, from, to]) {
   }
 }
 
+const chosen = BREAKS.filter(([name]) => name.includes(process.argv[2] ?? ""));
 let missed = 0;
-for (const broken of BREAKS) {
+for (const broken of chosen) {
   const failures = failuresWith(broken);
   if (failures.length === 0) missed += 1;
   console.log(`${failures.length > 0 ? "caught" : "MISSED"}: ${broken[0]}`);
   for (const name of failures) console.log(`    ${name}`);
 }
-console.log(`\n${BREAKS.length - missed} of ${BREAKS.length} breaks caught.`);
+console.log(`\n${chosen.length - missed} of ${chosen.length} breaks caught.`);
 process.exit(missed === 0 ? 0 : 1);

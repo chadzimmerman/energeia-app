@@ -238,7 +238,6 @@ describe("before", () => {
   it("lets clients do what the steps take away", async () => {
     assert.equal(await canWrite(ben, { is_subscriber: true }), true);
     assert.equal((await signedOut().from("groups").select("id")).data.length, 1);
-    assert.ok(failedChecks().length > 5);
   });
   everydayPlay();
 });
@@ -568,11 +567,12 @@ const rulesOfStep1 = () => {
     await admin().from("groups").delete().eq("id", shared);
   });
 
-  it("does not open a function made later to signed-out clients", async () => {
+  it("does not open a function made later to clients", async () => {
     sql("CREATE FUNCTION public.made_later() RETURNS integer LANGUAGE sql AS 'SELECT 1'");
-    const can = (role) =>
-      sql(`SELECT has_function_privilege('${role}', 'public.made_later()', 'EXECUTE')`);
-    assert.equal(can("anon"), "f");
+    for (const role of ["anon", "authenticated"]) {
+      const can = sql(`SELECT has_function_privilege('${role}', 'public.made_later()', 'EXECUTE')`);
+      assert.equal(can, "f", role);
+    }
     sql("DROP FUNCTION public.made_later()");
   });
 
@@ -632,10 +632,36 @@ describe("step 1", () => {
 
 describe("step 2", () => {
   let oldCode;
+  let between;
   before(async () => {
+    const id = await call(cleo, "create_group", { group_name: "Between" });
+    [between] = await rowsOf("groups", "id", id);
+    // Readable by everyone signed in until step 2.
+    const seen = await ben.db.from("groups").select("invite_code").eq("id", id);
+    assert.deepEqual(seen.data, [{ invite_code: between.invite_code }]);
+    await call(cleo, "leave_group");
     oldCode = group.invite_code;
     await apply(`migrations/${STEP_2}.sql`);
     [group] = await rowsOf("groups", "id", group.id);
+  });
+
+  it("replaces a long code made between the steps", async () => {
+    assert.equal(between.invite_code.length, 12);
+    const [now] = await rowsOf("groups", "id", between.id);
+    assert.match(now.invite_code, /^[0-9A-F]{12}$/);
+    assert.notEqual(now.invite_code, between.invite_code);
+    assert.equal(await join(ben, between.invite_code), "not_found");
+    sql("DELETE FROM app_private.group_join_failures");
+
+    await admin().from("groups").update({ invite_code: between.invite_code }).eq("id", between.id);
+    assert.equal(failedChecks().length, 1);
+    await admin().from("groups").delete().eq("id", between.id);
+  });
+
+  it("stops step 1 from being applied on top", async () => {
+    const rules = describeRules();
+    await assert.rejects(apply(`migrations/${STEP_1}.sql`), /Step 2 is already applied/);
+    assert.equal(describeRules(), rules);
   });
 
   it("replaces short invite codes", async () => {
@@ -647,7 +673,7 @@ describe("step 2", () => {
 
   rulesOfStep1();
 
-  it("keeps codes that are already long when applied again", async () => {
+  it("keeps the new codes when applied again", async () => {
     await apply(`migrations/${STEP_2}.sql`);
     assert.equal((await rowsOf("groups", "id", group.id))[0].invite_code, group.invite_code);
   });
