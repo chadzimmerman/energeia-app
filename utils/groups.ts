@@ -25,8 +25,15 @@ async function run(name: string, args?: Record<string, unknown>): Promise<boolea
 /** Creates a group with the player in it. */
 export const createGroup = (name: string) => run("create_group", { group_name: name });
 
+/**
+ * Joins the group with this code.
+ *
+ * Two calls, because the database only gives out the result of a join once it has
+ * been saved.
+ */
 export async function joinGroup(inviteCode: string): Promise<JoinResult> {
-  const { data } = await supabase.rpc("join_group", { code: inviteCode.trim().toUpperCase() });
+  if (!(await run("join_group", { code: inviteCode.trim().toUpperCase() }))) return "failed";
+  const { data } = await supabase.rpc("join_group_result");
   return JOIN_RESULTS.find((result) => result === data) ?? "failed";
 }
 

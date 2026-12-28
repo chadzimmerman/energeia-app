@@ -57,9 +57,9 @@ describe("without a group", () => {
   };
 
   it("joins by code, leaving the checks to the database", async () => {
-    setRpc("join_group", "joined");
+    setRpc("join_group_result", "joined");
     await join();
-    expect(rpcCalls()).toEqual([["join_group", { code: CODE }]]);
+    expect(rpcCalls()).toEqual([["join_group", { code: CODE }], ["join_group_result"]]);
     expectNoGroupWrites();
     expect(writesTo("user_achievements")).toHaveLength(1);
     expect(alert).not.toHaveBeenCalled();
@@ -78,7 +78,7 @@ describe("without a group", () => {
     ["already_in_group", "Already in a Group"],
     ["rate_limited", "Too Many Attempts"],
   ])("explains %s", async (result, title) => {
-    setRpc("join_group", result);
+    setRpc("join_group_result", result);
     await join();
     expect(alert).toHaveBeenCalledWith(title, expect.any(String));
     expect(writesTo("user_achievements")).toEqual([]);

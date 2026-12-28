@@ -16,26 +16,28 @@ afterEach(() => jest.restoreAllMocks());
 
 describe("joining a group", () => {
   it("sends the code as the other player's app shows it", async () => {
-    setRpc("join_group", "joined");
+    setRpc("join_group_result", "joined");
     expect(await joinGroup(" ab12cd ")).toBe("joined");
-    expect(rpcCalls()).toEqual([["join_group", { code: "AB12CD" }]]);
+    expect(rpcCalls()).toEqual([["join_group", { code: "AB12CD" }], ["join_group_result"]]);
   });
 
   it.each(["not_found", "full", "already_in_group", "rate_limited"])(
     "passes on %s",
     async (result) => {
-      setRpc("join_group", result);
+      setRpc("join_group_result", result);
       expect(await joinGroup("AB12CD")).toBe(result);
     },
   );
 
   it("is failed when the call fails", async () => {
+    // An earlier join's result is still there, and must not be taken for this one's.
+    setRpc("join_group_result", "joined");
     setRpcError("join_group", new Error("offline"));
     expect(await joinGroup("AB12CD")).toBe("failed");
   });
 
   it("is failed for an answer this version does not know", async () => {
-    setRpc("join_group", "banned");
+    setRpc("join_group_result", "banned");
     expect(await joinGroup("AB12CD")).toBe("failed");
   });
 });
