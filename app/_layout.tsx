@@ -19,6 +19,7 @@ import {
 import { checkMinVersion } from "@/utils/versionCheck";
 import ForceUpdateModal from "@/components/ForceUpdateModal";
 import { SeasonProvider } from "@/contexts/SeasonContext";
+import { installDevAssetUrlFix } from "@/utils/devAssetUrls";
 import { RecoveryProvider, useRecovery } from "@/contexts/RecoveryContext";
 
 export { ErrorBoundary } from "expo-router";
@@ -29,6 +30,7 @@ export const unstable_settings = {
 
 // Prevent the splash screen from auto-hiding before we're ready.
 SplashScreen.preventAutoHideAsync();
+installDevAssetUrlFix();
 
 export default function RootLayout() {
   const [loaded, fontError] = useFonts({
