@@ -34,6 +34,8 @@ let queries: Record<string, Query[]> = {};
 let errors: Record<string, Error> = {};
 let writes: Record<string, Write[]> = {};
 let sessionUserId: string | null = null;
+let rpcResults: Record<string, { data: unknown; error: Error | null }> = {};
+let calls: [name: string, args?: Row][] = [];
 
 /**
  * Rows a table returns for any read.
@@ -71,6 +73,19 @@ export const setSession = (userId: string | null) => {
 /** Payloads written to a table, in order. */
 export const writesTo = (table: string): Write[] => writes[table] ?? [];
 
+/** What a database function returns. One that is not set returns null. */
+export const setRpc = (name: string, data: unknown) => {
+  rpcResults[name] = { data, error: null };
+};
+
+/** Makes a database function fail. */
+export const setRpcError = (name: string, error: Error) => {
+  rpcResults[name] = { data: null, error };
+};
+
+/** Every database function called, with its arguments, in order. */
+export const rpcCalls = () => calls;
+
 /** Clears all rows, errors, writes and the session. Call in beforeEach. */
 export const resetSupabaseMock = () => {
   tables = {};
@@ -79,6 +94,8 @@ export const resetSupabaseMock = () => {
   writes = {};
   queries = {};
   sessionUserId = null;
+  rpcResults = {};
+  calls = [];
 };
 
 const recordWrite = (table: string, write: Write) => {
@@ -179,6 +196,13 @@ export const installSupabaseMock = () => {
   resetSupabaseMock();
 
   (supabase.from as jest.Mock).mockImplementation((table: string) => builder(table));
+
+  (supabase as unknown as Record<string, jest.Mock>).rpc = jest.fn(
+    async (name: string, args?: Row) => {
+      calls.push(args ? [name, args] : [name]);
+      return rpcResults[name] ?? { data: null, error: null };
+    },
+  );
 
   const auth = supabase.auth as unknown as Record<string, jest.Mock>;
   auth.getSession = jest.fn(async () => ({
