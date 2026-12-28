@@ -171,7 +171,8 @@ function RootLayoutNav({ initialSession }: { initialSession: Session | null }) {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider value={colorScheme === "dark" ? NAV_THEMES.dark : NAV_THEMES.light}>
-        <StatusBar style={colorScheme === "dark" ? "light" : "auto"} />
+        {/* Dark only: light status-bar text. Light keeps the phone's default, as before. */}
+        {colorScheme === "dark" && <StatusBar style="light" />}
         <Stack>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="login" options={{ headerShown: false }} />
