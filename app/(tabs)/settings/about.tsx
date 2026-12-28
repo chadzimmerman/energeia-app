@@ -1,4 +1,4 @@
-import { Text, View } from "@/components/Themed";
+import { Screen, Text, View } from "@/components/Themed";
 import { MAX_FEEDBACK_LENGTH } from "@/utils/textLimits";
 import { supabase } from "@/utils/supabase";
 import { useSeason } from "@/contexts/SeasonContext";
@@ -220,7 +220,7 @@ export default function AboutScreen() {
   };
 
   return (
-    <View style={aboutStyles.container}>
+    <Screen style={aboutStyles.container}>
       <ScrollView style={aboutStyles.scrollView}>
         <View style={[aboutStyles.banner, { backgroundColor: seasonColor }]}>
           <Image
@@ -241,7 +241,7 @@ export default function AboutScreen() {
         type={modalType}
         onClose={() => setModalVisible(false)}
       />
-    </View>
+    </Screen>
   );
 }
 

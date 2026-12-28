@@ -35,7 +35,7 @@ import {
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 
 // Assuming View and Text from Themed are used for potential theme support
-import { Text as ThemedText, View as ThemedView } from "@/components/Themed";
+import { Card, Screen, Text as ThemedText } from "@/components/Themed";
 // Import Colors for UI consistency
 import Colors from "@/constants/Colors";
 
@@ -134,7 +134,7 @@ const MarketDetailsModal: React.FC<{
         onPress={onClose} // Close the modal when touching the background
       >
         {/* Modal Content - Stop propagation to prevent closing when pressing inside the card */}
-        <ThemedView style={modalStyles.modalView} onStartShouldSetResponder={() => true}>
+        <Card style={modalStyles.modalView} onStartShouldSetResponder={() => true}>
           {/* Close Button */}
           <TouchableOpacity style={modalStyles.closeButton} onPress={onClose}>
             <FontAwesome name="times" size={24} color={Colors.light.tint} />
@@ -187,7 +187,7 @@ const MarketDetailsModal: React.FC<{
               <Text style={modalStyles.priceTagText}>{item.price}</Text>
             </View>
           </TouchableOpacity>
-        </ThemedView>
+        </Card>
       </TouchableOpacity>
     </Modal>
   );
@@ -221,11 +221,11 @@ const MarketItemCard: React.FC<{
       <Text style={marketStyles.itemName}>{item.name}</Text>
 
       {/* Item Price */}
-      <ThemedView style={marketStyles.priceContainer}>
+      <Card style={marketStyles.priceContainer}>
         {/* Energeia Icon - using FontAwesome flash icon */}
         <FontAwesome name="flash" size={12} color="#A06E00" />
         <ThemedText style={marketStyles.priceText}>{item.price}</ThemedText>
-      </ThemedView>
+      </Card>
 
       {/* Subscriber badge */}
       {item.isSubscriberOnly && (
@@ -509,7 +509,7 @@ export default function MarketScreen() {
   );
 
   return (
-    <ThemedView style={marketStyles.container}>
+    <Screen style={marketStyles.container}>
       {/* 1. Static Shop Header Image */}
       <View style={marketStyles.headerImageContainer}>
         <Image
@@ -544,7 +544,7 @@ export default function MarketScreen() {
         }}
         onOptimisticDeduct={(nb) => setPlayerEnergeia(nb)}
       />
-    </ThemedView>
+    </Screen>
   );
 }
 

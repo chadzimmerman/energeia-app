@@ -7,6 +7,7 @@ import { Text as DefaultText, View as DefaultView } from "react-native";
 
 import Colors from "@/constants/Colors";
 import { useColorScheme } from "./useColorScheme";
+import { useTheme } from "./useTheme";
 
 type ThemeProps = {
   lightColor?: string;
@@ -14,7 +15,7 @@ type ThemeProps = {
 };
 
 export type TextProps = ThemeProps & DefaultText["props"];
-export type ViewProps = ThemeProps & DefaultView["props"];
+export type ViewProps = DefaultView["props"];
 
 export function useThemeColor(
   props: { light?: string; dark?: string },
@@ -37,9 +38,28 @@ export function Text(props: TextProps) {
   return <DefaultText style={[{ color }, style]} {...otherProps} />;
 }
 
-export function View(props: ViewProps) {
+/**
+ * A plain container. It paints nothing, so it is transparent by default. A caller
+ * can still pass lightColor or darkColor to paint it explicitly.
+ */
+export function View(props: ViewProps & ThemeProps) {
   const { style, lightColor, darkColor, ...otherProps } = props;
-  const backgroundColor = useThemeColor({ light: lightColor, dark: darkColor }, "background");
+  const explicit = useColorScheme() === "dark" ? darkColor : lightColor;
+  return (
+    <DefaultView style={[explicit ? { backgroundColor: explicit } : null, style]} {...otherProps} />
+  );
+}
 
-  return <DefaultView style={[{ backgroundColor }, style]} {...otherProps} />;
+/** A full-screen root. Paints the page background. */
+export function Screen(props: ViewProps) {
+  const { colors } = useTheme();
+  const { style, ...otherProps } = props;
+  return <DefaultView style={[{ backgroundColor: colors.background }, style]} {...otherProps} />;
+}
+
+/** A raised panel. Paints the surface colour. */
+export function Card(props: ViewProps) {
+  const { colors } = useTheme();
+  const { style, ...otherProps } = props;
+  return <DefaultView style={[{ backgroundColor: colors.surface }, style]} {...otherProps} />;
 }

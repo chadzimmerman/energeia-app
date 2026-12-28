@@ -1,4 +1,4 @@
-import { Text, View } from "@/components/Themed";
+import { Screen, Text, View } from "@/components/Themed";
 import Colors from "@/constants/Colors"; // Assuming you have a Colors file
 import { MAX_HABIT_TITLE_LENGTH, MAX_NOTES_LENGTH } from "@/utils/textLimits";
 import { supabase } from "@/utils/supabase";
@@ -71,7 +71,7 @@ export default function ModalScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <Screen style={styles.container}>
       {/* 1. Header Navigation Options */}
       <Stack.Screen
         options={{
@@ -226,7 +226,7 @@ export default function ModalScreen() {
       </View>
 
       <StatusBar style={Platform.OS === "ios" ? "light" : "auto"} />
-    </View>
+    </Screen>
   );
 }
 

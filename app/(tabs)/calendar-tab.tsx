@@ -15,7 +15,7 @@ import {
 // Import for Icons
 
 import CharacterStats from "@/components/CharacterStats";
-import { View as ThemedView } from "@/components/Themed";
+import { Screen } from "@/components/Themed";
 import Colors from "@/constants/Colors";
 import { supabase } from "@/utils/supabase";
 import { resolveCharacterImage } from "@/utils/resolveCharacterImage";
@@ -502,7 +502,7 @@ export default function CalendarTabScreen() {
   const habitTitle = selectedHabit?.title || MOCK_HABIT_TITLE;
 
   return (
-    <ThemedView style={styles.container}>
+    <Screen style={styles.container}>
       {/* 1. Character Stats Header */}
       <CharacterStats
         backgroundImageSource={seasonBackground}
@@ -555,7 +555,7 @@ export default function CalendarTabScreen() {
           setIsPickerVisible(false);
         }}
       />
-    </ThemedView>
+    </Screen>
   );
 }
 

@@ -1,4 +1,4 @@
-import { Text, View } from "@/components/Themed";
+import { Screen, Text, View } from "@/components/Themed";
 import { supabase } from "@/utils/supabase";
 import { resolveCharacterImage } from "@/utils/resolveCharacterImage";
 import { useProfile } from "@/contexts/ProfileContext";
@@ -6,6 +6,12 @@ import { useSeason } from "@/contexts/SeasonContext";
 import TutorialOverlay, { resetTutorial } from "@/components/TutorialOverlay";
 import { useNavigation } from "@react-navigation/native";
 import { useFocusEffect } from "expo-router";
+import {
+  APPEARANCE_CHOICES,
+  AppearanceChoice,
+  loadAppearanceChoice,
+  setAppearanceChoice,
+} from "@/utils/appearance";
 import React, { useCallback, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -70,6 +76,7 @@ const makeSettingsSections = (seasonBadgeLabel: string) => [
   {
     title: "Settings",
     items: [
+      { id: "appearance", label: "Appearance", action: "navigate" },
       { id: "tutorial", label: "Replay Tutorial", action: "navigate" },
       { id: "about", label: "About", action: "navigate" },
       { id: "subscription", label: "Subscription", action: "navigate" },
@@ -139,6 +146,24 @@ const UserHeader = ({
 };
 
 // --- Component 2: Settings Section (Grouped List) ---
+const APPEARANCE_LABEL: Record<AppearanceChoice, string> = {
+  system: "System",
+  light: "Light",
+  dark: "Dark",
+};
+
+// Lists the three choices and applies the one picked. System follows the phone.
+const openAppearancePicker = async () => {
+  const current = await loadAppearanceChoice();
+  Alert.alert("Appearance", `Currently: ${APPEARANCE_LABEL[current]}`, [
+    ...APPEARANCE_CHOICES.map((choice) => ({
+      text: APPEARANCE_LABEL[choice],
+      onPress: () => void setAppearanceChoice(choice),
+    })),
+    { text: "Cancel", style: "cancel" as const },
+  ]);
+};
+
 const SettingsSection = ({
   section,
   navigation,
@@ -153,6 +178,8 @@ const SettingsSection = ({
   const handlePress = (itemId: string) => {
     if (itemId === "tutorial") {
       onTutorial?.();
+    } else if (itemId === "appearance") {
+      openAppearancePicker();
     } else if (itemId === "privacy-policy") {
       Linking.openURL("https://chadzimmerman.github.io/energeia-app/privacy.html");
     } else if (itemId === "restore-purchases") {
@@ -337,7 +364,7 @@ export default function SettingsTabScreen() {
   if (!profile) return <Text>Error loading profile</Text>;
 
   return (
-    <View style={styles.container}>
+    <Screen style={styles.container}>
       <UserHeader
         profile={profile}
         equippedCharacterSet={equippedCharacterSet}
@@ -381,7 +408,7 @@ export default function SettingsTabScreen() {
         onDismiss={() => setIsTutorialVisible(false)}
         userId={userId ?? ""}
       />
-    </View>
+    </Screen>
   );
 }
 

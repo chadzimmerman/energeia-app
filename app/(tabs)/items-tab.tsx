@@ -1,5 +1,5 @@
 import CharacterStats from "@/components/CharacterStats";
-import { Text as ThemedText, View as ThemedView } from "@/components/Themed";
+import { Card, Screen, Text as ThemedText } from "@/components/Themed";
 import { supabase } from "@/utils/supabase";
 import { useSeason } from "@/contexts/SeasonContext";
 import { resolveCharacterImage } from "@/utils/resolveCharacterImage";
@@ -98,7 +98,7 @@ const ItemDetailsModal: React.FC<{
   return (
     <Modal transparent={true} visible={isVisible} animationType="fade" onRequestClose={onClose}>
       <TouchableOpacity style={modalStyles.overlay} activeOpacity={1} onPress={onClose}>
-        <ThemedView style={modalStyles.modalView} onStartShouldSetResponder={() => true}>
+        <Card style={modalStyles.modalView} onStartShouldSetResponder={() => true}>
           {/* Top Currency Display (Energeia) */}
           <View style={modalStyles.currencyDisplay}>
             <View style={modalStyles.currencyChip}>
@@ -159,7 +159,7 @@ const ItemDetailsModal: React.FC<{
               </View>
             </TouchableOpacity>
           </View>
-        </ThemedView>
+        </Card>
       </TouchableOpacity>
     </Modal>
   );
@@ -188,10 +188,10 @@ const ItemCard: React.FC<{ item: Item; onPress: (item: Item) => void }> = ({ ite
         </View>
       )}
 
-      <ThemedView style={styles.priceContainer}>
+      <Card style={styles.priceContainer}>
         <View style={styles.coinIcon} />
         <ThemedText style={styles.priceText}>{item.energeiaNumber}</ThemedText>
-      </ThemedView>
+      </Card>
     </TouchableOpacity>
   );
 };
@@ -495,15 +495,15 @@ export default function ItemsTabScreen() {
 
   if (loading || !profile) {
     return (
-      <ThemedView style={styles.container}>
+      <Screen style={styles.container}>
         <ActivityIndicator size="large" color="#0000ff" style={styles.loading} />
         <ThemedText style={styles.text}>Loading Inventory...</ThemedText>
-      </ThemedView>
+      </Screen>
     );
   }
 
   return (
-    <ThemedView style={styles.container}>
+    <Screen style={styles.container}>
       {/* 1. Character Stats Header (Using live profile data) */}
       <CharacterStats
         backgroundImageSource={seasonBackground}
@@ -541,7 +541,7 @@ export default function ItemsTabScreen() {
         handleSell={handleSell}
         handleUseEquip={handleUseEquip}
       />
-    </ThemedView>
+    </Screen>
   );
 }
 

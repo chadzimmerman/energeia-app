@@ -8,6 +8,15 @@ import { useColorScheme } from "@/components/useColorScheme";
 import Colors from "@/constants/Colors";
 import { ProfileProvider } from "@/contexts/ProfileContext";
 
+// Tab bar chrome per scheme. Light sets nothing, so it stays the stock look.
+const TAB_CHROME = {
+  light: {},
+  dark: {
+    tabBarStyle: { backgroundColor: Colors.dark.tabBar, borderTopColor: Colors.dark.border },
+    tabBarInactiveTintColor: Colors.dark.tabInactive,
+  },
+};
+
 // You can explore the built-in icon families and icons on the web at https://icons.expo.fyi/
 function TabBarIcon(props: {
   name: React.ComponentProps<typeof FontAwesome>["name"];
@@ -18,12 +27,14 @@ function TabBarIcon(props: {
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
+  const scheme = colorScheme === "dark" ? "dark" : "light";
 
   return (
     <ProfileProvider>
       <Tabs
         screenOptions={{
-          tabBarActiveTintColor: Colors[colorScheme === "dark" ? "dark" : "light"].tint,
+          ...TAB_CHROME[scheme],
+          tabBarActiveTintColor: Colors[scheme].tint,
           tabBarShowLabel: false,
           // Disable the static render of the header on web
           // to prevent a hydration error in React Navigation v6.
@@ -42,7 +53,7 @@ export default function TabLayout() {
                     <FontAwesome
                       name="plus"
                       size={25}
-                      color={Colors[colorScheme === "dark" ? "dark" : "light"].tabIconDefault}
+                      color={Colors[scheme].tabIconDefault}
                       style={{ marginRight: 15, opacity: pressed ? 0.5 : 1 }}
                     />
                   )}

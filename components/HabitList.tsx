@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { StyleSheet } from "react-native";
 import { Text, View } from "@/components/Themed";
+import { Theme, useTheme } from "@/components/useTheme";
 import DraggableFlatList, {
   RenderItemParams,
   ScaleDecorator,
@@ -25,6 +26,9 @@ interface HabitListProps {
 }
 
 const HabitList: React.FC<HabitListProps> = ({ habits, onScore, onEdit, onReorder }) => {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
+
   if (!habits || habits.length === 0) {
     return (
       <View style={styles.noHabitsContainer}>
@@ -53,28 +57,29 @@ const HabitList: React.FC<HabitListProps> = ({ habits, onScore, onEdit, onReorde
   );
 };
 
-const styles = StyleSheet.create({
-  listContainer: {
-    paddingVertical: 10,
-    paddingHorizontal: 15,
-  },
-  noHabitsContainer: {
-    padding: 30,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  noHabitsText: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: "#666",
-    textAlign: "center",
-    marginBottom: 8,
-  },
-  noHabitsSubtext: {
-    fontSize: 14,
-    color: "#999",
-    textAlign: "center",
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    listContainer: {
+      paddingVertical: 10,
+      paddingHorizontal: 15,
+    },
+    noHabitsContainer: {
+      padding: 30,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    noHabitsText: {
+      fontSize: 18,
+      fontWeight: "bold",
+      color: theme.colors.textMuted,
+      textAlign: "center",
+      marginBottom: 8,
+    },
+    noHabitsSubtext: {
+      fontSize: 14,
+      color: theme.colors.textSubtle,
+      textAlign: "center",
+    },
+  });
 
 export default HabitList;

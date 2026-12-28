@@ -1,4 +1,4 @@
-import { Text, View } from "@/components/Themed";
+import { Screen, Text, View } from "@/components/Themed";
 import Colors from "@/constants/Colors";
 import { MAX_HABIT_TITLE_LENGTH, editableMaxLength } from "@/utils/textLimits";
 import { supabase } from "@/utils/supabase";
@@ -170,7 +170,7 @@ export default function HabitEditModal({
 
   return (
     <Modal animationType="slide" transparent={false} visible={isVisible} onRequestClose={onClose}>
-      <View style={styles.container}>
+      <Screen style={styles.container}>
         {/* 1. Header */}
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} disabled={isSaving}>
@@ -277,7 +277,7 @@ export default function HabitEditModal({
         </View>
 
         <StatusBar style={Platform.OS === "ios" ? "light" : "auto"} />
-      </View>
+      </Screen>
     </Modal>
   );
 }

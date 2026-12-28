@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import { useTheme } from "@/components/useTheme";
 import {
   Animated,
   Dimensions,
@@ -110,6 +111,19 @@ interface CharacterModalProps {
 // Modal cell size: square, most of the screen width
 const CELL = SCREEN_W * 0.72;
 
+// Dark mode only: a translucent plate behind the character and a hairline under the
+// banner, so the art sits on the palette instead of bare black. Light renders nothing.
+const DarkBannerDecor = ({ position }: { position: "plate" | "rule" }) => {
+  const { scheme, colors } = useTheme();
+  if (scheme !== "dark") return null;
+  if (position === "plate") {
+    return <View pointerEvents="none" style={styles.darkPlate} />;
+  }
+  return (
+    <View pointerEvents="none" style={[styles.darkRule, { backgroundColor: colors.border }]} />
+  );
+};
+
 /** The character up close, with everything it has equipped. */
 const CharacterModal = ({
   visible,
@@ -211,6 +225,7 @@ const CharacterStats: React.FC<CharacterStatsProps> = ({
 
       {/* 2. Character Stats Card Area */}
       <View style={styles.card}>
+        <DarkBannerDecor position="plate" />
         {/* 3. Character Image + Equipment Overlays — tappable to open modal */}
         <TouchableOpacity
           activeOpacity={0.85}
@@ -282,6 +297,8 @@ const CharacterStats: React.FC<CharacterStatsProps> = ({
           floorItems={floorItems}
           handItems={handItems}
         />
+
+        <DarkBannerDecor position="rule" />
 
         {/* 4. Stats Bars Container */}
         <View style={styles.statsContainer}>
@@ -532,6 +549,24 @@ const styles = StyleSheet.create({
     width: 144,
     height: 144,
     zIndex: 20,
+  },
+  darkPlate: {
+    position: "absolute",
+    left: 0,
+    top: 115,
+    width: 144,
+    height: 144,
+    borderRadius: 8,
+    backgroundColor: "rgba(22,26,43,0.22)",
+    zIndex: 4,
+  },
+  darkRule: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 2,
+    zIndex: 30,
   },
   characterShadowPx: {
     position: "absolute",

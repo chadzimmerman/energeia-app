@@ -1,7 +1,8 @@
-import React, { useRef, useState } from "react";
-import { Animated, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import React, { useMemo, useRef, useState } from "react";
+import { Animated, StyleSheet, Text, TouchableOpacity, View, ViewStyle } from "react-native";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import * as Haptics from "expo-haptics";
+import { Scheme, Theme, useTheme } from "@/components/useTheme";
 
 interface Habit {
   id: string;
@@ -35,6 +36,8 @@ export const getStreakColor = (streakLevel: number): string => {
 
 const HabitItem: React.FC<HabitItemProps> = ({ habit, onScore, onEdit, drag, isActive }) => {
   const buttonColor = getStreakColor(habit.streak_level);
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
 
   // Plus floater
   const plusFloatY = useRef(new Animated.Value(0)).current;
@@ -75,7 +78,7 @@ const HabitItem: React.FC<HabitItemProps> = ({ habit, onScore, onEdit, drag, isA
     <View style={[styles.cardWrapper, isActive && styles.cardActive]}>
       {/* Drag handle */}
       <TouchableOpacity testID="habit-drag" onPressIn={drag} style={styles.dragHandle}>
-        <FontAwesome name="bars" size={14} color="#CCCCCC" />
+        <FontAwesome name="bars" size={14} color={theme.colors.tabIconDefault} />
       </TouchableOpacity>
 
       {/* Minus button + floater */}
@@ -92,7 +95,7 @@ const HabitItem: React.FC<HabitItemProps> = ({ habit, onScore, onEdit, drag, isA
                 },
               ]}
             >
-              <FontAwesome name="flash" size={16} color="#E85A4F" />
+              <FontAwesome name="flash" size={16} color={theme.colors.danger} />
             </Animated.View>
           )}
           <TouchableOpacity
@@ -104,7 +107,7 @@ const HabitItem: React.FC<HabitItemProps> = ({ habit, onScore, onEdit, drag, isA
               onScore(habit.id, "down");
             }}
           >
-            <FontAwesome name="minus" size={20} color="#fff" />
+            <FontAwesome name="minus" size={20} color={theme.colors.onAccent} />
           </TouchableOpacity>
         </>
       )}
@@ -146,7 +149,7 @@ const HabitItem: React.FC<HabitItemProps> = ({ habit, onScore, onEdit, drag, isA
                 },
               ]}
             >
-              <FontAwesome name="flash" size={16} color="#FFD700" />
+              <FontAwesome name="flash" size={16} color={theme.colors.gold} />
             </Animated.View>
           )}
           <TouchableOpacity
@@ -158,7 +161,7 @@ const HabitItem: React.FC<HabitItemProps> = ({ habit, onScore, onEdit, drag, isA
               onScore(habit.id, "up");
             }}
           >
-            <FontAwesome name="plus" size={20} color="#fff" />
+            <FontAwesome name="plus" size={20} color={theme.colors.onAccent} />
           </TouchableOpacity>
         </>
       )}
@@ -166,81 +169,98 @@ const HabitItem: React.FC<HabitItemProps> = ({ habit, onScore, onEdit, drag, isA
   );
 };
 
-const styles = StyleSheet.create({
-  cardWrapper: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: "#fff",
-    borderRadius: 8,
-    paddingVertical: 15,
-    paddingHorizontal: 0,
-    width: "100%",
-    marginBottom: 10,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 3,
-    overflow: "visible",
-  },
-  textContainer: {
-    flex: 1,
-    width: 0,
-    paddingHorizontal: 15,
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: "500",
-  },
-  streakText: {
-    fontSize: 11,
-    color: "#AAAAAA",
-    marginTop: 3,
-  },
-  scoreButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    justifyContent: "center",
-    alignItems: "center",
-    flexShrink: 0,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 1,
-    elevation: 2,
-  },
-  dragHandle: {
-    paddingHorizontal: 10,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  cardActive: {
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
-    elevation: 8,
-  },
-  leftButton: {
-    marginLeft: 8,
-    marginRight: 0,
-  },
-  rightButton: {
-    marginRight: 15,
-    marginLeft: 0,
-  },
-  floater: {
-    position: "absolute",
-    top: 8,
-    zIndex: 100,
-    pointerEvents: "none",
-  },
-  floaterLeft: {
-    left: 16,
-  },
-  floaterRight: {
-    right: 23,
-  },
-});
+// Dark cards trade the light shadow for a 2px outline, so the card reads on the page.
+const CARD_CHROME: Record<Scheme, (theme: Theme) => ViewStyle> = {
+  light: () => ({}),
+  dark: (t) => ({
+    borderWidth: 2,
+    borderColor: t.colors.border,
+    borderRadius: 4,
+    shadowOpacity: 0,
+    elevation: 0,
+  }),
+};
+
+const makeStyles = (theme: Theme) => {
+  const cardChrome = CARD_CHROME[theme.scheme](theme);
+  return StyleSheet.create({
+    cardWrapper: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      backgroundColor: theme.colors.surface,
+      borderRadius: 8,
+      paddingVertical: 15,
+      paddingHorizontal: 0,
+      width: "100%",
+      marginBottom: 10,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.1,
+      shadowRadius: 2,
+      elevation: 3,
+      overflow: "visible",
+      ...cardChrome,
+    },
+    textContainer: {
+      flex: 1,
+      width: 0,
+      paddingHorizontal: 15,
+    },
+    title: {
+      fontSize: 16,
+      fontWeight: "500",
+      color: theme.colors.text,
+    },
+    streakText: {
+      fontSize: 11,
+      color: theme.colors.textSubtle,
+      marginTop: 3,
+    },
+    scoreButton: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      justifyContent: "center",
+      alignItems: "center",
+      flexShrink: 0,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.2,
+      shadowRadius: 1,
+      elevation: 2,
+    },
+    dragHandle: {
+      paddingHorizontal: 10,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    cardActive: {
+      shadowOpacity: 0.25,
+      shadowRadius: 6,
+      elevation: 8,
+    },
+    leftButton: {
+      marginLeft: 8,
+      marginRight: 0,
+    },
+    rightButton: {
+      marginRight: 15,
+      marginLeft: 0,
+    },
+    floater: {
+      position: "absolute",
+      top: 8,
+      zIndex: 100,
+      pointerEvents: "none",
+    },
+    floaterLeft: {
+      left: 16,
+    },
+    floaterRight: {
+      right: 23,
+    },
+  });
+};
 
 export default HabitItem;

@@ -1,8 +1,9 @@
 import CharacterStats from "@/components/CharacterStats";
 import HabitList from "@/components/HabitList";
-import { View } from "@/components/Themed";
+import { Screen } from "@/components/Themed";
+import { Theme, useTheme } from "@/components/useTheme";
 import { useFocusEffect, useRouter } from "expo-router";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text } from "react-native";
 import { supabase } from "../../utils/supabase";
 import { useSeason } from "@/contexts/SeasonContext";
@@ -83,8 +84,13 @@ interface Habit {
   reset_frequency: string;
 }
 
+// Spinner colour per scheme. Light keeps the original blue.
+const SPINNER_COLOR = { light: "#0000ff", dark: "#A9B0CC" };
+
 export default function HabitScreen() {
   const { seasonBackground } = useSeason();
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   const router = useRouter();
   const {
     profile,
@@ -250,34 +256,42 @@ export default function HabitScreen() {
 
   if (loading) {
     return (
-      <View style={styles.container}>
-        <ActivityIndicator size="large" color="#0000ff" style={styles.loading} />
+      <Screen style={styles.container}>
+        <ActivityIndicator
+          size="large"
+          color={SPINNER_COLOR[theme.scheme]}
+          style={styles.loading}
+        />
         <Text style={styles.text}>Connecting to the Monastery...</Text>
-      </View>
+      </Screen>
     );
   }
 
   if (error) {
     return (
-      <View style={styles.container}>
+      <Screen style={styles.container}>
         <Text style={styles.errorText}>Database Error: {error}</Text>
         <Text style={styles.subtitle}>
           Please check your Supabase credentials, network connection, and RLS policies.
         </Text>
-      </View>
+      </Screen>
     );
   }
 
   if (!profile) {
     return (
-      <View style={styles.container}>
-        <ActivityIndicator size="large" color="#0000ff" style={styles.loading} />
-      </View>
+      <Screen style={styles.container}>
+        <ActivityIndicator
+          size="large"
+          color={SPINNER_COLOR[theme.scheme]}
+          style={styles.loading}
+        />
+      </Screen>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <Screen style={styles.container}>
       <CharacterStats
         backgroundImageSource={seasonBackground}
         characterImageSource={resolveCharacterImage(profile.character_image_path, profile.level)}
@@ -325,35 +339,37 @@ export default function HabitScreen() {
         userId={userId ?? ""}
         playerClass={profile.player_class ?? ""}
       />
-    </View>
+    </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: "center",
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: "bold",
-  },
-  loading: {
-    marginTop: 40,
-  },
-  errorText: {
-    color: "red",
-    fontWeight: "bold",
-    marginTop: 20,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: "#666",
-    textAlign: "center",
-    paddingHorizontal: 20,
-  },
-  text: {
-    marginTop: 10,
-    fontSize: 16,
-  },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      alignItems: "center",
+    },
+    title: {
+      fontSize: 20,
+      fontWeight: "bold",
+    },
+    loading: {
+      marginTop: 40,
+    },
+    errorText: {
+      color: "red",
+      fontWeight: "bold",
+      marginTop: 20,
+    },
+    subtitle: {
+      fontSize: 14,
+      color: theme.colors.textMuted,
+      textAlign: "center",
+      paddingHorizontal: 20,
+    },
+    text: {
+      marginTop: 10,
+      fontSize: 16,
+      color: theme.colors.text,
+    },
+  });
