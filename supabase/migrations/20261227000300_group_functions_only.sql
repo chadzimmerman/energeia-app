@@ -8,13 +8,31 @@
 -- and starting or abandoning a group quest, stop working in them. Everything else
 -- keeps working. Apply it once the version that calls the functions is released.
 --
--- It also replaces every short invite code with a longer one. A code shared before
--- this stops working; members see the new one in the app.
+-- It also replaces the invite code of every group. A code shared before this stops
+-- working; members see the new one in the app.
 --
 -- Undo: supabase/rollback/20261227000300_group_functions_only.down.sql
 -- ============================================================
 
 BEGIN;
+
+-- Until this file is applied every signed-in player can read every code, long ones
+-- included, so all of them are replaced. The lock keeps a group from being created
+-- or read in between. Applied a second time, the policy is gone and the codes stay.
+-- Step 1 made every group name valid, so no row can stop this. Two equal codes are
+-- next to impossible, and the unique index would undo the whole file.
+LOCK TABLE public.groups IN ACCESS EXCLUSIVE MODE;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public'
+             AND tablename = 'groups' AND policyname = 'Players read groups') THEN
+    INSERT INTO app_private.replaced_invite_codes (code_hash)
+    SELECT sha256(convert_to(invite_code, 'UTF8')) FROM public.groups
+    WHERE invite_code IS NOT NULL
+    ON CONFLICT DO NOTHING;
+    UPDATE public.groups SET invite_code = app_private.new_invite_code();
+  END IF;
+END $$;
 
 REVOKE UPDATE (group_id) ON public.profiles FROM authenticated;
 
@@ -28,11 +46,6 @@ CREATE POLICY "Members read their group" ON public.groups
 -- For groups made in the dashboard. create_group sets its own code.
 ALTER TABLE public.groups ALTER COLUMN invite_code
   SET DEFAULT upper(encode(extensions.gen_random_bytes(6), 'hex'));
-
--- Short codes are few enough to guess, and were readable before this file. Step 1
--- made every group name valid, so no row can stop this.
-UPDATE public.groups SET invite_code = upper(encode(extensions.gen_random_bytes(6), 'hex'))
-WHERE invite_code IS NULL OR length(invite_code) < 12;
 
 REVOKE INSERT, UPDATE, DELETE ON public.group_story_progress FROM authenticated;
 DROP POLICY IF EXISTS "Members start a quest" ON public.group_story_progress;

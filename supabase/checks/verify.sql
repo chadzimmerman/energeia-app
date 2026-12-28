@@ -1,4 +1,4 @@
--- Read-only. Every row should say ok. Run it after each step.
+-- Read-only. Every row should say ok. Run it after each step, not before step 1.
 -- After step 1 only, the rows marked (step 2) say NOT YET.
 
 WITH checks (name, passed, step) AS (
@@ -38,18 +38,22 @@ WITH checks (name, passed, step) AS (
   ('text constraints cover older rows too', (
     SELECT count(*) = 2 FROM pg_constraint WHERE convalidated
       AND conname IN ('groups_name_format', 'feedback_message_length')), 1),
-  ('functions made later are not open to signed-out clients', NOT EXISTS (
+  ('functions made later are not open to clients', NOT EXISTS (
     SELECT 1 FROM pg_default_acl d, aclexplode(d.defaclacl) a
     WHERE d.defaclrole = current_user::regrole AND d.defaclobjtype = 'f'
-      AND d.defaclnamespace IN (0, 'public'::regnamespace) AND a.privilege_type = 'EXECUTE' AND a.grantee IN (0, 'anon'::regrole)) AND EXISTS (
+      AND d.defaclnamespace IN (0, 'public'::regnamespace) AND a.privilege_type = 'EXECUTE' AND a.grantee IN (0, 'anon'::regrole, 'authenticated'::regrole)) AND EXISTS (
     SELECT 1 FROM pg_default_acl d
     WHERE d.defaclrole = current_user::regrole AND d.defaclobjtype = 'f' AND d.defaclnamespace = 0), 1),
   ('clients cannot choose an invite code', NOT has_column_privilege(
     'authenticated', 'public.groups', 'invite_code', 'INSERT'), 1),
   ('clients cannot call increment_group_progress', NOT has_function_privilege(
     'authenticated', 'public.increment_group_progress(uuid, integer, integer)', 'EXECUTE'), 1),
-  ('no short invite code is left', NOT EXISTS (
-    SELECT 1 FROM public.groups WHERE invite_code IS NULL OR length(invite_code) < 12), 2),
+  ('every invite code that all players could read is replaced', NOT EXISTS (
+    SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'groups'
+      AND policyname = 'Players read groups') AND NOT EXISTS (
+    SELECT 1 FROM public.groups WHERE invite_code IS NULL OR length(invite_code) < 12
+      OR sha256(convert_to(invite_code, 'UTF8')) IN (
+        SELECT code_hash FROM app_private.replaced_invite_codes)), 2),
   ('clients cannot write group_id', NOT has_column_privilege(
     'authenticated', 'public.profiles', 'group_id', 'UPDATE'), 2),
   ('groups and their progress change only through functions', NOT EXISTS (

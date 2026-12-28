@@ -2,7 +2,8 @@
 --
 -- The replaced invite codes stay replaced: the old ones are not kept. An app version
 -- from before the group functions takes 6 characters only, so it cannot join a group
--- by a longer code. New groups get short codes again.
+-- by a longer code. New groups get short codes again. Applying step 2 again replaces
+-- every code once more, because all of them are readable in between.
 
 BEGIN;
 

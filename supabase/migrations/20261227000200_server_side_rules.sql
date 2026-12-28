@@ -8,10 +8,20 @@
 -- After:  run supabase/checks/verify.sql.
 -- Undo:   supabase/rollback/20261227000200_server_side_rules.down.sql
 --
--- One transaction, so it applies completely or not at all. It can be run again.
+-- One transaction, so it applies completely or not at all. It can be run again,
+-- but not once step 2 is applied: it would open groups to direct reads and writes
+-- again. It refuses in that case. Undo step 2 first.
 -- ============================================================
 
 BEGIN;
+
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public'
+             AND tablename = 'groups' AND policyname = 'Members read their group') THEN
+    RAISE EXCEPTION 'Step 2 is already applied. Undo it before running step 1 again.';
+  END IF;
+END $$;
 
 -- ------------------------------------------------------------
 -- 1. A schema the API does not expose
@@ -35,6 +45,10 @@ CREATE TABLE IF NOT EXISTS app_private.group_join_failures (
 CREATE TABLE IF NOT EXISTS app_private.group_join_results (
   user_id uuid PRIMARY KEY,
   result text NOT NULL
+);
+-- Hashes of the invite codes step 2 replaced, so verify.sql can check none came back.
+CREATE TABLE IF NOT EXISTS app_private.replaced_invite_codes (
+  code_hash bytea PRIMARY KEY
 );
 CREATE INDEX IF NOT EXISTS group_join_failures_user_idx
   ON app_private.group_join_failures (user_id, failed_at);
@@ -67,11 +81,11 @@ REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon;
 
--- Functions made later need a grant of their own. PUBLIC has its access from
--- Postgres itself, which can only be taken away for every schema at once. Both
--- apply to what the role running this file creates.
+-- A function made later can be called by no client, signed in or not, until it is
+-- granted. PUBLIC has its access from Postgres itself, which can only be taken away
+-- for every schema at once. Both apply to what the role running this file creates.
 ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM anon;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated;
 
 DO $$
 BEGIN
@@ -136,7 +150,10 @@ GRANT UPDATE (id, username, handle, player_class, character_image_path, level,
 -- needs scoring to move into database functions.
 --
 -- The largest step the app takes today is a few levels and a few hundred energeia.
--- Only a changed value is checked, so a row already past a cap keeps working.
+-- Only a changed value is checked, so a row past a cap still loads, spends and takes
+-- damage, but every gain is refused until it is under the cap. preflight.sql lists
+-- such rows. A press earns tens of currency at most, so a million is far out of reach
+-- of play, and a higher cap would only allow a larger invented balance.
 -- ------------------------------------------------------------
 
 CREATE OR REPLACE FUNCTION app_private.check_stat(

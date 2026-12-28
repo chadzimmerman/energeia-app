@@ -46,3 +46,13 @@ WHERE table_schema = 'public' AND (table_name, column_name) IN (
   ('groups', 'id'), ('groups', 'created_by'), ('groups', 'name'), ('profiles', 'group_id'),
   ('group_story_progress', 'group_id'), ('group_story_progress', 'quest_id'),
   ('group_quests', 'id'), ('user_inventory', 'id'), ('user_inventory', 'quantity'));
+
+-- 8. Players at or over a cap. Should return no rows. For anyone listed, the game
+--    refuses every further gain, and a habit press then fails after its streak is
+--    saved. Lower the value to leave some room before step 1, for example:
+--      UPDATE public.profiles SET energeia_currency = 900000 WHERE energeia_currency >= 1000000;
+--    or raise the cap in guard_profile_write, in step 1.
+SELECT id, level, energeia_currency, current_energeia, current_health, max_health, base_max_health
+FROM public.profiles
+WHERE level >= 1000 OR energeia_currency >= 1000000 OR current_energeia >= 25000
+   OR greatest(current_health, max_health, base_max_health) >= 100000;
