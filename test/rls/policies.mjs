@@ -73,6 +73,24 @@ const call = async (player, name, args) => {
   return error ? `error ${error.code}` : data;
 };
 
+/** Joins by code the way the app does, and returns what came of it. */
+const join = async (player, code) => {
+  assert.equal(await call(player, "join_group", { code }), null);
+  return call(player, "join_group_result");
+};
+
+/** Calls a function as the player would if clients were granted it. */
+const runAs = ({ id }, statement) => {
+  try {
+    sql(
+      `BEGIN; SELECT set_config('request.jwt.claims', '{"sub":"${id}"}', true); ${statement}; COMMIT;`,
+    );
+    return null;
+  } catch (error) {
+    return error.stderr.match(/ERROR: {2}(.*)/)[1];
+  }
+};
+
 const giveNotice = async (player, quantity) => {
   const [item] = await rowsOf("items_master", "image_path", "help-wanted-scroll");
   await admin()
@@ -241,6 +259,7 @@ const rulesOfStep1 = () => {
       ["leave_group"],
       ["create_group", { group_name: "x" }],
       ["join_group", { code: group.invite_code }],
+      ["join_group_result"],
       ["get_my_group_id"],
       ["increment_group_progress", { p_group_id: group.id, p_quest_id: 1, p_amount: 1 }],
     ]) {
@@ -381,8 +400,8 @@ const rulesOfStep1 = () => {
     await table().update({ current_count: 5 }).eq("group_id", group.id);
     await table().delete().eq("group_id", group.id);
     assert.ok((await table().insert({ group_id: group.id, quest_id: QUEST })).error);
-    const step = { p_group_id: group.id, p_quest_id: QUEST, p_amount: 1 };
-    assert.equal(await call(ben, "increment_group_progress", step), "error 42501");
+    const step = `SELECT public.increment_group_progress('${group.id}', ${QUEST}, 1)`;
+    assert.equal(runAs(ben, step), "Not a member of this group");
     await call(ben, "abandon_group_quest", { quest: QUEST });
     assert.deepEqual(await progress(), start);
     // Nor can a member write the count directly.
@@ -391,15 +410,18 @@ const rulesOfStep1 = () => {
   });
 
   it("advances a member's quest up to its goal", async () => {
-    const step = (p_amount) =>
-      call(ana, "increment_group_progress", { p_group_id: group.id, p_quest_id: QUEST, p_amount });
+    const step = (amount) =>
+      runAs(ana, `SELECT public.increment_group_progress('${group.id}', ${QUEST}, ${amount})`);
     const read = async () => (await ana.db.from("group_story_progress").select("*")).data[0];
-    for (const amount of [0, -1, 101, null]) assert.equal(await step(amount), "error 23514");
+    for (const amount of [0, -1, 101, "NULL"]) assert.equal(step(amount), "Amount is out of range");
     assert.equal((await read()).current_count, 1);
-    await step(2);
+    assert.equal(step(2), null);
     assert.deepEqual([(await read()).current_count, (await read()).is_completed], [3, false]);
-    await step(100);
+    assert.equal(step(100), null);
     assert.deepEqual([(await read()).current_count, (await read()).is_completed], [5, true]);
+    // No version of the app calls it, so a client cannot.
+    const direct = { p_group_id: group.id, p_quest_id: QUEST, p_amount: 1 };
+    assert.equal(await call(ana, "increment_group_progress", direct), "error 42501");
     await admin()
       .from("group_story_progress")
       .update({ current_count: 1, is_completed: false })
@@ -407,14 +429,14 @@ const rulesOfStep1 = () => {
   });
 
   it("joins and leaves by function, once and up to four members", async () => {
-    assert.equal(await call(ben, "join_group", { code: "NOPE" }), "not_found");
-    assert.equal(await call(ben, "join_group", { code: null }), "not_found");
+    assert.equal(await join(ben, "NOPE"), "not_found");
+    assert.equal(await join(ben, null), "not_found");
     assert.equal((await profileOf(ben)).group_id, null);
 
     const code = ` ${group.invite_code.toLowerCase()} `;
-    assert.equal(await call(ben, "join_group", { code }), "joined");
+    assert.equal(await join(ben, code), "joined");
     assert.equal((await profileOf(ben)).group_id, group.id);
-    assert.equal(await call(ben, "join_group", { code }), "already_in_group");
+    assert.equal(await join(ben, code), "already_in_group");
     assert.equal((await ben.db.from("groups").select("*").eq("id", group.id)).data.length, 1);
     assert.equal((await ben.db.from("profiles").select("id")).data.length, 2);
 
@@ -422,9 +444,7 @@ const rulesOfStep1 = () => {
     for (const name of ["dan", "eve"]) {
       others.push(await newPlayer(`${name}-${Date.now()}`));
     }
-    const results = await Promise.all(
-      [cleo, ...others].map((player) => call(player, "join_group", { code })),
-    );
+    const results = await Promise.all([cleo, ...others].map((player) => join(player, code)));
     assert.deepEqual(results.sort(), ["full", "joined", "joined"]);
     assert.equal((await rowsOf("profiles", "group_id", group.id)).length, 4);
 
@@ -438,10 +458,14 @@ const rulesOfStep1 = () => {
 
   it("stops guessing after ten wrong codes in an hour", async () => {
     const guesser = await newPlayer(`guesser-${Date.now()}`);
-    const guess = (code) => call(guesser, "join_group", { code });
-    const results = await Promise.all(Array.from({ length: 14 }, (_, i) => guess(`WRONG${i}`)));
-    assert.equal(results.filter((result) => result === "not_found").length, 10);
-    assert.equal(results.filter((result) => result === "rate_limited").length, 4);
+    const guess = (code) => join(guesser, code);
+    const failures = () =>
+      sql(`SELECT count(*) FROM app_private.group_join_failures WHERE user_id = '${guesser.id}'`);
+    // All at once, so none of them can slip past the count.
+    await Promise.all(
+      Array.from({ length: 14 }, (_, i) => call(guesser, "join_group", { code: `WRONG${i}` })),
+    );
+    assert.equal(failures(), "10");
     assert.equal(await guess(group.invite_code), "rate_limited");
     assert.equal((await profileOf(guesser)).group_id, null);
 
@@ -449,6 +473,22 @@ const rulesOfStep1 = () => {
          WHERE user_id = '${guesser.id}'`);
     assert.equal(await guess(group.invite_code), "joined");
     assert.equal(await call(guesser, "delete_user"), null);
+    assert.equal(
+      sql(`SELECT count(*) FROM app_private.group_join_results WHERE user_id = '${guesser.id}'`),
+      "0",
+    );
+  });
+
+  it("gives nothing away when the caller makes a join fail", async () => {
+    const undone = async (code) => {
+      const { data, error } = await ben.db.rpc("join_group", { code }).select("pgrst_scalar::int");
+      assert.equal(data, null);
+      return error;
+    };
+    const right = await undone(group.invite_code);
+    assert.ok(right);
+    assert.deepEqual(await undone("WRONG"), right);
+    assert.equal((await profileOf(ben)).group_id, null);
   });
 
   it("creates a group with a long code and its creator inside", async () => {
@@ -503,7 +543,7 @@ const rulesOfStep1 = () => {
     const dora = await newPlayer(`dora-${Date.now()}`);
     const shared = await call(dora, "create_group", { group_name: "Shared" });
     const [{ invite_code: code }] = await rowsOf("groups", "id", shared);
-    await call(cleo, "join_group", { code });
+    await join(cleo, code);
     await call(dora, "leave_group");
     const own = await call(dora, "create_group", { group_name: "Own" });
     const mine = { user_id: dora.id };
@@ -526,6 +566,14 @@ const rulesOfStep1 = () => {
 
     await call(cleo, "leave_group");
     await admin().from("groups").delete().eq("id", shared);
+  });
+
+  it("does not open a function made later to signed-out clients", async () => {
+    sql("CREATE FUNCTION public.made_later() RETURNS integer LANGUAGE sql AS 'SELECT 1'");
+    const can = (role) =>
+      sql(`SELECT has_function_privilege('${role}', 'public.made_later()', 'EXECUTE')`);
+    assert.equal(can("anon"), "f");
+    sql("DROP FUNCTION public.made_later()");
   });
 
   it("hides the internal schema", async () => {
@@ -572,6 +620,8 @@ describe("step 1", () => {
     assert.equal((await table().insert(row)).error, null);
     await table().delete().eq("group_id", made.id);
     assert.deepEqual(await rowsOf("group_story_progress", "group_id", made.id), []);
+    const chosen = { name: "Chosen", created_by: cleo.id, invite_code: "MINE" };
+    assert.equal((await cleo.db.from("groups").insert(chosen)).error.code, "42501");
     const forged = await cleo.db.from("groups").insert({ name: "Forged", created_by: ana.id });
     assert.ok(forged.error);
     await cleo.db.from("profiles").update({ group_id: null }).eq("id", cleo.id);
@@ -581,8 +631,26 @@ describe("step 1", () => {
 });
 
 describe("step 2", () => {
-  before(() => apply(`migrations/${STEP_2}.sql`));
+  let oldCode;
+  before(async () => {
+    oldCode = group.invite_code;
+    await apply(`migrations/${STEP_2}.sql`);
+    [group] = await rowsOf("groups", "id", group.id);
+  });
+
+  it("replaces short invite codes", async () => {
+    assert.equal(oldCode.length, 6);
+    assert.match(group.invite_code, /^[0-9A-F]{12}$/);
+    assert.equal(await join(ben, oldCode), "not_found");
+    sql("DELETE FROM app_private.group_join_failures");
+  });
+
   rulesOfStep1();
+
+  it("keeps codes that are already long when applied again", async () => {
+    await apply(`migrations/${STEP_2}.sql`);
+    assert.equal((await rowsOf("groups", "id", group.id))[0].invite_code, group.invite_code);
+  });
 
   it("passes all of verify.sql", () => assert.deepEqual(failedChecks(), []));
 
@@ -624,5 +692,64 @@ describe("rollback", () => {
     await apply(`migrations/${STEP_1}.sql`);
     await apply(`migrations/${STEP_2}.sql`);
     assert.deepEqual(failedChecks(), []);
+  });
+});
+
+// ── A database that differs from the baseline ───────────────────────────────
+
+describe("with fractional stats and names from before the rules", () => {
+  const STATS =
+    "level current_health max_health base_max_health current_energeia energeia_currency";
+  const names = { long: "x".repeat(60), hidden: "Desert\u202E Fathers", blank: "\u202E" };
+  const ids = {};
+  const nameOf = async (key) => (await rowsOf("groups", "id", ids[key]))[0].name;
+
+  before(async () => {
+    await apply(`rollback/${STEP_2}.down.sql`);
+    await apply(`rollback/${STEP_1}.down.sql`);
+    for (const stat of STATS.split(" ")) {
+      sql(`ALTER TABLE profiles ALTER COLUMN ${stat} TYPE double precision`);
+    }
+    for (const [key, name] of Object.entries(names)) {
+      const row = { name, created_by: ana.id, invite_code: `OLD${key}`.slice(0, 6) };
+      const { data, error } = await admin().from("groups").insert(row).select().single();
+      assert.equal(error, null);
+      ids[key] = data.id;
+    }
+    await apply(`migrations/${STEP_1}.sql`);
+    await apply(`migrations/${STEP_2}.sql`);
+  });
+
+  everydayPlay();
+
+  it("bounds them the same way", async () => {
+    for (const columns of [
+      { level: 100 },
+      { energeia_currency: 1000.5 },
+      { current_health: -0.5 },
+    ]) {
+      assert.equal(await canWrite(ben, columns), false, JSON.stringify(columns));
+    }
+    assert.equal(await canWrite(ben, { current_health: 97.5 }), true);
+    for (const value of ["NaN", "Infinity", "-Infinity"]) {
+      const { error } = await ben.db
+        .from("profiles")
+        .update({ energeia_currency: value })
+        .eq("id", ben.id);
+      assert.equal(error.code, "23514", value);
+    }
+  });
+
+  it("cleans the names, and passes all of verify.sql", async () => {
+    assert.equal(await nameOf("long"), "x".repeat(40));
+    assert.equal(await nameOf("hidden"), "Desert Fathers");
+    assert.equal(await nameOf("blank"), "Group");
+    assert.deepEqual(failedChecks(), []);
+  });
+
+  it("gives the names back on rollback", async () => {
+    await apply(`rollback/${STEP_2}.down.sql`);
+    await apply(`rollback/${STEP_1}.down.sql`);
+    for (const key of Object.keys(names)) assert.equal(await nameOf(key), names[key]);
   });
 });

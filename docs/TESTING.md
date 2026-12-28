@@ -45,6 +45,7 @@ help, because the client can issue any query it likes.
 ```bash
 npm run test:rls        # needs Docker; the first run downloads a few GB
 RLS_KEEP=1 npm run test:rls   # leaves the database up for the next run
+npm run test:rls:breaks # breaks one rule at a time, and expects the tests to notice
 ```
 
 It starts a local Supabase outside the repo, applies the migrations one stage at a

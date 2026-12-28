@@ -53,7 +53,10 @@ export const sql = (text) =>
     { input: text, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] },
   ).trim();
 
-const readSql = (file) => readFileSync(path.join(ROOT, "supabase", file), "utf8");
+// breaks.mjs points this at a copy it has broken on purpose.
+const SQL_DIR = process.env.RLS_SQL_DIR ?? path.join(ROOT, "supabase");
+
+const readSql = (file) => readFileSync(path.join(SQL_DIR, file), "utf8");
 
 /** Applies one of the repo's SQL files, and waits for the API to see the change. */
 export async function apply(file) {
@@ -84,6 +87,9 @@ export const describeRules = () =>
       AND tgrelid::regclass::text !~ '^(auth|storage|realtime|vault)[.]' ORDER BY 1, 2;
     SELECT conrelid::regclass, conname FROM pg_constraint
       WHERE connamespace = 'public'::regnamespace ORDER BY 1, 2;
+    SELECT defaclnamespace::regnamespace, defaclobjtype, a.grantee::regrole, a.privilege_type
+      FROM pg_default_acl, aclexplode(defaclacl) a
+      WHERE defaclrole = 'postgres'::regrole ORDER BY 1, 2, 3, 4;
     SELECT indexname FROM pg_indexes WHERE schemaname = 'public' ORDER BY 1;
     SELECT column_default FROM information_schema.columns
       WHERE table_schema = 'public' AND table_name = 'groups' AND column_name = 'invite_code';
