@@ -15,7 +15,7 @@ const ITEM_IMAGE_MAP: Record<string, ImageSourcePropType> = {
   "great-schema-robes": require("../assets/sprites/items/great-schema-robes.png"),
   incense: require("../assets/sprites/items/incense.png"),
   philokalia: require("../assets/sprites/items/philokalia.png"),
-  "prosphora-bread": require("../assets/sprites/items/prosphora-bread.jpg"),
+  "prosphora-bread": require("../assets/sprites/items/prosphora-bread.png"),
   "relic-skull": require("../assets/sprites/items/relic-skull.png"),
   shield: require("../assets/sprites/items/shield.png"),
   sword: require("../assets/sprites/items/sword.png"),
