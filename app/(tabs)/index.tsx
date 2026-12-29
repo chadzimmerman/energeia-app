@@ -16,7 +16,8 @@ import { resolveCharacterImage } from "../../utils/resolveCharacterImage";
 import HabitEditModal from "../HabitEditModal";
 import DeathModal from "../DeathModal";
 import { useProfile } from "@/contexts/ProfileContext";
-import TutorialOverlay, { hasTutorialBeenSeen } from "@/components/TutorialOverlay";
+import { hasTutorialBeenSeen } from "@/components/TutorialOverlay";
+import { useTutorial } from "@/contexts/TutorialContext";
 
 const TUTORIAL_MOCK_HABITS = [
   {
@@ -114,7 +115,7 @@ export default function HabitScreen() {
   const [habitToEdit, setHabitToEdit] = useState<Habit | null>(null);
   const [isDeathModalVisible, setIsDeathModalVisible] = useState(false);
   const [deathLostItemName, setDeathLostItemName] = useState<string | null>(null);
-  const [isTutorialVisible, setIsTutorialVisible] = useState(false);
+  const { isVisible: isTutorialVisible, start: startTutorial } = useTutorial();
 
   const fetchHabits = useCallback(async (currentUserId: string) => {
     try {
@@ -177,9 +178,9 @@ export default function HabitScreen() {
   useEffect(() => {
     if (!userId || !profile || !profile.player_class) return;
     hasTutorialBeenSeen(userId).then((seen) => {
-      if (!seen) setIsTutorialVisible(true);
+      if (!seen) startTutorial({ userId, playerClass: profile.player_class ?? "" });
     });
-  }, [userId, profile]);
+  }, [userId, profile, startTutorial]);
 
   // --- Habit + context refresh on focus ---
   useFocusEffect(
@@ -332,12 +333,6 @@ export default function HabitScreen() {
         gender={profile.character_image_path?.includes("_female") ? "female" : "male"}
         lostItemName={deathLostItemName}
         onRise={() => setIsDeathModalVisible(false)}
-      />
-      <TutorialOverlay
-        visible={isTutorialVisible}
-        onDismiss={() => setIsTutorialVisible(false)}
-        userId={userId ?? ""}
-        playerClass={profile.player_class ?? ""}
       />
     </Screen>
   );

@@ -14,7 +14,8 @@ jest.mock("react-native-draggable-flatlist", () => {
     React.createElement(FlatList, {
       data,
       keyExtractor,
-      renderItem: ({ item, index }) => renderItem({ item, index, drag: () => {}, isActive: false }),
+      renderItem: ({ item, index }) =>
+        renderItem({ item, index, getIndex: () => index, drag: () => {}, isActive: false }),
       ...rest,
     });
 

@@ -7,6 +7,8 @@ import DraggableFlatList, {
   ScaleDecorator,
 } from "react-native-draggable-flatlist";
 import HabitItem from "./HabitItem";
+import TutorialTarget from "@/components/TutorialTarget";
+import { TUTORIAL_TARGET } from "@/constants/tutorialTargets";
 
 interface Habit {
   id: string;
@@ -40,11 +42,24 @@ const HabitList: React.FC<HabitListProps> = ({ habits, onScore, onEdit, onReorde
     );
   }
 
-  const renderItem = ({ item, drag, isActive }: RenderItemParams<Habit>) => (
-    <ScaleDecorator>
-      <HabitItem habit={item} onScore={onScore} onEdit={onEdit} drag={drag} isActive={isActive} />
-    </ScaleDecorator>
-  );
+  const renderItem = ({ item, drag, isActive, getIndex }: RenderItemParams<Habit>) => {
+    // Only the first row is a tutorial target, so the highlight has one meaning.
+    const isFirst = getIndex() === 0;
+    return (
+      <ScaleDecorator>
+        <TutorialTarget id={isFirst ? TUTORIAL_TARGET.habitRow : undefined}>
+          <HabitItem
+            habit={item}
+            onScore={onScore}
+            onEdit={onEdit}
+            drag={drag}
+            isActive={isActive}
+            isFirst={isFirst}
+          />
+        </TutorialTarget>
+      </ScaleDecorator>
+    );
+  };
 
   return (
     <DraggableFlatList

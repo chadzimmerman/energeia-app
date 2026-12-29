@@ -3,6 +3,8 @@ import { Animated, StyleSheet, Text, TouchableOpacity, View, ViewStyle } from "r
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import * as Haptics from "expo-haptics";
 import { Scheme, Theme, useTheme } from "@/components/useTheme";
+import TutorialTarget from "@/components/TutorialTarget";
+import { TUTORIAL_TARGET, type TutorialTargetId } from "@/constants/tutorialTargets";
 
 interface Habit {
   id: string;
@@ -20,6 +22,8 @@ interface HabitItemProps {
   onEdit: (habit: Habit) => void;
   drag: () => void;
   isActive: boolean;
+  /** The first row carries the tutorial's score-button targets. */
+  isFirst?: boolean;
 }
 
 /**
@@ -34,7 +38,18 @@ export const getStreakColor = (streakLevel: number): string => {
   return "#E85A4F";
 };
 
-const HabitItem: React.FC<HabitItemProps> = ({ habit, onScore, onEdit, drag, isActive }) => {
+// Only the first row takes part in the tutorial, so its buttons are the only
+// ones registered under the target ids.
+const tutorialId = (id: TutorialTargetId, isFirst?: boolean) => (isFirst ? id : undefined);
+
+const HabitItem: React.FC<HabitItemProps> = ({
+  habit,
+  onScore,
+  onEdit,
+  drag,
+  isActive,
+  isFirst,
+}) => {
   const buttonColor = getStreakColor(habit.streak_level);
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -98,17 +113,22 @@ const HabitItem: React.FC<HabitItemProps> = ({ habit, onScore, onEdit, drag, isA
               <FontAwesome name="flash" size={16} color={theme.colors.danger} />
             </Animated.View>
           )}
-          <TouchableOpacity
-            testID="habit-score-down"
-            style={[styles.scoreButton, styles.leftButton, { backgroundColor: buttonColor }]}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              triggerFloat(minusFloatY, minusFloatX, minusOpacity, setShowMinus);
-              onScore(habit.id, "down");
-            }}
+          <TutorialTarget
+            id={tutorialId(TUTORIAL_TARGET.habitMinus, isFirst)}
+            style={styles.leftButton}
           >
-            <FontAwesome name="minus" size={20} color={theme.colors.onAccent} />
-          </TouchableOpacity>
+            <TouchableOpacity
+              testID="habit-score-down"
+              style={[styles.scoreButton, { backgroundColor: buttonColor }]}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                triggerFloat(minusFloatY, minusFloatX, minusOpacity, setShowMinus);
+                onScore(habit.id, "down");
+              }}
+            >
+              <FontAwesome name="minus" size={20} color={theme.colors.onAccent} />
+            </TouchableOpacity>
+          </TutorialTarget>
         </>
       )}
 
@@ -152,17 +172,22 @@ const HabitItem: React.FC<HabitItemProps> = ({ habit, onScore, onEdit, drag, isA
               <FontAwesome name="flash" size={16} color={theme.colors.gold} />
             </Animated.View>
           )}
-          <TouchableOpacity
-            testID="habit-score-up"
-            style={[styles.scoreButton, styles.rightButton, { backgroundColor: buttonColor }]}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              triggerFloat(plusFloatY, plusFloatX, plusOpacity, setShowPlus);
-              onScore(habit.id, "up");
-            }}
+          <TutorialTarget
+            id={tutorialId(TUTORIAL_TARGET.habitPlus, isFirst)}
+            style={styles.rightButton}
           >
-            <FontAwesome name="plus" size={20} color={theme.colors.onAccent} />
-          </TouchableOpacity>
+            <TouchableOpacity
+              testID="habit-score-up"
+              style={[styles.scoreButton, { backgroundColor: buttonColor }]}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                triggerFloat(plusFloatY, plusFloatX, plusOpacity, setShowPlus);
+                onScore(habit.id, "up");
+              }}
+            >
+              <FontAwesome name="plus" size={20} color={theme.colors.onAccent} />
+            </TouchableOpacity>
+          </TutorialTarget>
         </>
       )}
     </View>

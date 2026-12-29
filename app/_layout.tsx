@@ -56,6 +56,11 @@ export default function RootLayout() {
     SpaceMono: require("../assets/fonts/SpaceMono-Regular.ttf"),
     ...FontAwesome.font,
   });
+  // The tutorial's pixel font. Not part of the splash gate: until it loads, the
+  // tutorial falls back to the system font.
+  useFonts({
+    PressStart2P_400Regular: require("../assets/fonts/PressStart2P_400Regular.ttf"),
+  });
 
   // Run the session + version checks in parallel with font loading so the
   // splash hides only when ALL three are done — no blank screen in between.
