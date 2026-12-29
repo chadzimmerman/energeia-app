@@ -1,3 +1,5 @@
+import type { Palette } from "@/constants/Colors";
+import { useTheme } from "@/components/useTheme";
 import { supabase } from "@/utils/supabase";
 import { DUPLICATE_NAME_MESSAGE, isDuplicateNameError } from "@/utils/profileErrors";
 import { resolveCharacterImage } from "@/utils/resolveCharacterImage";
@@ -53,7 +55,8 @@ async function nameColumns(userId: string, typed: string) {
 
 export default function OnboardingScreen() {
   const { seasonColor } = useSeason();
-  const styles = useMemo(() => makeStyles(seasonColor), [seasonColor]);
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors, seasonColor), [colors, seasonColor]);
 
   const router = useRouter();
   const [gender, setGender] = useState<Gender>("male");
@@ -212,11 +215,11 @@ export default function OnboardingScreen() {
     </ScrollView>
   );
 }
-const makeStyles = (PURPLE: string) =>
+const makeStyles = (colors: Palette, PURPLE: string) =>
   StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: "#fff",
+      backgroundColor: colors.surface,
     },
     content: {
       paddingBottom: 50,
@@ -235,7 +238,7 @@ const makeStyles = (PURPLE: string) =>
     },
     subtitle: {
       fontSize: 16,
-      color: "#999",
+      color: colors.textSubtle,
       marginTop: 6,
       letterSpacing: 2,
       textTransform: "uppercase",
@@ -243,7 +246,7 @@ const makeStyles = (PURPLE: string) =>
     previewContainer: {
       width: 180,
       height: 180,
-      backgroundColor: "#f5f5f5",
+      backgroundColor: colors.paper,
       borderRadius: 90,
       borderWidth: 2,
       borderColor: PURPLE,
@@ -261,9 +264,9 @@ const makeStyles = (PURPLE: string) =>
       marginBottom: 30,
     },
     input: {
-      backgroundColor: "#f5f5f5",
+      backgroundColor: colors.paper,
       borderWidth: 1.5,
-      borderColor: "#ddd",
+      borderColor: colors.divider,
       borderRadius: 12,
       paddingHorizontal: 16,
       paddingVertical: 14,
@@ -287,7 +290,7 @@ const makeStyles = (PURPLE: string) =>
       borderColor: PURPLE,
     },
     genderButtonText: {
-      color: "#888",
+      color: colors.caption,
       fontSize: 16,
       fontWeight: "600",
     },
@@ -297,7 +300,7 @@ const makeStyles = (PURPLE: string) =>
     sectionLabel: {
       fontSize: 13,
       fontWeight: "bold",
-      color: "#999",
+      color: colors.textSubtle,
       textTransform: "uppercase",
       letterSpacing: 2,
       marginBottom: 12,
@@ -316,18 +319,18 @@ const makeStyles = (PURPLE: string) =>
       paddingHorizontal: 8,
       borderRadius: 12,
       borderWidth: 1.5,
-      borderColor: "#e0e0e0",
+      borderColor: colors.divider,
       alignItems: "center",
-      backgroundColor: "#fafafa",
+      backgroundColor: colors.paper,
     },
     classCardActive: {
       borderColor: PURPLE,
-      backgroundColor: "#f0f0f0",
+      backgroundColor: colors.surfaceMuted,
     },
     classLabel: {
       fontSize: 15,
       fontWeight: "bold",
-      color: "#555",
+      color: colors.inkSoft,
       marginBottom: 4,
     },
     classLabelActive: {
@@ -335,16 +338,16 @@ const makeStyles = (PURPLE: string) =>
     },
     classTagline: {
       fontSize: 11,
-      color: "#aaa",
+      color: colors.hint,
       textAlign: "center",
       marginBottom: 6,
     },
     classTaglineActive: {
-      color: "#666",
+      color: colors.textMuted,
     },
     classBonus: {
       fontSize: 10,
-      color: "#bbb",
+      color: colors.hint,
       textAlign: "center",
       fontStyle: "italic",
     },

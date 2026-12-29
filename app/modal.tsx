@@ -1,3 +1,5 @@
+import type { Palette } from "@/constants/Colors";
+import { useTheme } from "@/components/useTheme";
 import { Screen, Text, View } from "@/components/Themed";
 import Colors from "@/constants/Colors"; // Assuming you have a Colors file
 import { MAX_HABIT_TITLE_LENGTH, MAX_NOTES_LENGTH } from "@/utils/textLimits";
@@ -20,9 +22,10 @@ const RESET_OPTIONS = ["Daily", "Weekly", "Monthly"];
 
 export default function ModalScreen() {
   const { seasonColor, seasonDarkColor } = useSeason();
+  const { colors } = useTheme();
   const styles = useMemo(
-    () => makeStyles(seasonColor, seasonDarkColor),
-    [seasonColor, seasonDarkColor],
+    () => makeStyles(colors, seasonColor, seasonDarkColor),
+    [colors, seasonColor, seasonDarkColor],
   );
 
   const [title, setTitle] = React.useState("");
@@ -231,11 +234,11 @@ export default function ModalScreen() {
 }
 
 // app/modal.tsx - Place these styles at the bottom
-const makeStyles = (seasonColor: string, seasonDarkColor: string) =>
+const makeStyles = (colors: Palette, seasonColor: string, seasonDarkColor: string) =>
   StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: "#F0F0F0", // Light gray background
+      backgroundColor: colors.surfaceMuted, // Light gray background
     },
 
     // --- Input Section ---
@@ -264,7 +267,7 @@ const makeStyles = (seasonColor: string, seasonDarkColor: string) =>
     sectionTitle: {
       fontSize: 13,
       fontWeight: "bold",
-      color: "#A9A9A9",
+      color: colors.hint,
       marginBottom: 8,
     },
 
@@ -272,7 +275,7 @@ const makeStyles = (seasonColor: string, seasonDarkColor: string) =>
     controlRow: {
       flexDirection: "row",
       justifyContent: "space-between",
-      backgroundColor: "#fff",
+      backgroundColor: colors.surface,
       borderRadius: 10,
       overflow: "hidden",
     },
@@ -280,7 +283,7 @@ const makeStyles = (seasonColor: string, seasonDarkColor: string) =>
       flex: 1,
       alignItems: "center",
       paddingVertical: 20,
-      backgroundColor: "#fff",
+      backgroundColor: colors.surface,
     },
     activeControl: {
       backgroundColor: Colors.light.tint, // Active color (Purple tint)
@@ -298,7 +301,7 @@ const makeStyles = (seasonColor: string, seasonDarkColor: string) =>
     resetRow: {
       flexDirection: "row",
       justifyContent: "space-around",
-      backgroundColor: "#fff",
+      backgroundColor: colors.surface,
       borderRadius: 10,
       overflow: "hidden",
     },
@@ -322,7 +325,7 @@ const makeStyles = (seasonColor: string, seasonDarkColor: string) =>
     difficultyRow: {
       flexDirection: "row",
       justifyContent: "space-around",
-      backgroundColor: "#fff",
+      backgroundColor: colors.surface,
       borderRadius: 10,
       overflow: "hidden",
       paddingVertical: 10,
@@ -335,7 +338,7 @@ const makeStyles = (seasonColor: string, seasonDarkColor: string) =>
     difficultyLabel: {
       fontSize: 14,
       fontWeight: "600",
-      color: "#555",
+      color: colors.inkSoft,
     },
     starContainer: {
       flexDirection: "row",

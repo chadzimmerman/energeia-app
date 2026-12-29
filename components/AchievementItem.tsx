@@ -1,3 +1,5 @@
+import type { Palette } from "@/constants/Colors";
+import { useThemedStyles } from "@/components/useTheme";
 // components/AchievementItem.tsx
 
 import React from "react";
@@ -18,6 +20,7 @@ const AchievementItem: React.FC<AchievementItemProps> = ({
   isAchieved,
   onPress,
 }) => {
+  const styles = useThemedStyles(makeStyles);
   return (
     <TouchableOpacity
       style={[styles.itemContainer, !isAchieved && styles.lockedItem]}
@@ -38,47 +41,48 @@ const AchievementItem: React.FC<AchievementItemProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  itemContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    backgroundColor: "#fff",
-    marginBottom: 1,
-  },
-  lockedItem: {
-    backgroundColor: "#f9f9f9",
-  },
-  icon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    marginRight: 15,
-    resizeMode: "cover",
-    borderWidth: 1,
-    borderColor: "#E0E0E0",
-  },
-  lockedIcon: {
-    opacity: 0.35,
-  },
-  textContainer: {
-    flex: 1,
-    justifyContent: "center",
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: "#333",
-  },
-  description: {
-    fontSize: 12,
-    color: "#666",
-    marginTop: 2,
-  },
-  lockedText: {
-    color: "#bbb",
-  },
-});
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    itemContainer: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 12,
+      paddingHorizontal: 20,
+      backgroundColor: colors.surface,
+      marginBottom: 1,
+    },
+    lockedItem: {
+      backgroundColor: colors.paper,
+    },
+    icon: {
+      width: 48,
+      height: 48,
+      borderRadius: 24,
+      marginRight: 15,
+      resizeMode: "cover",
+      borderWidth: 1,
+      borderColor: colors.divider,
+    },
+    lockedIcon: {
+      opacity: 0.35,
+    },
+    textContainer: {
+      flex: 1,
+      justifyContent: "center",
+    },
+    title: {
+      fontSize: 16,
+      fontWeight: "bold",
+      color: colors.ink,
+    },
+    description: {
+      fontSize: 12,
+      color: colors.textMuted,
+      marginTop: 2,
+    },
+    lockedText: {
+      color: colors.hint,
+    },
+  });
 
 export default AchievementItem;

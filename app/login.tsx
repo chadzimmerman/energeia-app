@@ -1,3 +1,5 @@
+import type { Palette } from "@/constants/Colors";
+import { useTheme } from "@/components/useTheme";
 import { loginFormError, submitLoginForm, type AuthMode } from "@/utils/loginForm";
 import { useSeason } from "@/contexts/SeasonContext";
 import React, { useMemo, useState } from "react";
@@ -50,9 +52,10 @@ const COPY: Record<AuthMode, ModeCopy> = {
 
 export default function LoginScreen() {
   const { seasonColor, seasonDarkColor, loginBackground } = useSeason();
+  const { colors } = useTheme();
   const styles = useMemo(
-    () => makeStyles(seasonColor, seasonDarkColor),
-    [seasonColor, seasonDarkColor],
+    () => makeStyles(colors, seasonColor, seasonDarkColor),
+    [colors, seasonColor, seasonDarkColor],
   );
 
   const [mode, setMode] = useState<AuthMode>("login");
@@ -168,7 +171,7 @@ export default function LoginScreen() {
   );
 }
 
-const makeStyles = (seasonColor: string, seasonDarkColor: string) =>
+const makeStyles = (colors: Palette, seasonColor: string, seasonDarkColor: string) =>
   StyleSheet.create({
     background: {
       flex: 1,
@@ -188,18 +191,18 @@ const makeStyles = (seasonColor: string, seasonDarkColor: string) =>
     },
     subtitle: {
       fontSize: 14,
-      color: "#888",
+      color: colors.caption,
       marginTop: 4,
       textAlign: "center",
     },
     cardDivider: {
       height: StyleSheet.hairlineWidth,
-      backgroundColor: "#E0E0E0",
+      backgroundColor: colors.track,
       marginVertical: 16,
     },
     card: {
       width: "100%",
-      backgroundColor: "#fff",
+      backgroundColor: colors.surface,
       borderRadius: 16,
       padding: 24,
       shadowColor: "#000",
@@ -211,7 +214,7 @@ const makeStyles = (seasonColor: string, seasonDarkColor: string) =>
     cardTitle: {
       fontSize: 20,
       fontWeight: "bold",
-      color: "#333",
+      color: colors.ink,
       marginBottom: 20,
       textAlign: "center",
     },
@@ -255,7 +258,7 @@ const makeStyles = (seasonColor: string, seasonDarkColor: string) =>
     },
     resetSentText: {
       fontSize: 15,
-      color: "#444",
+      color: colors.ink,
       textAlign: "center",
       lineHeight: 22,
       marginBottom: 24,

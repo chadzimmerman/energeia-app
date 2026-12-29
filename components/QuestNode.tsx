@@ -1,39 +1,53 @@
+import type { Palette } from "@/constants/Colors";
+import { useTheme, useThemedStyles } from "@/components/useTheme";
 import React from "react";
 import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { projectStorageImage } from "@/utils/imageSource";
 import { describeQuest, type Quest, type QuestProgress } from "@/utils/questProgress";
 
-const ProgressBar = ({ progress, color }: { progress: number; color: string }) => (
-  <View
-    style={{
-      height: 10,
-      width: "100%",
-      backgroundColor: "#E0E0E0",
-      borderRadius: 5,
-      overflow: "hidden",
-    }}
-  >
+const ProgressBar = ({ progress, color }: { progress: number; color: string }) => {
+  const { colors } = useTheme();
+  return (
     <View
       style={{
-        height: "100%",
-        width: `${Math.min(Math.max(progress * 100, 0), 100)}%`,
-        backgroundColor: color,
+        height: 10,
+        width: "100%",
+        backgroundColor: colors.track,
+        borderRadius: 5,
+        overflow: "hidden",
       }}
-    />
-  </View>
-);
+    >
+      <View
+        style={{
+          height: "100%",
+          width: `${Math.min(Math.max(progress * 100, 0), 100)}%`,
+          backgroundColor: color,
+        }}
+      />
+    </View>
+  );
+};
 
-const PauseButton = ({ isPaused, onPress }: { isPaused: boolean; onPress: () => void }) => (
-  <TouchableOpacity style={[styles.pauseButton, isPaused && styles.pausedActive]} onPress={onPress}>
-    <Text style={{ color: "white" }}>{isPaused ? "Resume Quest" : "Pause Quest"}</Text>
-  </TouchableOpacity>
-);
+const PauseButton = ({ isPaused, onPress }: { isPaused: boolean; onPress: () => void }) => {
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <TouchableOpacity
+      style={[styles.pauseButton, isPaused && styles.pausedActive]}
+      onPress={onPress}
+    >
+      <Text style={{ color: "white" }}>{isPaused ? "Resume Quest" : "Pause Quest"}</Text>
+    </TouchableOpacity>
+  );
+};
 
-const CompletedBadge = () => (
-  <View style={styles.completedBadge}>
-    <Text style={{ color: "white", fontWeight: "bold" }}>Quest Complete!</Text>
-  </View>
-);
+const CompletedBadge = () => {
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <View style={styles.completedBadge}>
+      <Text style={{ color: "white", fontWeight: "bold" }}>Quest Complete!</Text>
+    </View>
+  );
+};
 
 interface QuestNodeProps {
   quest: Quest;
@@ -53,6 +67,7 @@ export default function QuestNode({
   onToggleExpand,
   onTogglePause,
 }: QuestNodeProps) {
+  const styles = useThemedStyles(makeStyles);
   const status = describeQuest(quest, progress);
 
   return (
@@ -100,53 +115,54 @@ export default function QuestNode({
   );
 }
 
-const styles = StyleSheet.create({
-  node: {
-    backgroundColor: "white",
-    borderRadius: 12,
-    padding: 15,
-    marginBottom: 15,
-    elevation: 2,
-  },
-  lockedNode: { opacity: 0.5 },
-  row: { flexDirection: "row", alignItems: "center" },
-  thumb: { width: 50, height: 50, borderRadius: 8, marginRight: 15 },
-  textContainer: { flex: 1 },
-  nodeTitle: { fontSize: 18, fontWeight: "bold" },
-  subtext: { color: "#666" },
-  progressSection: { marginTop: 15 },
-  descriptionBox: {
-    marginTop: 15,
-    padding: 10,
-    backgroundColor: "#f9f9f9",
-    borderRadius: 8,
-  },
-  storyText: { fontSize: 14, color: "#444", lineHeight: 20 },
-  pauseButton: {
-    marginTop: 10,
-    backgroundColor: "#E67E22",
-    padding: 8,
-    borderRadius: 5,
-    alignItems: "center",
-  },
-  pausedActive: { backgroundColor: "#2ECC71" },
-  completedBadge: {
-    marginTop: 10,
-    backgroundColor: "#3498DB",
-    padding: 8,
-    borderRadius: 5,
-    alignItems: "center",
-  },
-  lockOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.05)",
-    justifyContent: "center",
-    alignItems: "center",
-    zIndex: 1,
-    borderRadius: 12,
-  },
-  lockIcon: {
-    fontSize: 24,
-    opacity: 0.6,
-  },
-});
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    node: {
+      backgroundColor: colors.surface,
+      borderRadius: 12,
+      padding: 15,
+      marginBottom: 15,
+      elevation: 2,
+    },
+    lockedNode: { opacity: 0.5 },
+    row: { flexDirection: "row", alignItems: "center" },
+    thumb: { width: 50, height: 50, borderRadius: 8, marginRight: 15 },
+    textContainer: { flex: 1 },
+    nodeTitle: { fontSize: 18, fontWeight: "bold" },
+    subtext: { color: colors.textMuted },
+    progressSection: { marginTop: 15 },
+    descriptionBox: {
+      marginTop: 15,
+      padding: 10,
+      backgroundColor: colors.paper,
+      borderRadius: 8,
+    },
+    storyText: { fontSize: 14, color: colors.ink, lineHeight: 20 },
+    pauseButton: {
+      marginTop: 10,
+      backgroundColor: "#E67E22",
+      padding: 8,
+      borderRadius: 5,
+      alignItems: "center",
+    },
+    pausedActive: { backgroundColor: "#2ECC71" },
+    completedBadge: {
+      marginTop: 10,
+      backgroundColor: "#3498DB",
+      padding: 8,
+      borderRadius: 5,
+      alignItems: "center",
+    },
+    lockOverlay: {
+      ...StyleSheet.absoluteFillObject,
+      backgroundColor: "rgba(0,0,0,0.05)",
+      justifyContent: "center",
+      alignItems: "center",
+      zIndex: 1,
+      borderRadius: 12,
+    },
+    lockIcon: {
+      fontSize: 24,
+      opacity: 0.6,
+    },
+  });
