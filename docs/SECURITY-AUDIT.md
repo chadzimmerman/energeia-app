@@ -173,6 +173,9 @@ player-facing message.
 
 ### 5. Group membership cap is client-side only — **SQL provided**
 
+> 2026-12-27: group rules moved into database functions, in
+> `supabase/migrations/20261227000200_server_side_rules.sql` and `…000300…`.
+
 `monastery.tsx` counts members, compares against `MAX_MEMBERS = 4`, then writes
 `profiles.group_id`. Check-then-act again, and a direct write to `group_id`
 skips it entirely. Joining a group grants read access to every member's
@@ -217,6 +220,10 @@ worth not having.
 ternary that can only produce `"male"` or `"female"`.
 
 ### 7. Schema and RLS policies are not in version control — **open (issue #31)**
+
+> 2026-12-27: `20261227000100_baseline.sql` records the policies, grants and
+> triggers. Column types and three function bodies are still reconstructed, so
+> `supabase db pull` is still worth running. `npm run test:rls` tests the rules.
 
 This is the finding that makes several of the others unanswerable.
 

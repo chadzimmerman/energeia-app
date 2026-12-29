@@ -1,74 +1,46 @@
-import type { EmailOtpType } from "@supabase/supabase-js";
+import * as Linking from "expo-linking";
+
+// Supabase issues authorization codes as UUIDs.
+const AUTH_CODE = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /**
- * Decides what an incoming auth link is allowed to do.
+ * Reads an email link that returns to energeiaapp://auth/callback.
  *
- * Any page or app can open an energeiaapp:// link, so every value here is
- * written by whoever made the link and is treated that way.
+ * Returns null when the URL is not an auth callback at all, and a null code
+ * when it is one but carries nothing usable. The authorization code is the only
+ * credential accepted from a link, because it can only be redeemed together
+ * with the verifier this device stored when it made the request.
  */
+export function parseAuthCallback(url: string): { code: string | null } | null {
+  const { scheme, hostname, path, queryParams } = Linking.parse(url);
+  if (scheme !== "energeiaapp" || hostname !== "auth" || path !== "callback") return null;
 
-// Types Supabase can send on an email link. Anything else is ignored.
-const OTP_TYPES: readonly string[] = [
-  "signup",
-  "invite",
-  "magiclink",
-  "recovery",
-  "email_change",
-  "email",
-] satisfies EmailOtpType[];
-
-const isOtpType = (type: unknown): type is EmailOtpType =>
-  typeof type === "string" && OTP_TYPES.includes(type);
-
-export type AuthLink =
-  | { kind: "code"; code: string; isRecovery: boolean }
-  | { kind: "otp"; tokenHash: string; type: EmailOtpType; isRecovery: boolean };
-
-type LinkParams = Record<string, string | string[] | undefined>;
-
-export const isAuthCallback = (url: string) => url.includes("auth/callback");
+  const code = queryParams?.code;
+  return { code: typeof code === "string" && AUTH_CODE.test(code) ? code : null };
+}
 
 /**
- * Reads an auth link's parameters, or returns null for one to ignore.
+ * Whether a code exchange completed a password reset.
  *
- * Deliberately no implicit-flow branch. Reading access_token and refresh_token
- * out of the URL fragment and calling setSession() would accept tokens from
- * whoever wrote the link: any page can open
- * energeiaapp://auth/callback#access_token=... and silently sign the user into
- * an account the attacker controls, after which everything they log is written
- * into that account. The client pins flowType: 'pkce', so real links arrive as
- * ?code=.
+ * The client stores this next to the verifier when the reset is requested and
+ * returns it from the exchange, but leaves it out of its public types.
  */
-export function parseAuthLink(params: LinkParams | null | undefined): AuthLink | null {
-  const { code, token_hash: tokenHash, type } = params ?? {};
-  const isRecovery = type === "recovery";
-
-  if (typeof code === "string" && code) return { kind: "code", code, isRecovery };
-
-  // The type is checked against the known set rather than cast, so a crafted
-  // link cannot push an arbitrary string into verifyOtp.
-  if (typeof tokenHash === "string" && tokenHash && isOtpType(type)) {
-    return { kind: "otp", tokenHash, type, isRecovery };
-  }
-  return null;
+export function isRecoveryExchange(data: object): boolean {
+  return (data as { redirectType?: string | null }).redirectType === "PASSWORD_RECOVERY";
 }
 
 /** Why a link did not work, in words the player can act on. */
-export const LINK_FAILURE: Record<AuthLink["kind"], string> = {
-  code:
-    "This link could not be opened. It may have expired, or it may have been " +
-    "requested on a different device. Please request a new one.",
-  otp:
-    "This link could not be opened. It may have expired or already been used. " +
-    "Please request a new one.",
-};
+export const LINK_FAILURE =
+  "This link could not be opened. It may have expired or already been used, or it may " +
+  "have been requested on a different device. Please request a new one.";
 
 /**
  * Where the player has to be sent, or null if they are already in the right place.
  *
  * Someone recovering is held on the reset screen until the password is actually
  * changed, otherwise the reset silently turns into a plain sign-in and nothing
- * gets fixed.
+ * gets fixed. That screen is only for a recovery in progress, so finishing one
+ * leaves through here too.
  */
 export function authRedirect(
   hasSession: boolean,
@@ -77,5 +49,5 @@ export function authRedirect(
 ): "/login" | "/reset-password" | "/(tabs)" | null {
   if (!hasSession) return route === "login" ? null : "/login";
   if (isRecovering) return route === "reset-password" ? null : "/reset-password";
-  return route === "login" ? "/(tabs)" : null;
+  return route === "login" || route === "reset-password" ? "/(tabs)" : null;
 }

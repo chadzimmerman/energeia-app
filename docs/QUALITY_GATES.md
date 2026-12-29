@@ -24,6 +24,7 @@ something else in the other. `git push` runs the fast half through
 | Cooldown | `npm run cooldown` | the branch adds a package version under 7 days old | gate, CI |
 | Mutation | `npm run mutation:changed` | the score of the changed files is under the floor | CI on a PR |
 | Mutation, all | `npm run mutation` | the score of every mutated file is under the floor | nightly |
+| Policies | `npm run test:rls` | a client can reach a row or column it should not | by hand, needs Docker |
 | Secrets | gitleaks | a credential is anywhere in the history | CI |
 | Expo doctor | `npx expo-doctor` | the project config or native setup is broken | CI |
 | CodeQL | GitHub | the scan cannot run; findings go to the Security tab | CI, weekly |

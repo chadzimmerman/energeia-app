@@ -25,5 +25,13 @@ module.exports = {
     "./utils/": { statements: 99, branches: 98, functions: 100, lines: 99 },
     "./data/": { statements: 100, branches: 100, functions: 100, lines: 100 },
   },
-  testPathIgnorePatterns: ["/node_modules/", "/ios/", "/android/", "<rootDir>/.stryker-tmp/"],
+  testPathIgnorePatterns: [
+    "/node_modules/",
+    "/ios/",
+    "/android/",
+    "<rootDir>/.stryker-tmp/",
+    "<rootDir>/.claude/",
+  ],
+  // Other checkouts under .claude/worktrees hold copies of the same files.
+  modulePathIgnorePatterns: ["<rootDir>/.claude/"],
 };

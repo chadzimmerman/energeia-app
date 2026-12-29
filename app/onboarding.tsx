@@ -1,6 +1,7 @@
 import { supabase } from "@/utils/supabase";
 import { DUPLICATE_NAME_MESSAGE, isDuplicateNameError } from "@/utils/profileErrors";
 import { resolveCharacterImage } from "@/utils/resolveCharacterImage";
+import { MAX_USERNAME_LENGTH, validateUsername } from "@/utils/username";
 import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
 import {
@@ -25,6 +26,30 @@ const CLASS_OPTIONS: { id: PlayerClass; label: string; tagline: string; bonus: s
   { id: "Fighter", label: "Fighter", tagline: "Shield & sword", bonus: "+10% damage to bosses" },
   { id: "Noble", label: "Noble", tagline: "Wisdom & stewardship", bonus: "+10% Energeia earned" },
 ];
+
+/** Whether the typed name is the one the player already has. */
+async function isCurrentName(userId: string, typed: string): Promise<boolean> {
+  const { data } = await supabase
+    .from("profiles")
+    .select("username")
+    .eq("id", userId)
+    .maybeSingle();
+  return data?.username === typed.trim();
+}
+
+/**
+ * The name columns to save, or null if the name was refused and the player told.
+ *
+ * A player choosing a class again may keep a name from before the current rules,
+ * which leaves those columns as they are.
+ */
+async function nameColumns(userId: string, typed: string) {
+  const name = validateUsername(typed);
+  if (name.valid) return { username: name.username, handle: name.handle };
+  if (await isCurrentName(userId, typed)) return {};
+  Alert.alert(name.title, name.error);
+  return null;
+}
 
 export default function OnboardingScreen() {
   const { seasonColor } = useSeason();
@@ -52,15 +77,13 @@ export default function OnboardingScreen() {
       } = await supabase.auth.getSession();
       if (!session?.user) return;
 
-      const trimmedUsername = username.trim();
-      // Handle = lowercase, spaces replaced with underscores
-      const handle = trimmedUsername.toLowerCase().replace(/\s+/g, "_");
+      const name = await nameColumns(session.user.id, username);
+      if (!name) return;
 
       const { error } = await supabase
         .from("profiles")
         .update({
-          username: trimmedUsername,
-          handle,
+          ...name,
           player_class: selectedClass,
           character_image_path: `${selectedClass!.toLowerCase()}_${gender}`,
         })
@@ -119,7 +142,7 @@ export default function OnboardingScreen() {
           placeholderTextColor="rgba(0,0,0,0.3)"
           value={username}
           onChangeText={setUsername}
-          maxLength={30}
+          maxLength={MAX_USERNAME_LENGTH}
           autoCapitalize="words"
           autoCorrect={false}
         />

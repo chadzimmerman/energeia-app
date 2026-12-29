@@ -1,3 +1,4 @@
+import { spendItem } from "./spendItem";
 import { supabase } from "./supabase";
 
 /**
@@ -19,21 +20,16 @@ export async function resetCharacter(userId: string, scrollInventoryId: string):
     await supabase.from("user_inventory").update({ is_equipped: false }).in("id", classGearIds);
   }
 
-  await supabase
-    .from("profiles")
-    .update({
-      level: 1,
-      energeia_currency: 0,
-      current_energeia: 0,
-      // Both, or the next profile load derives max_health back up from the
-      // untouched base.
-      base_max_health: 100,
-      max_health: 100,
-      current_health: 100,
-      player_class: null,
-      character_image_path: null,
-    })
-    .eq("id", userId);
-
-  await supabase.from("user_inventory").delete().eq("id", scrollInventoryId);
+  await spendItem(userId, scrollInventoryId, {
+    level: 1,
+    energeia_currency: 0,
+    current_energeia: 0,
+    // Both, or the next profile load derives max_health back up from the
+    // untouched base.
+    base_max_health: 100,
+    max_health: 100,
+    current_health: 100,
+    player_class: null,
+    character_image_path: null,
+  });
 }

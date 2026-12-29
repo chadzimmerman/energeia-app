@@ -1,70 +1,75 @@
-import { LINK_FAILURE, authRedirect, isAuthCallback, parseAuthLink } from "../authLinks";
+import { LINK_FAILURE, authRedirect, isRecoveryExchange, parseAuthCallback } from "../authLinks";
 
-describe("isAuthCallback", () => {
-  it("accepts only the auth callback path", () => {
-    expect(isAuthCallback("energeiaapp://auth/callback?code=abc")).toBe(true);
-    expect(isAuthCallback("energeiaapp://settings?code=abc")).toBe(false);
-  });
-});
+// Linking.parse reads the dev-server host; a release build has none.
+jest.mock("expo-constants", () => ({
+  __esModule: true,
+  ...jest.requireActual("expo-constants"),
+  default: { expoConfig: { scheme: "energeiaapp" }, linkingUri: "" },
+}));
 
-describe("parseAuthLink", () => {
+const CODE = "3f2b8c1e-5d4a-4e6f-9a7b-0c1d2e3f4a5b";
+const CALLBACK = "energeiaapp://auth/callback";
+
+describe("parseAuthCallback", () => {
   it("reads a PKCE code", () => {
-    expect(parseAuthLink({ code: "abc" })).toEqual({
-      kind: "code",
-      code: "abc",
-      isRecovery: false,
+    expect(parseAuthCallback(`${CALLBACK}?code=${CODE}`)).toEqual({ code: CODE });
+  });
+
+  it.each([
+    `energeiaapp://settings?code=${CODE}`,
+    `energeiaapp://auth/other?code=${CODE}`,
+    `energeiaapp://other/callback?code=${CODE}`,
+    `energeiaapp://auth/callback/extra?code=${CODE}`,
+    `https://auth/callback?code=${CODE}`,
+  ])("ignores %s, which is not the auth callback", (url) => {
+    expect(parseAuthCallback(url)).toBeNull();
+  });
+
+  it("still checks the code when a link repeats it", () => {
+    expect(parseAuthCallback(`${CALLBACK}?code=${CODE}&code=x`)).toEqual({ code: null });
+  });
+
+  it("uses only the code when a link carries more", () => {
+    expect(parseAuthCallback(`${CALLBACK}?code=${CODE}&token_hash=h&type=signup`)).toEqual({
+      code: CODE,
     });
   });
 
-  it("marks a recovery link, so the reset screen follows", () => {
-    expect(parseAuthLink({ code: "abc", type: "recovery" })?.isRecovery).toBe(true);
-    expect(parseAuthLink({ token_hash: "h", type: "recovery" })?.isRecovery).toBe(true);
-  });
-
-  it.each(["signup", "invite", "magiclink", "recovery", "email_change", "email"])(
-    "accepts an emailed token of type %s",
+  it.each(["signup", "invite", "magiclink", "recovery", "email_change", "email", "sms", ""])(
+    "finds nothing usable in a token hash of type '%s'",
     (type) => {
-      expect(parseAuthLink({ token_hash: "h", type })).toEqual({
-        kind: "otp",
-        tokenHash: "h",
-        type,
-        isRecovery: type === "recovery",
-      });
+      expect(parseAuthCallback(`${CALLBACK}?token_hash=h&type=${type}`)).toEqual({ code: null });
     },
   );
 
-  it("prefers the code when a link carries both", () => {
-    expect(parseAuthLink({ code: "abc", token_hash: "h", type: "signup" })?.kind).toBe("code");
+  it.each([
+    "?access_token=a&refresh_token=r",
+    "?access_token=a&refresh_token=r&type=recovery",
+    "#access_token=a&refresh_token=r",
+  ])("never accepts session tokens from the link: %s", (rest) => {
+    expect(parseAuthCallback(`${CALLBACK}${rest}`)).toEqual({ code: null });
   });
 
-  it("ignores a token type Supabase does not send", () => {
-    expect(parseAuthLink({ token_hash: "h", type: "sms" })).toBeNull();
-    expect(parseAuthLink({ token_hash: "h", type: "" })).toBeNull();
-    expect(parseAuthLink({ token_hash: "h" })).toBeNull();
-  });
+  it.each(["", "?code=", "?code=abc", `?code=${CODE}0`, `?code=0${CODE}`])(
+    "finds nothing usable in empty or malformed parameters: '%s'",
+    (query) => {
+      expect(parseAuthCallback(`${CALLBACK}${query}`)).toEqual({ code: null });
+    },
+  );
+});
 
-  // The attack this guards against: a page opens the app with tokens of its own,
-  // and the player is signed in to an account somebody else controls.
-  it("never accepts session tokens from the link", () => {
-    expect(parseAuthLink({ access_token: "a", refresh_token: "r" })).toBeNull();
-    expect(parseAuthLink({ access_token: "a", refresh_token: "r", type: "recovery" })).toBeNull();
-  });
-
-  it("ignores empty, repeated and missing parameters", () => {
-    expect(parseAuthLink({ code: "" })).toBeNull();
-    expect(parseAuthLink({ code: ["a", "b"] })).toBeNull();
-    expect(parseAuthLink({ token_hash: "", type: "signup" })).toBeNull();
-    expect(parseAuthLink({ token_hash: ["a", "b"], type: "signup" })).toBeNull();
-    expect(parseAuthLink({ token_hash: "h", type: ["signup", "email"] })).toBeNull();
-    expect(parseAuthLink({})).toBeNull();
-    expect(parseAuthLink(null)).toBeNull();
+describe("isRecoveryExchange", () => {
+  it("is true only when the client says a password reset was completed", () => {
+    expect(isRecoveryExchange({ redirectType: "PASSWORD_RECOVERY" })).toBe(true);
+    expect(isRecoveryExchange({ redirectType: null })).toBe(false);
+    expect(isRecoveryExchange({})).toBe(false);
   });
 });
 
 describe("LINK_FAILURE", () => {
   it("tells the player to ask for another link, and why this one failed", () => {
-    expect(LINK_FAILURE.code).toMatch(/different device.*request a new one/i);
-    expect(LINK_FAILURE.otp).toMatch(/already been used.*request a new one/i);
+    expect(LINK_FAILURE).toMatch(/different device.*request a new one/i);
+    expect(LINK_FAILURE).toMatch(/already been used.*request a new one/i);
   });
 });
 
@@ -85,5 +90,9 @@ describe("authRedirect", () => {
   it("takes a signed-in player off login, and otherwise leaves them be", () => {
     expect(authRedirect(true, false, "login")).toBe("/(tabs)");
     expect(authRedirect(true, false, "(tabs)")).toBeNull();
+  });
+
+  it("takes a player off the reset screen when nothing is being recovered", () => {
+    expect(authRedirect(true, false, "reset-password")).toBe("/(tabs)");
   });
 });

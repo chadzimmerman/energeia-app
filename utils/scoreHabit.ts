@@ -138,11 +138,13 @@ async function loseRandomItem(userId: string): Promise<string | null> {
 
 /** Death: lose an item, the level and all energeia, and wake at full health. */
 async function die(press: Press, maxHealth: number, streak: number): Promise<ScoreResult> {
-  const lostItemName = await loseRandomItem(press.userId);
-  await supabase
+  const { error } = await supabase
     .from("profiles")
     .update({ level: 1, current_energeia: 0, energeia_currency: 0, current_health: maxHealth })
     .eq("id", press.userId);
+  if (error) throw error;
+
+  const lostItemName = await loseRandomItem(press.userId);
   await logPress(press, `Fallen. Streak: ${streak}`);
   return { died: true, lostItemName };
 }
