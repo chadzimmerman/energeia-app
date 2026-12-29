@@ -113,11 +113,12 @@ export function placeCard(
   const roomBelow = screen.height - safe.bottom - margin - below;
   const roomAbove = hole.y - gap - (safe.top + margin);
 
+  // If the card does not fit below, the side with more room wins. When the
+  // card fits above but not below, roomAbove is the larger of the two, so this
+  // also picks above without a separate check.
   let y: number;
   if (roomBelow >= card.height) {
     y = below;
-  } else if (roomAbove >= card.height) {
-    y = above;
   } else {
     y = roomBelow >= roomAbove ? below : above;
   }

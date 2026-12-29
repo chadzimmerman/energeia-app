@@ -153,6 +153,42 @@ describe("placeCard", () => {
     expect(y).toBe(144);
   });
 
+  it("centres exactly with top and bottom insets", () => {
+    // Top limit 59 + 20 = 79. Centred: 79 + (800 - 59 - 34 - 40 - 200) / 2 = 312.5.
+    const insets = { top: 59, bottom: 34, left: 0, right: 0 };
+    expect(placeCard(null, card, screen, insets).y).toBe(312.5);
+  });
+
+  it("goes below a hole when the card fits exactly in the room below", () => {
+    // Room below is 800 - 20 - 580 = 200, exactly the card height.
+    const hole = { x: 100, y: 524, width: 50, height: 40 };
+    expect(placeCard(hole, card, screen, noInsets).y).toBe(580);
+  });
+
+  it("measures the room below with the bottom inset and margin", () => {
+    // Room below is 800 - 40 - 20 - 580 = 160, which is less than 200, so the card goes above.
+    const insets = { top: 0, bottom: 40, left: 0, right: 0 };
+    const hole = { x: 100, y: 524, width: 50, height: 40 };
+    expect(placeCard(hole, card, screen, insets).y).toBe(524 - 16 - 200);
+  });
+
+  it("clamps a card below the hole to the bottom limit that respects the inset", () => {
+    // Below the hole the card would start at 156. Bottom limit is 800 - 40 - 20 - 700 = 40.
+    const tall = { width: 300, height: 700 };
+    const insets = { top: 0, bottom: 40, left: 0, right: 0 };
+    const hole = { x: 100, y: 100, width: 50, height: 40 };
+    expect(placeCard(hole, tall, screen, insets).y).toBe(40);
+  });
+
+  it("picks the side with more room, comparing exact ties as below", () => {
+    // Top inset 10 gives top limit 30. Room below and room above are both 339.
+    const tall = { width: 300, height: 600 };
+    const insets = { top: 10, bottom: 0, left: 0, right: 0 };
+    const hole = { x: 100, y: 385, width: 50, height: 40 };
+    // Below is 441, clamped to the bottom limit 800 - 20 - 600 = 180.
+    expect(placeCard(hole, tall, screen, insets).y).toBe(180);
+  });
+
   it("never covers the hole when the card fits on one side", () => {
     const hole = { x: 100, y: 300, width: 50, height: 40 };
     const { y } = placeCard(hole, card, screen, noInsets);
