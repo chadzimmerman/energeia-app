@@ -4,6 +4,7 @@ import { supabase } from "@/utils/supabase";
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Text as ThemedText } from "@/components/Themed";
 import QuestNode from "@/components/QuestNode";
 import { isQuestLocked, type ProgressByQuest, type Quest } from "@/utils/questProgress";
 import { progressWithFirstQuestStarted } from "@/utils/questStart";
@@ -102,7 +103,7 @@ export default function JourneyScreen() {
   if (loading)
     return (
       <View style={styles.container}>
-        <Text>Loading your journey...</Text>
+        <ThemedText>Loading your journey...</ThemedText>
       </View>
     );
 
