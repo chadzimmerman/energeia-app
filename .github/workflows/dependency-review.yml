@@ -25,3 +25,7 @@ jobs:
       - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: high
+          # Same two build-time node-forge advisories allowlisted in audit-ci.jsonc.
+          # The fix (#65) is blocked by the 7-day cooldown until about 2027-01-03.
+          # Remove this line when that merges.
+          allow-ghsas: GHSA-9qhm-wq3j-j774, GHSA-q5xr-2c22-5qfr
