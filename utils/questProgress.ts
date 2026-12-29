@@ -57,7 +57,7 @@ export function describeQuest(quest: Quest, progress: QuestProgress | undefined)
   const tally = `${Math.min(count, goal)}/${goal}`;
 
   if (quest.quest_type === "fight") {
-    return { isCompleted: false, ratio, text: `⚔️ ${tally} HP dealt`, barColor: "#E74C3C" };
+    return { isCompleted: false, ratio, text: `${tally} HP dealt`, barColor: "#E74C3C" };
   }
   return {
     isCompleted: false,
