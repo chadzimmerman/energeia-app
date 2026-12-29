@@ -1,6 +1,6 @@
 -- ============================================================
 -- STORY TEXT POLISH: replace developer notes with in-story hints
--- NOT YET APPLIED. The owner runs this in the SQL editor.
+-- APPLIED to the live database on 2026-12-29 (by hand in the SQL editor).
 --
 -- Three seasonal story rows (ids 1, 2, 3) still carry design notes that
 -- players can read ("(Mechanic: ...)", "The Lesson: ...", "the player must
