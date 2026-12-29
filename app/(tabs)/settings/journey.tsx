@@ -8,19 +8,20 @@ import { Text as ThemedText } from "@/components/Themed";
 import QuestNode from "@/components/QuestNode";
 import { isQuestLocked, type ProgressByQuest, type Quest } from "@/utils/questProgress";
 import { progressWithFirstQuestStarted } from "@/utils/questStart";
+import { classQuestKey } from "@/utils/classQuestKey";
 
 const CLASS_LABELS: Record<string, string> = {
   monk: "Monk",
   fighter: "Fighter",
   princess: "Princess",
-  nobleman: "Noble",
+  noble: "Noble",
 };
 
 const CLASS_DESCRIPTIONS: Record<string, string> = {
   monk: "The path of theosis — through silence, fasting, and noetic warfare.",
   fighter: "The way of the warrior — discipline, courage, and righteous battle.",
   princess: "The crown of humility — service, generosity, and ancient wisdom.",
-  nobleman: "The burden of the throne — just rule, stewardship, and righteous sovereignty.",
+  noble: "The burden of the throne — just rule, stewardship, and righteous sovereignty.",
 };
 
 /** This class's quest line and the player's progress through it. */
@@ -75,7 +76,10 @@ export default function JourneyScreen() {
       return;
     }
 
-    const { quests, progress } = await loadClassQuests(session.user.id, playerClass);
+    const { quests, progress } = await loadClassQuests(
+      session.user.id,
+      classQuestKey(playerClass) ?? "",
+    );
     setQuests(quests);
     setUserProgress(progress);
     setLoading(false);
@@ -116,12 +120,14 @@ export default function JourneyScreen() {
       </View>
     );
 
+  const classKey = classQuestKey(userClass) ?? "";
+
   return (
     <ScrollView style={styles.container}>
       {/* Class header */}
       <View style={styles.classHeader}>
-        <Text style={styles.classTitle}>{CLASS_LABELS[userClass] ?? userClass} Quest Line</Text>
-        <Text style={styles.classDescription}>{CLASS_DESCRIPTIONS[userClass] ?? ""}</Text>
+        <Text style={styles.classTitle}>{CLASS_LABELS[classKey] ?? userClass} Quest Line</Text>
+        <Text style={styles.classDescription}>{CLASS_DESCRIPTIONS[classKey] ?? ""}</Text>
       </View>
 
       {quests.map((quest, index) => (

@@ -57,7 +57,7 @@
 
 <header>
   <h1>Energeia – Privacy Policy</h1>
-  <p>Effective Date: March 23, 2026 &nbsp;|&nbsp; Last Updated: March 23, 2026</p>
+  <p>Effective Date: December 29, 2026 &nbsp;|&nbsp; Last Updated: December 29, 2026</p>
 </header>
 
 <main>
@@ -67,43 +67,52 @@
     <section>
       <h2>1. Overview</h2>
       <p>
-        Energeia ("we," "our," or "the app") is a habit-tracking role-playing game developed by Chad Zimmerman.
-        We are committed to protecting your privacy. This policy explains what information we collect,
-        how we use it, and your rights regarding that information.
+        Energeia ("we," "our," or "the app") is a habit-tracking role-playing game developed by Chad Zimmerman,
+        an individual developer. We are committed to protecting your privacy. This policy explains what information
+        we collect, how we use it, where it is stored, and your rights regarding that information.
       </p>
       <p>
-        We do not sell, rent, or share your personal data with third parties for advertising or marketing purposes.
+        We do not sell your personal information, and we do not share it for advertising or marketing purposes.
       </p>
     </section>
 
     <section>
       <h2>2. Information We Collect</h2>
-      <p>We collect only what is necessary to provide the app experience:</p>
+      <p>We collect only what the app needs to work:</p>
       <ul>
         <li>
-          <strong>Account Information:</strong> A username and password you create when setting up your character.
-          These are stored securely and used only to identify your account within the app.
+          <strong>Account Information:</strong> The email address you enter when you sign up or log in. Your email
+          is used to log in, to send the signup confirmation link, and to send password reset links. Your password
+          is handled by Supabase Authentication; we never see it in plain text. The app keeps your login session in
+          secure storage on your device so you stay signed in.
         </li>
         <li>
-          <strong>Habit &amp; Progress Data:</strong> The habits you create, your completion history,
-          streaks, character level, inventory items, and other in-game progress. This data is tied to
-          your account so your journey is preserved across sessions.
+          <strong>Profile Information:</strong> The username and handle you choose, your character's class (Monk,
+          Fighter, or Noble), the character appearance you pick during setup, your level, health, experience (XP),
+          in-game Energeia currency, subscription status, the names you give animals in your stable, your account
+          ID, and the date your account was created.
         </li>
         <li>
-          <strong>Anonymous User ID:</strong> An automatically generated anonymous identifier used
-          internally to associate your data with your account. This is not linked to any external identity.
+          <strong>Habit &amp; Progress Data:</strong> The habits you create, your completion logs, the free-text
+          notes you attach to habits or logs, streaks, achievements, story and quest progress, pets, and inventory
+          items. This data is tied to your account so your progress is kept across sessions.
+          <em>Please don't put sensitive or personal information (such as health details, passwords, or details
+          about other people) in habit titles or notes.</em>
         </li>
         <li>
-          <strong>Device Information:</strong> Basic device and operating system information may be
-          collected automatically by our infrastructure provider (Supabase) for security and
-          service operation purposes.
+          <strong>Group Information:</strong> If you join or create a group in the Monastery, we store your
+          membership and the group's name and invite code. See section 4 for what other players can see.
+        </li>
+        <li>
+          <strong>Feedback:</strong> The messages you send through "Send Feedback" or "Report a Bug" on the
+          About screen. Your account ID is attached to each message.
         </li>
       </ul>
-      <p>We do <strong>not</strong> collect:</p>
+      <p>We do <strong>not</strong> ask for or collect:</p>
       <ul>
-        <li>Your real name, email address, or phone number (unless you choose to provide one for support)</li>
+        <li>Your real name or phone number</li>
         <li>Location data</li>
-        <li>Payment card information (all payments are handled entirely by Apple)</li>
+        <li>Payment card information</li>
         <li>Health or biometric data</li>
         <li>Contacts or calendar access</li>
       </ul>
@@ -115,18 +124,38 @@
       <ul>
         <li>Provide and maintain your in-game account and progress</li>
         <li>Sync your data across sessions and devices</li>
-        <li>Respond to support requests if you contact us</li>
-        <li>Improve app stability and performance</li>
+        <li>Run groups and group quests</li>
+        <li>Send the signup confirmation and password reset emails</li>
+        <li>Respond to support requests and act on feedback you send</li>
       </ul>
       <p>We do not use your data for advertising, profiling, or any purpose beyond operating the app.</p>
     </section>
 
     <section>
-      <h2>4. Data Storage &amp; Security</h2>
+      <h2>4. Groups and What Other Players Can See</h2>
       <p>
-        Your data is stored securely using <strong>Supabase</strong>, a cloud database platform
-        that implements industry-standard encryption at rest and in transit (TLS/SSL).
-        Row-level security policies ensure that each user can only access their own data.
+        Members of your group can see your handle, class, level, health, XP, character image, and your group's
+        quest progress.
+      </p>
+      <p>
+        Our database rules are not yet as tight as we want. Today they technically allow other group members to
+        read your full profile record, including your username and subscription fields. Group names and invite
+        codes can also currently be seen by other signed-in players. We are tightening this so that only what the
+        group screen needs is visible, and a server update that does this is pending. Until it ships, please avoid
+        putting personal information in your username or other profile details.
+      </p>
+    </section>
+
+    <section>
+      <h2>5. Data Storage &amp; Security</h2>
+      <p>
+        Your account and game data are stored with <strong>Supabase</strong>, a hosted database and authentication
+        platform, in the <strong>United States</strong> (Oregon, us-west-2). Supabase handles your login credentials
+        and sends the app's sign-in and account emails through its email service.
+      </p>
+      <p>
+        Our hosting provider may log IP addresses and device information in its standard server and authentication
+        logs. We do not currently keep scheduled database backups.
       </p>
       <p>
         Supabase's privacy policy can be found at
@@ -135,86 +164,79 @@
     </section>
 
     <section>
-      <h2>5. In-App Purchases &amp; Subscriptions</h2>
+      <h2>6. In-App Purchases &amp; Subscriptions</h2>
       <p>
-        Energeia offers optional in-app purchases and subscriptions (such as premium content
-        or subscriber-exclusive features) through the <strong>Apple App Store</strong>.
+        Energeia does not currently take payments in the app. The in-game market is paid for with
+        Energeia currency earned through play. The Subscription screen shows a "coming soon" message
+        and does not charge anyone. If real-money purchases are added, this policy will be updated
+        before they launch.
       </p>
-      <ul>
-        <li>
-          All payment transactions are processed entirely by Apple. We never see or store your
-          payment card details or billing information.
-        </li>
-        <li>
-          Apple's handling of payment data is governed by
-          <a href="https://www.apple.com/legal/privacy/" target="_blank">Apple's Privacy Policy</a>.
-        </li>
-        <li>
-          You may restore previous purchases at any time using the "Restore Purchases" option
-          in the app's Settings screen.
-        </li>
-        <li>
-          Subscriptions auto-renew unless cancelled at least 24 hours before the end of the
-          current billing period. You can manage or cancel subscriptions in your
-          Apple ID account settings.
-        </li>
-      </ul>
+      <p>
+        The "Restore Purchases" option in Settings currently explains how to contact us for help.
+      </p>
     </section>
 
     <section>
-      <h2>6. Third-Party Services</h2>
+      <h2>7. Third-Party Services</h2>
       <p>We use the following third-party services to operate the app:</p>
       <ul>
         <li>
-          <strong>Supabase</strong> – database, authentication, and storage.
+          <strong>Supabase</strong> – database, authentication, and sign-in email (account login, emails, and game data).
           (<a href="https://supabase.com/privacy" target="_blank">Privacy Policy</a>)
         </li>
         <li>
-          <strong>Apple App Store</strong> – app distribution and payment processing.
+          <strong>Apple App Store</strong> – app distribution.
           (<a href="https://www.apple.com/legal/privacy/" target="_blank">Privacy Policy</a>)
         </li>
       </ul>
       <p>
-        We do not integrate any advertising networks, analytics trackers (e.g. Google Analytics,
-        Firebase, Mixpanel), or social media SDKs.
+        The app does not include advertising, analytics, or tracking SDKs, and we do not sell your personal
+        information to anyone.
       </p>
     </section>
 
     <section>
-      <h2>7. Data Retention &amp; Deletion</h2>
+      <h2>8. Data Retention &amp; Deletion</h2>
+      <p>We keep your data until you delete your account.</p>
       <p>
-        We retain your account and progress data for as long as your account is active.
-        You may permanently delete your account and all associated data at any time using
-        the <strong>"Delete Account"</strong> option in the app's Settings screen.
-        Deletion is immediate and irreversible.
+        You can delete your account at any time with the <strong>"Delete Account"</strong> option in the app's
+        Settings screen (Caution section). Deletion is immediate and permanent. It removes your login, profile,
+        habits, habit notes and logs, inventory, achievements, story and quest progress, feedback you sent, and
+        join-attempt records. Groups you created that still have other members remain, and ownership passes to one
+        of those members. Groups you created with no other members are removed.
       </p>
-    </section>
-
-    <section>
-      <h2>8. Children's Privacy</h2>
       <p>
-        Energeia is not directed at children under the age of 13. We do not knowingly collect
-        personal information from children under 13. If you believe a child has provided us
-        with personal information, please contact us and we will delete it promptly.
+        We do not currently keep scheduled database backups. Our hosting provider (Supabase) may keep operational
+        logs for a limited time.
       </p>
     </section>
 
     <section>
-      <h2>9. Your Rights</h2>
+      <h2>9. Children's Privacy</h2>
+      <p>
+        Energeia is intended for ages 13 and over. We do not knowingly collect personal information from children
+        under 13. If we learn that an account belongs to a child under 13, we will delete that account. If you
+        believe a child has provided us with personal information, please contact us and we will delete it promptly.
+      </p>
+    </section>
+
+    <section>
+      <h2>10. Your Rights</h2>
       <p>Depending on your location, you may have the right to:</p>
       <ul>
         <li>Access the personal data we hold about you</li>
         <li>Request correction of inaccurate data</li>
-        <li>Request deletion of your data (available directly in-app)</li>
+        <li>Request deletion of your data (available directly in-app at any time)</li>
         <li>Object to or restrict certain processing</li>
       </ul>
       <p>
-        To exercise any of these rights, contact us at the address below.
+        To exercise any of these rights, email us at the address below. Ask for a copy, a correction, or a
+        deletion, and we will respond within 30 days.
       </p>
     </section>
 
     <section>
-      <h2>10. Changes to This Policy</h2>
+      <h2>11. Changes to This Policy</h2>
       <p>
         We may update this Privacy Policy from time to time. When we do, we will update the
         "Last Updated" date at the top of this page. Continued use of the app after any changes
@@ -223,12 +245,13 @@
     </section>
 
     <section>
-      <h2>11. Contact Us</h2>
+      <h2>12. Contact Us</h2>
       <p>
-        If you have any questions or concerns about this Privacy Policy, please contact us at:
+        If you have any questions or concerns about this Privacy Policy, or want to make a request about your data,
+        please contact us at:
       </p>
       <p>
-        <strong>Chad Zimmerman</strong><br />
+        <strong>Chad Zimmerman</strong> (individual developer)<br />
         Email: <a href="mailto:chadzimmerman.codes@gmail.com">chadzimmerman.codes@gmail.com</a>
       </p>
     </section>

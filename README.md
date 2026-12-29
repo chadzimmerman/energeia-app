@@ -23,14 +23,14 @@ choices earned.
 
 ## What it does
 
-- **Four character classes** with distinct stat bonuses. A Monk earns more experience, a Noble earns more currency.
+- **Three character classes** (Monk, Fighter, Noble) with distinct stat bonuses. A Monk earns more experience, a Noble earns more currency.
 - **Four-state habit logging.** Complete, tempted, failed, or skipped. The middle state matters, and most trackers do not have it.
 - **Streaks on daily, weekly, or monthly cycles.** Each frequency defines "kept the streak" differently.
 - **Layered equipment.** Five slots composite onto the character sprite in a fixed render order.
 - **A stable of animal companions**, renamable, drawn from 14 pixel-art species.
 - **Seasonal quest arcs.** Four story lines, three parts each, with items that drop on habit completion.
 - **Death and resurrection.** Zero health resets your progress. The theme carries the mechanic.
-- **26 achievements**, granted server-side.
+- **27 achievements**, recorded per account and granted by the app when their conditions are met.
 - **Seasonal theming.** The entire palette, header art, and splash screen change with the meteorological season.
 
 ## Scope
@@ -39,12 +39,12 @@ choices earned.
 |---|---|
 | **Application code** | ~13,900 lines across TypeScript, TSX, and SQL |
 | **Routes** | 25 screens on Expo Router, file-based routing |
-| **Backend** | 13 Postgres tables on Supabase, row level security on every one |
+| **Backend** | 15 Postgres tables on Supabase (14 in the migrations, plus `app_config`), row level security on every one |
 | **Art pipeline** | 171 pixel-art sprites, statically resolved for the bundler |
 | **Platform** | Expo SDK 55, React 19.2, React Native 0.83 |
-| **Tests** | 610 across 38 suites. 99% of statements on the logic layer, 87% on components and context |
+| **Tests** | 835 across 55 suites. 99% of statements on the logic layer, 87% on components and context |
 | **CI** | Format, lint, types, complexity, coverage, mutation, dependency, and secret checks on every pull request |
-| **Built by** | One engineer, 70 commits, ESLint clean |
+| **Built by** | One engineer, 164 commits on `development`, ESLint clean |
 
 ---
 
@@ -160,15 +160,18 @@ of an empty box, so an older install degrades rather than breaks.
 ### Authorization lives in Postgres
 
 Supabase exposes the database to the client directly. Row level security is the
-authorization boundary, not application code. Every one of the 13 tables carries
-policies, and a user reaches only their own rows.
+authorization boundary, not application code. Every one of the 15 tables has row
+level security enabled. Most rows are reachable only by their owner. Group
+members are the exception: through the group rules they can read each other's
+limited profile and group data, and those rules are being tightened.
 
-Server-authoritative grants follow from that. `grantAchievement` writes to
-`user_achievements` under policy rather than trusting a client-side check.
+Achievements are not server-authoritative. `utils/grantAchievement.ts` upserts
+into `user_achievements` from the client, under the signed-in user's own policy.
+The database checks who is writing, not whether the achievement was earned.
 
 ### Testing the part that can be wrong quietly
 
-Most of the 610 tests are on the logic layer. The streak engine alone has 36, because it is
+Most of the 835 tests are on the logic layer. The streak engine alone has 36, because it is
 the function most able to be wrong without anyone noticing: a miscounted streak
 looks to a user like the app forgot their progress, and there is no error to
 report.
@@ -252,5 +255,6 @@ reset, because the item and quest tables changed shape between builds.
 | Platform | iOS first, Android to follow |
 | Backend | Deployed |
 
-Source is private while the app is in beta. Available to hiring managers on
-request.
+The source is public. The quality gates that run on every change (lint, type
+checks, tests, mutation testing, and complexity limits) are documented in
+[docs/QUALITY_GATES.md](docs/QUALITY_GATES.md).

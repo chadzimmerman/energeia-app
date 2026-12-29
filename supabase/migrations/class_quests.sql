@@ -28,7 +28,7 @@ INSERT INTO items_master (name, description, type, required_class, cost, is_in_m
 VALUES (
   'Labarum of Constantine',
   'The Chi-Rho standard carried into battle by an emperor who believed. Passed only to those who have learned to rule without cruelty.',
-  'equippable', 'nobleman', 0, false, true, 'class_noble', 'placeholder'
+  'equippable', 'noble', 0, false, true, 'class_noble', 'placeholder'
 );
 
 -- Step 3: Tag existing class quest reward items with their pseudo-season
@@ -152,29 +152,29 @@ VALUES
   'The Weight of the Seal',
   'Your steward places a stack of petitions on the table. "My lord, they have been waiting." Twenty judgments await your seal. Each one is someone''s life. Rule well.',
   'The petitioners leave. Your chamberlain looks at you differently. "Word has already reached the next province," he says.',
-  1, 20, 'judgment rendered', 'collection', null, 50, 'class_noble', true, 'class', 'nobleman'
+  1, 20, 'judgment rendered', 'collection', null, 50, 'class_noble', true, 'class', 'noble'
 ),
 (
   'The Tithe',
   'The bishop arrives with his ledger and sets it open without preamble. "A lord who takes and does not give is not ruling — he is consuming. Render the tithe fifteen times."',
   'The bishop closes his ledger. Your hall feels, somehow, more open than it did before.',
-  2, 15, 'tithe rendered', 'collection', null, 75, 'class_noble', true, 'class', 'nobleman'
+  2, 15, 'tithe rendered', 'collection', null, 75, 'class_noble', true, 'class', 'noble'
 ),
 (
   'The Rebellion',
   'A rival lord has stirred up your serfs with old grievances — some fair, some poisoned. You ride out without an army. Force would end it quickly and badly. Earn their trust back instead.',
   'The rival disappears south by nightfall. Your serfs do not cheer — but they do not flee. One old farmer meets your eyes. That is enough.',
-  3, 280, null, 'fight', 3, 100, 'class_noble', true, 'class', 'nobleman'
+  3, 280, null, 'fight', 3, 100, 'class_noble', true, 'class', 'noble'
 ),
 (
   'The King''s Test',
   'The king summons you. He does not explain. In the throne room, surrounded by men who want things, you are asked simply to give counsel — twenty times, honestly, even when it costs you.',
   'The session ends. Most of the other lords are angry with you. The king is not. He says only: "You may go." That is higher praise than you expected.',
-  4, 20, 'wise counsel given', 'collection', null, 150, 'class_noble', true, 'class', 'nobleman'
+  4, 20, 'wise counsel given', 'collection', null, 150, 'class_noble', true, 'class', 'noble'
 ),
 (
   'The Labarum',
   'A foreign prince has crossed the border. You are asked to lead the defense — not as a soldier, but as a sovereign. You carry the old standard into the field. Your men watch to see if you believe in what you''re holding.',
   'Peace returns. You bring the standard back to the hall and hang it without ceremony. The Labarum of Constantine was not won today — it was only recognized. You have always been carrying it.',
-  5, 350, null, 'fight', 3, 200, 'class_noble', true, 'class', 'nobleman'
+  5, 350, null, 'fight', 3, 200, 'class_noble', true, 'class', 'noble'
 );
