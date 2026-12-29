@@ -4,6 +4,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import ItemsTab from "@/app/(tabs)/items-tab";
 import {
   installSupabaseMock,
+  rpcCalls,
+  setRpcError,
   setSession,
   setTable,
   setWriteError,
@@ -104,5 +106,48 @@ describe.each([
     await pressOnBread(button, () => mockRefresh.mockRejectedValue(new Error("offline")));
     expect(alert).toHaveBeenCalledTimes(1);
     expect(alert).toHaveBeenCalledWith("Could Not Refresh", expect.stringMatching(/was saved/));
+  });
+});
+
+describe("the Beeswax Candle", () => {
+  const candle = {
+    id: "candle",
+    name: "Beeswax Candle",
+    type: "consumable",
+    base_energeia_cost: 77,
+    image_path: "beeswax-candle",
+    flavor_text: "Warm light.",
+    description: "Lights the way.",
+    hidden_stat_type: "energeia",
+    hidden_buff_value: 2,
+    buff_hours: 24,
+  };
+
+  beforeEach(() => setTable("user_inventory", [{ id: "row-1", item: candle }]));
+
+  const pressUse = async (beforePress = () => {}) => {
+    render(<ItemsTab />);
+    fireEvent.press(await screen.findByText("77"));
+    beforePress();
+    await act(async () => fireEvent.press(screen.getByText("Use")));
+  };
+
+  it("uses one server call and writes nothing directly", async () => {
+    await pressUse();
+    expect(rpcCalls()).toEqual([["use_consumable", { inventory_id: "row-1" }]]);
+    expect(writesTo("profiles")).toEqual([]);
+    expect(writesTo("user_inventory")).toEqual([]);
+    expect(mockRefresh).toHaveBeenCalled();
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  it("says it could not confirm the use and refreshes when the call fails", async () => {
+    setRpcError("use_consumable", new Error("offline"));
+    await pressUse();
+    expect(alert).toHaveBeenCalledWith(
+      "Check Your Bag",
+      expect.stringMatching(/could not confirm/),
+    );
+    expect(mockRefresh).toHaveBeenCalled();
   });
 });

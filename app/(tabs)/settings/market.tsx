@@ -171,6 +171,7 @@ const MarketDetailsModal: React.FC<{
                   item.hiddenBonus.stat,
                   item.hiddenBonus.buff,
                   bonusLabel(item.hiddenBonus),
+                  item.buffHours,
                 )}
               </ThemedText>
             </View>

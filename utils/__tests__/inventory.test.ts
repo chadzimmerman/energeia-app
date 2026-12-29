@@ -93,6 +93,7 @@ describe("groupInventory", () => {
         requiredClass: "monk",
         requiredGender: "female",
         hiddenBonus: { stat: "health", buff: 5 },
+        buffHours: null,
       },
     ]);
   });
@@ -191,7 +192,31 @@ describe("consumableEffect", () => {
   });
 });
 
+describe("buffHours on inventory items", () => {
+  it("carries the buff duration from the master row, and null when there is none", () => {
+    const [candle] = groupInventory(
+      [row("candle", { type: "consumable", buff_hours: 24 })],
+      () => image,
+    );
+    const [bread] = groupInventory([row("bread", { type: "consumable" })], () => image);
+    expect(candle.buffHours).toBe(24);
+    expect(bread.buffHours).toBeNull();
+  });
+});
+
 describe("bonusCaption", () => {
+  it("names the hours and the +1/+1 for a timed buff item", () => {
+    expect(bonusCaption("consumable", "energeia", 2, "+2 Bonus XP per Habit", 24)).toBe(
+      "+1 XP and +1 coin per habit for 24 hours when used",
+    );
+  });
+
+  it("keeps the instant wording when there is no buff duration", () => {
+    expect(bonusCaption("consumable", "health", 15, "+15 Max Health", null)).toBe(
+      "+15 Health when used",
+    );
+  });
+
   it("says when used for a consumable, which is spent once", () => {
     expect(bonusCaption("consumable", "energeia", 2, "+2 Bonus XP per Habit")).toBe(
       "+2 Energeia when used",

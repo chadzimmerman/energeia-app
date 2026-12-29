@@ -290,3 +290,57 @@ describe("refusing a press", () => {
     expect(advanceQuest).toHaveBeenCalled();
   });
 });
+
+describe("the candle buff", () => {
+  // The fake clock is 2026-04-15 09:00 local.
+  const in1Hour = new Date(2026, 3, 15, 10).toISOString();
+  const an1HourAgo = new Date(2026, 3, 15, 8).toISOString();
+
+  it("pays one extra energeia and one extra coin on a positive press", async () => {
+    profile({ buff_until: in1Hour });
+    await up();
+    expect(writesTo("profiles")[0].payload).toMatchObject({
+      current_energeia: 14,
+      energeia_currency: 9,
+    });
+  });
+
+  it("does not pay the extra on a negative press", async () => {
+    profile({ buff_until: in1Hour });
+    await down();
+    expect(writesTo("profiles")[0].payload).toEqual({
+      current_health: 42,
+      current_energeia: 5,
+      level: 1,
+      energeia_currency: 5,
+    });
+  });
+
+  it("stacks on top of equipped gear", async () => {
+    profile({ buff_until: in1Hour });
+    setTable("user_inventory", [gear("energeia", 2), gear("currency", 4)]);
+    await up();
+    expect(writesTo("profiles")[0].payload).toMatchObject({
+      current_energeia: 16,
+      energeia_currency: 13,
+    });
+  });
+
+  it("pays nothing extra once the buff has run out", async () => {
+    profile({ buff_until: an1HourAgo });
+    await up();
+    expect(writesTo("profiles")[0].payload).toMatchObject({
+      current_energeia: 13,
+      energeia_currency: 8,
+    });
+  });
+
+  it("asks for the buff end time when it reads the profile", async () => {
+    await up();
+    const [read] = queriesTo("profiles");
+    expect(read).toContainEqual(["eq", "id", "user-1"]);
+    expect(
+      read.some(([name, value]) => name === "select" && String(value).includes("buff_until")),
+    ).toBe(true);
+  });
+});

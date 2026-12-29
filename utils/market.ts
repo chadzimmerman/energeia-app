@@ -38,6 +38,7 @@ export interface ItemRow {
   set_group: string | null;
   stage_order: number | null;
   prerequisite_set_group: string | null;
+  buff_hours?: number | null;
 }
 
 export interface MarketItem {
@@ -61,6 +62,7 @@ export interface MarketItem {
   set_group: string | null;
   stage_order: number | null;
   prerequisite_set_group: string | null;
+  buffHours: number | null;
 }
 
 export interface CharacterSetGroup {
@@ -163,6 +165,7 @@ function toMarketItem(row: ItemRow, imageSource: ImageSourcePropType, lock: Lock
     set_group: row.set_group,
     stage_order: row.stage_order,
     prerequisite_set_group: row.prerequisite_set_group,
+    buffHours: row.buff_hours ?? null,
   };
 }
 

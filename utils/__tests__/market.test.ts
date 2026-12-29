@@ -137,6 +137,16 @@ describe("stageLock", () => {
   });
 });
 
+describe("buffHours on market items", () => {
+  it("carries the buff duration through, and null when there is none", () => {
+    const player = { ownedIds: [], level: 1 };
+    const [timed] = sectionItems([row("candle", { buff_hours: 24 })], player, "spring").regular;
+    const [plain] = sectionItems([row("bread")], player, "spring").regular;
+    expect(timed.buffHours).toBe(24);
+    expect(plain.buffHours).toBeNull();
+  });
+});
+
 describe("sectionItems", () => {
   const player = { ownedIds: ["owned"], level: 5 };
   const spring = "Spring (Mar–May)";
@@ -197,6 +207,7 @@ describe("sectionItems", () => {
       description: "",
       season: null,
       hiddenBonus: { stat: "health", buff: 5 },
+      buffHours: null,
       set_group: null,
       stage_order: null,
       prerequisite_set_group: null,

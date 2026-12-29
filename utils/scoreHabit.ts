@@ -9,6 +9,7 @@ import {
   scoreAchievements,
   statChange,
   streakAfter,
+  withBuff,
   type Direction,
   type GearBonus,
   type ScoredProfile,
@@ -78,7 +79,7 @@ async function readProfile(userId: string): Promise<ScoredProfile> {
   const { data, error } = await supabase
     .from("profiles")
     .select(
-      "current_health, max_health, base_max_health, current_energeia, level, energeia_currency, player_class",
+      "current_health, max_health, base_max_health, current_energeia, level, energeia_currency, player_class, buff_until",
     )
     .eq("id", userId)
     .single();
@@ -166,7 +167,10 @@ export async function scoreHabit(
   const streak = streakAfter(direction, habit.streak_level, counted);
 
   const profile = await readProfile(userId);
-  const gear = direction === "up" ? await readGearBonus(userId) : NO_GEAR;
+  const gear =
+    direction === "up"
+      ? withBuff(await readGearBonus(userId), profile.buff_until, press.now)
+      : NO_GEAR;
   const change = statChange(habit.difficulty, direction, habit.streak_level);
   const update = applyStatChange(profile, change, gear);
 
