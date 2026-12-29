@@ -358,13 +358,9 @@ const MarketGrid: React.FC<{
         <Text style={marketStyles.dialogueText}>{seasonDialogue}</Text>
       </View>
 
+      <MarketSection title={seasonLabel} items={items.seasonal} onSelectItem={onSelectItem} />
       <MarketSection
-        title={`★ ${seasonLabel}`}
-        items={items.seasonal}
-        onSelectItem={onSelectItem}
-      />
-      <MarketSection
-        title={`⚔ Character Sets — ${seasonLabel}`}
+        title={`Character Sets — ${seasonLabel}`}
         groups={sets.seasonal}
         onSelectItem={onSelectItem}
       />
@@ -373,7 +369,7 @@ const MarketGrid: React.FC<{
       <MarketSection title="Character Progression" groups={sets.base} onSelectItem={onSelectItem} />
       {/* Subscriber / out-of-season section */}
       <MarketSection
-        title="★ Subscriber Exclusives"
+        title="Subscriber Exclusives"
         groups={sets.subscriber}
         items={items.subscriber}
         onSelectItem={onSelectItem}
@@ -717,7 +713,7 @@ const makeMarketStyles = (colors: Palette) =>
       paddingTop: 20,
       paddingBottom: 8,
       borderBottomWidth: 1,
-      borderBottomColor: "#E8D5A3",
+      borderBottomColor: colors.divider,
     },
     sectionHeaderText: {
       fontSize: 16,

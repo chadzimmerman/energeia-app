@@ -71,13 +71,12 @@ export default function QuestNode({
   const status = describeQuest(quest, progress);
 
   return (
-    <View style={[styles.node, isLocked && styles.lockedNode]}>
-      {isLocked && (
-        <View style={styles.lockOverlay}>
-          <Text style={styles.lockIcon}>🔒</Text>
-        </View>
-      )}
-      <TouchableOpacity disabled={isLocked} onPress={onToggleExpand}>
+    <View style={styles.node}>
+      <TouchableOpacity
+        disabled={isLocked}
+        onPress={onToggleExpand}
+        style={isLocked && styles.lockedContent}
+      >
         <View style={styles.row}>
           <Image
             source={
@@ -92,6 +91,12 @@ export default function QuestNode({
           </View>
         </View>
       </TouchableOpacity>
+
+      {isLocked && (
+        <View style={styles.lockOverlay} pointerEvents="none">
+          <Text style={styles.lockIcon}>🔒</Text>
+        </View>
+      )}
 
       {!isLocked && (
         <View style={styles.progressSection}>
@@ -124,7 +129,7 @@ const makeStyles = (colors: Palette) =>
       marginBottom: 15,
       elevation: 2,
     },
-    lockedNode: { opacity: 0.5 },
+    lockedContent: { opacity: 0.22 },
     row: { flexDirection: "row", alignItems: "center" },
     thumb: { width: 50, height: 50, borderRadius: 8, marginRight: 15 },
     textContainer: { flex: 1 },
@@ -163,6 +168,6 @@ const makeStyles = (colors: Palette) =>
     },
     lockIcon: {
       fontSize: 24,
-      opacity: 0.6,
+      opacity: 0.35,
     },
   });

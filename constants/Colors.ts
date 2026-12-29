@@ -110,7 +110,7 @@ const dark: Palette = {
   goldSoft: "#3B3422",
   goldSoftBorder: "#6B5A2E",
   goldInk: "#F4C95D",
-  woodInk: "#F5DEB3",
+  woodInk: "#ECEAF4",
   lilacSoft: "#2B2A44",
   greenSoft: "#1F3A2C",
   redSoft: "#3D2228",
