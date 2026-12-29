@@ -67,10 +67,14 @@ beforeEach(() => {
 
 afterEach(() => jest.restoreAllMocks());
 
+// The first render in a cold Jest run (no transform cache, as on CI) takes about
+// two seconds, past findByText's one-second default, so the bag is waited for longer.
+const FIRST_RENDER = { timeout: 5000 };
+
 /** Opens the bread, and presses one of its buttons. */
 const pressOnBread = async (button: "Sell" | "Use", beforePress = () => {}) => {
   render(<ItemsTab />);
-  fireEvent.press(await screen.findByText("31"));
+  fireEvent.press(await screen.findByText("31", {}, FIRST_RENDER));
   beforePress();
   await act(async () => fireEvent.press(screen.getByText(button)));
 };
@@ -127,7 +131,7 @@ describe("the Beeswax Candle", () => {
 
   const pressUse = async (beforePress = () => {}) => {
     render(<ItemsTab />);
-    fireEvent.press(await screen.findByText("77"));
+    fireEvent.press(await screen.findByText("77", {}, FIRST_RENDER));
     beforePress();
     await act(async () => fireEvent.press(screen.getByText("Use")));
   };
