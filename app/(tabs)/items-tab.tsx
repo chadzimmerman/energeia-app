@@ -7,6 +7,7 @@ import { useSeason } from "@/contexts/SeasonContext";
 import { resolveCharacterImage } from "@/utils/resolveCharacterImage";
 import { resolveItemImage, resolveCharacterSetImage } from "@/utils/resolveItemImage";
 import {
+  bonusCaption,
   consumableEffect,
   groupInventory,
   isWearable,
@@ -128,8 +129,12 @@ const ItemDetailsModal: React.FC<{
           {item.hiddenBonus.buff > 0 && (
             <View style={modalStyles.hiddenBonusBox}>
               <ThemedText style={modalStyles.hiddenBonusText}>
-                +{item.hiddenBonus.buff}{" "}
-                {STAT_LABELS[item.hiddenBonus.stat] ?? item.hiddenBonus.stat} when equipped
+                {bonusCaption(
+                  item.type,
+                  item.hiddenBonus.stat,
+                  item.hiddenBonus.buff,
+                  `+${item.hiddenBonus.buff} ${STAT_LABELS[item.hiddenBonus.stat] ?? item.hiddenBonus.stat}`,
+                )}
               </ThemedText>
             </View>
           )}

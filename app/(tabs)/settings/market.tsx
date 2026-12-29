@@ -17,6 +17,7 @@ import {
   type StageProgress,
 } from "@/utils/market";
 import { purchaseItem } from "@/utils/marketPurchase";
+import { bonusCaption } from "@/utils/inventory";
 import { genderFromCharacterPath } from "@/utils/playerIdentity";
 import { getCurrentSeason } from "@/utils/seasons";
 import ItemPicture from "@/components/ItemPicture";
@@ -165,7 +166,12 @@ const MarketDetailsModal: React.FC<{
           {item.hiddenBonus.buff > 0 && (
             <View style={modalStyles.hiddenBonusBox}>
               <ThemedText style={modalStyles.hiddenBonusText}>
-                {bonusLabel(item.hiddenBonus)} when equipped
+                {bonusCaption(
+                  item.type,
+                  item.hiddenBonus.stat,
+                  item.hiddenBonus.buff,
+                  bonusLabel(item.hiddenBonus),
+                )}
               </ThemedText>
             </View>
           )}
