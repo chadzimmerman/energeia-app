@@ -229,4 +229,10 @@ describe("bonusCaption", () => {
       "+3 Bonus XP per Habit when equipped",
     );
   });
+
+  it("does not give a timed buff's wording to an equippable with a duration", () => {
+    expect(bonusCaption("equippable", "defense", 5, "+5 Defense", 24)).toBe(
+      "+5 Defense when equipped",
+    );
+  });
 });
