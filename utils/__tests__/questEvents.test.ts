@@ -60,7 +60,7 @@ describe("advanceQuest, collecting", () => {
     activeQuest();
     await advanceQuest("user-1", scorer);
     expect(lastUpdate()).toEqual({ current_count: 3, is_completed: false, completed_at: null });
-    expect(shown).toEqual(["✨ You found a Bead! (3/10)"]);
+    expect(shown).toEqual(["You found a Bead! (3/10)"]);
   });
 
   it.each([
@@ -110,7 +110,7 @@ describe("advanceQuest, fighting", () => {
     roll(MISS);
     await advanceQuest("user-1", scorer);
     expect(lastUpdate()).toMatchObject({ current_count: 7 });
-    expect(shown).toEqual(["⚔️ You dealt 5 damage! (7/100 HP dealt)"]);
+    expect(shown).toEqual(["You dealt 5 damage! (7/100 HP dealt)"]);
     expect(queriesTo("user_inventory")).toEqual([]);
   });
 
@@ -168,7 +168,7 @@ describe("finishing a quest part", () => {
     // Equipment is for the final part only.
     expect(writesTo("user_inventory")).toEqual([]);
     expect(shown).toEqual([
-      "🏆 Quest Part Complete!\nYou earned 50 Energeia. Check your Storyline tab!",
+      "Quest Part Complete!\nYou earned 50 Energeia. Check your Storyline tab!",
     ]);
   });
 
@@ -192,7 +192,7 @@ describe("finishing a quest part", () => {
         { onConflict: "user_id, item_master_id", ignoreDuplicates: true },
       ],
     ]);
-    expect(shown[0]).toContain("\n✨ You received: Cloak!");
+    expect(shown[0]).toContain("\nYou received: Cloak!");
   });
 
   it("finishes without equipment when there is none for the player", async () => {
@@ -240,7 +240,7 @@ describe("takeBossAttack", () => {
 
     expect(writesTo("profiles")).toEqual([{ op: "update", payload: { current_health: 46 } }]);
     expect(lastUpdate()).toEqual({ last_boss_attack_date: "2026-04-15" });
-    expect(shown).toEqual(["⚔️ The Dragon attacks!\nYou took 4 damage!"]);
+    expect(shown).toEqual(["The Dragon attacks!\nYou took 4 damage!"]);
     expect(queriesTo("profiles").at(-1)).toContainEqual(["eq", "id", "user-1"]);
     expect(queriesTo("user_story_progress").at(-1)).toContainEqual(["eq", "id", "progress-1"]);
   });
@@ -337,7 +337,7 @@ describe("rollForScroll", () => {
       ]),
     );
     expect(Alert.alert).toHaveBeenCalledWith(
-      "📜 Help Wanted!",
+      "Help Wanted!",
       expect.stringContaining("Check your inventory!"),
     );
   });

@@ -104,8 +104,8 @@ async function completeQuestPart(userId: string, story: any): Promise<string> {
   const hasNextPart = await startNextPart(userId, story);
   const itemName = hasNextPart ? null : await grantClassReward(userId, story.season);
 
-  const itemLine = itemName ? `\n✨ You received: ${itemName}!` : "";
-  return `🏆 Quest Part Complete!\nYou earned ${story.reward_energeia} Energeia.${itemLine} Check your Storyline tab!`;
+  const itemLine = itemName ? `\nYou received: ${itemName}!` : "";
+  return `Quest Part Complete!\nYou earned ${story.reward_energeia} Energeia.${itemLine} Check your Storyline tab!`;
 }
 
 /** Moves the active quest along after a positive press. */
@@ -142,8 +142,8 @@ export async function advanceQuest(userId: string, scorer: Scorer): Promise<void
     if (updateError) return;
 
     if (isFinished) alert(await completeQuestPart(userId, story));
-    else if (isFight) alert(`⚔️ You dealt ${increment} damage! (${count}/${goal} HP dealt)`);
-    else alert(`✨ You found a ${story.required_item_name}! (${count}/${goal})`);
+    else if (isFight) alert(`You dealt ${increment} damage! (${count}/${goal} HP dealt)`);
+    else alert(`You found a ${story.required_item_name}! (${count}/${goal})`);
   } catch (e) {
     console.error("Story drop error:", e);
   }
@@ -214,7 +214,7 @@ export async function takeBossAttack(userId: string): Promise<void> {
       .update({ last_boss_attack_date: todayKey })
       .eq("id", fight.id);
 
-    alert(`⚔️ The ${title} attacks!\nYou took ${damage} damage!${redNote(reds)}`);
+    alert(`The ${title} attacks!\nYou took ${damage} damage!${redNote(reds)}`);
   } catch (e) {
     console.error("Boss attack error:", e);
   }
@@ -252,7 +252,7 @@ export async function rollForScroll(userId: string): Promise<void> {
   }
 
   Alert.alert(
-    "📜 Help Wanted!",
+    "Help Wanted!",
     "You found a notice from the town center — someone needs help at the old healer's cottage. Check your inventory!",
   );
 }

@@ -42,7 +42,7 @@ describe("describeQuest", () => {
     expect(describeQuest(quest({ quest_type: "fight" }), progress())).toEqual({
       isCompleted: false,
       ratio: 0.25,
-      text: "⚔️ 10/40 HP dealt",
+      text: "10/40 HP dealt",
       barColor: "#E74C3C",
     });
   });
