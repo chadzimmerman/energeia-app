@@ -6,6 +6,13 @@ which covered database configuration rather than application code.
 
 Findings are ordered by what an attacker gets, not by how hard they are to fix.
 
+> **Status (2026-12-29): point-in-time audit, partly superseded.** This is the
+> record of the 2026-08-26 client audit. The server-side rules migration
+> (`supabase/migrations/20261227000200_server_side_rules.sql`, PR #56, merged) and
+> the group step (`supabase/migrations/20261227000300_group_functions_only.sql`)
+> have since changed several conclusions. Items marked **superseded** below say
+> what changed. The current state of the database is in the migrations, not here.
+
 ---
 
 ## The shape of the problem
@@ -19,8 +26,11 @@ and by design — but it means every guarantee has to hold against someone
 calling the REST API directly with that key, not just against someone using
 the app.
 
-**There is no server-side application logic.** Every table is written directly
-from the client. There are no RPCs and no edge functions. So for anything the
+**There is no server-side application logic.** *(Superseded 2026-12-29: the
+database now has functions for group membership, group quests and account
+deletion, and profile writes are checked by triggers. There are still no edge
+functions. The rest of this paragraph describes the August state.)* Every table
+was written directly from the client at the time of the audit. So for anything the
 game needs to be true — you paid for that item, you earned that Energeia, that
 habit is yours — the only enforcement available is an RLS policy. Where a rule
 is expressed as an `if` in a `.tsx` file, it is a UI convenience, not a control.
@@ -171,10 +181,17 @@ Also worth noting: `handle` is derived from `username`, so "Chad Z" and "Chad_Z"
 are distinct usernames that collide on `handle`. Both indexes map to the same
 player-facing message.
 
-### 5. Group membership cap is client-side only — **SQL provided**
+### 5. Group membership cap is client-side only — **superseded (fixed by migrations)**
 
 > 2026-12-27: group rules moved into database functions, in
 > `supabase/migrations/20261227000200_server_side_rules.sql` and `…000300…`.
+>
+> **Superseded (2026-12-29):** the cap is enforced by the `join_group` function
+> and a member-count trigger, not by the app. Group rows are readable only by
+> their members once step 2 (`…000300…`) is applied, and the two always-true
+> policies named below were removed by step 1 and step 2. The text below is the
+> August description, kept for the record. Note that step 2 must be applied
+> after the app release that calls the functions.
 
 `monastery.tsx` counts members, compares against `MAX_MEMBERS = 4`, then writes
 `profiles.group_id`. Check-then-act again, and a direct write to `group_id`
@@ -219,11 +236,16 @@ worth not having.
 `playerGender` interpolation next to it was already safe: it is the result of a
 ternary that can only produce `"male"` or `"female"`.
 
-### 7. Schema and RLS policies are not in version control — **open (issue #31)**
+### 7. Schema and RLS policies are not in version control — **partly superseded (issue #31)**
 
 > 2026-12-27: `20261227000100_baseline.sql` records the policies, grants and
 > triggers. Column types and three function bodies are still reconstructed, so
 > `supabase db pull` is still worth running. `npm run test:rls` tests the rules.
+>
+> **Superseded (2026-12-29):** the policies, grants and functions are now in
+> the migrations in `supabase/migrations/`, so the "not in version control" claim
+> below no longer holds. The open part is that the baseline is reconstructed,
+> so `supabase db pull` against the live project is still the check to run.
 
 This is the finding that makes several of the others unanswerable.
 
@@ -267,6 +289,11 @@ value item in this document.
 - **Feedback accepts a null `user_id`.** `about.tsx` inserts with
   `session?.user.id ?? null`. If the RLS insert policy allows anonymous rows this
   is spammable, and there is no length cap on `message`.
+  **Superseded (2026-12-29):** anonymous access is revoked and the insert policy
+  requires `auth.uid() = user_id`, so a null `user_id` is rejected.
+  `feedback_message_length` caps `message` at 4000 characters, in
+  `20261227000200_server_side_rules.sql` §5. The CHECK is added NOT VALID, so
+  feedback written before it is not rechecked.
 - **Self-inflicted data wipe is reachable.** `utils/migrations.ts` keys off
   `profiles.data_version`, a client-writable column. Setting it back to 0 re-runs
   the alpha→beta wipe. Only affects the user's own account, so this is a
