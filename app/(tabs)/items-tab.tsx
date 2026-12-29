@@ -1,10 +1,13 @@
+import type { Palette } from "@/constants/Colors";
+import { useThemedStyles } from "@/components/useTheme";
 import CharacterStats from "@/components/CharacterStats";
-import { Text as ThemedText, View as ThemedView } from "@/components/Themed";
+import { Card, Screen, Text as ThemedText } from "@/components/Themed";
 import { supabase } from "@/utils/supabase";
 import { useSeason } from "@/contexts/SeasonContext";
 import { resolveCharacterImage } from "@/utils/resolveCharacterImage";
 import { resolveItemImage, resolveCharacterSetImage } from "@/utils/resolveItemImage";
 import {
+  bonusCaption,
   consumableEffect,
   groupInventory,
   isWearable,
@@ -84,6 +87,7 @@ const ItemDetailsModal: React.FC<{
   handleSell: (item: Item) => Promise<void>; // New prop
   handleUseEquip: (item: Item) => Promise<void>; // New prop
 }> = ({ isVisible, item, onClose, playerEnergeia, handleSell, handleUseEquip }) => {
+  const modalStyles = useThemedStyles(makeModalStyles);
   if (!item) return null;
 
   // Use the handlers passed from the parent
@@ -98,7 +102,7 @@ const ItemDetailsModal: React.FC<{
   return (
     <Modal transparent={true} visible={isVisible} animationType="fade" onRequestClose={onClose}>
       <TouchableOpacity style={modalStyles.overlay} activeOpacity={1} onPress={onClose}>
-        <ThemedView style={modalStyles.modalView} onStartShouldSetResponder={() => true}>
+        <Card style={modalStyles.modalView} onStartShouldSetResponder={() => true}>
           {/* Top Currency Display (Energeia) */}
           <View style={modalStyles.currencyDisplay}>
             <View style={modalStyles.currencyChip}>
@@ -125,8 +129,12 @@ const ItemDetailsModal: React.FC<{
           {item.hiddenBonus.buff > 0 && (
             <View style={modalStyles.hiddenBonusBox}>
               <ThemedText style={modalStyles.hiddenBonusText}>
-                +{item.hiddenBonus.buff}{" "}
-                {STAT_LABELS[item.hiddenBonus.stat] ?? item.hiddenBonus.stat} when equipped
+                {bonusCaption(
+                  item.type,
+                  item.hiddenBonus.stat,
+                  item.hiddenBonus.buff,
+                  `+${item.hiddenBonus.buff} ${STAT_LABELS[item.hiddenBonus.stat] ?? item.hiddenBonus.stat}`,
+                )}
               </ThemedText>
             </View>
           )}
@@ -159,7 +167,7 @@ const ItemDetailsModal: React.FC<{
               </View>
             </TouchableOpacity>
           </View>
-        </ThemedView>
+        </Card>
       </TouchableOpacity>
     </Modal>
   );
@@ -169,6 +177,7 @@ const ItemDetailsModal: React.FC<{
  * Renders a single item card with its image, price, and lock status.
  */
 const ItemCard: React.FC<{ item: Item; onPress: (item: Item) => void }> = ({ item, onPress }) => {
+  const styles = useThemedStyles(makeStyles);
   return (
     <TouchableOpacity
       style={[
@@ -188,10 +197,10 @@ const ItemCard: React.FC<{ item: Item; onPress: (item: Item) => void }> = ({ ite
         </View>
       )}
 
-      <ThemedView style={styles.priceContainer}>
+      <Card style={styles.priceContainer}>
         <View style={styles.coinIcon} />
         <ThemedText style={styles.priceText}>{item.energeiaNumber}</ThemedText>
-      </ThemedView>
+      </Card>
     </TouchableOpacity>
   );
 };
@@ -217,6 +226,7 @@ const ItemGrid: React.FC<{
   inventory: Item[];
   playerEnergeia: number;
 }> = ({ onSelectItem, inventory, playerEnergeia }) => {
+  const styles = useThemedStyles(makeStyles);
   const sections = INVENTORY_SECTIONS.map((s) => ({
     ...s,
     items: inventory.filter((i) => getItemSection(i) === s.key),
@@ -258,6 +268,7 @@ const ItemGrid: React.FC<{
 // --- MAIN TAB SCREEN (UPDATED) ---
 
 export default function ItemsTabScreen() {
+  const styles = useThemedStyles(makeStyles);
   const { seasonBackground } = useSeason();
   const router = useRouter();
   const [selectedItem, setSelectedItem] = useState<Item | null>(null);
@@ -495,15 +506,15 @@ export default function ItemsTabScreen() {
 
   if (loading || !profile) {
     return (
-      <ThemedView style={styles.container}>
+      <Screen style={styles.container}>
         <ActivityIndicator size="large" color="#0000ff" style={styles.loading} />
         <ThemedText style={styles.text}>Loading Inventory...</ThemedText>
-      </ThemedView>
+      </Screen>
     );
   }
 
   return (
-    <ThemedView style={styles.container}>
+    <Screen style={styles.container}>
       {/* 1. Character Stats Header (Using live profile data) */}
       <CharacterStats
         backgroundImageSource={seasonBackground}
@@ -541,318 +552,320 @@ export default function ItemsTabScreen() {
         handleSell={handleSell}
         handleUseEquip={handleUseEquip}
       />
-    </ThemedView>
+    </Screen>
   );
 }
 
 // --- STYLES (ADDED equippedBorder) ---
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  // ADDED: Style for equipped items
-  equippedBorder: {
-    borderColor: "#2ECC71",
-    borderWidth: 3,
-    elevation: 4,
-    shadowColor: "#2ECC71",
-    shadowOpacity: 0.8,
-  },
-  unusableCard: {
-    opacity: 0.35,
-  },
-  gridContainer: {
-    flex: 1,
-    paddingHorizontal: 10,
-    backgroundColor: "transparent",
-  },
-  gridContent: {
-    paddingBottom: 20,
-  },
-  sectionHeader: {
-    marginHorizontal: 10,
-    marginTop: 18,
-    marginBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(0,0,0,0.08)",
-    paddingBottom: 6,
-  },
-  sectionHeaderText: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#888",
-    textTransform: "uppercase",
-    letterSpacing: 1.2,
-  },
-  itemGridWrap: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    marginHorizontal: 10,
-  },
-  currencyRow: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    marginTop: 12,
-    marginBottom: 15,
-    marginRight: 10,
-  },
-  currencyChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#fff",
-    borderRadius: 999,
-    paddingVertical: 5,
-    paddingHorizontal: 12,
-    marginLeft: 8,
-    borderWidth: 1,
-    borderColor: "#eee",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 1,
-    elevation: 2,
-  },
-  currencyText: {
-    marginLeft: 4,
-    fontWeight: "600",
-    color: "#333",
-    fontSize: 14,
-  },
-  itemCard: {
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#eee",
-    marginBottom: 20,
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingTop: 15,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 2,
-  },
-  itemImage: {
-    width: "70%",
-    height: "60%",
-    marginBottom: 5,
-  },
-  priceContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#FBE8B5",
-    paddingHorizontal: 15,
-    paddingVertical: 4,
-    borderRadius: 999,
-    marginBottom: 15,
-    borderWidth: 1,
-    borderColor: "#FBD28B",
-  },
-  coinIcon: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: "#FFC800",
-    marginRight: 5,
-  },
-  priceText: {
-    fontSize: 14,
-    fontWeight: "bold",
-    color: "#A06E00",
-  },
-  lockIconContainer: {
-    position: "absolute",
-    top: 5,
-    right: 5,
-    backgroundColor: "rgba(255, 255, 255, 0.9)",
-    borderRadius: 10,
-    padding: 3,
-    borderWidth: 1,
-    borderColor: "#ccc",
-  },
-  lockIcon: {
-    fontSize: 14,
-  },
-  loading: {
-    marginTop: 50,
-  },
-  text: {
-    marginTop: 10,
-    fontSize: 16,
-    textAlign: "center",
-    color: "#666",
-  },
-  emptyState: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 30,
-    paddingTop: 60,
-  },
-  emptyStateText: {
-    fontSize: 18,
-    fontWeight: "600",
-    color: "#555",
-    textAlign: "center",
-    marginBottom: 8,
-  },
-  emptyStateSubtext: {
-    fontSize: 14,
-    color: "#999",
-    textAlign: "center",
-  },
-  stackBadge: {
-    position: "absolute",
-    top: 5,
-    right: 5,
-    backgroundColor: "rgba(0,0,0,0.6)",
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 10,
-  },
-  stackText: {
-    color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "bold",
-  },
-});
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+    },
+    // ADDED: Style for equipped items
+    equippedBorder: {
+      borderColor: "#2ECC71",
+      borderWidth: 3,
+      elevation: 4,
+      shadowColor: "#2ECC71",
+      shadowOpacity: 0.8,
+    },
+    unusableCard: {
+      opacity: 0.35,
+    },
+    gridContainer: {
+      flex: 1,
+      paddingHorizontal: 10,
+      backgroundColor: "transparent",
+    },
+    gridContent: {
+      paddingBottom: 20,
+    },
+    sectionHeader: {
+      marginHorizontal: 10,
+      marginTop: 18,
+      marginBottom: 10,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+      paddingBottom: 6,
+    },
+    sectionHeaderText: {
+      fontSize: 13,
+      fontWeight: "700",
+      color: colors.caption,
+      textTransform: "uppercase",
+      letterSpacing: 1.2,
+    },
+    itemGridWrap: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "space-between",
+      marginHorizontal: 10,
+    },
+    currencyRow: {
+      flexDirection: "row",
+      justifyContent: "flex-end",
+      marginTop: 12,
+      marginBottom: 15,
+      marginRight: 10,
+    },
+    currencyChip: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: colors.surface,
+      borderRadius: 999,
+      paddingVertical: 5,
+      paddingHorizontal: 12,
+      marginLeft: 8,
+      borderWidth: 1,
+      borderColor: colors.divider,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.1,
+      shadowRadius: 1,
+      elevation: 2,
+    },
+    currencyText: {
+      marginLeft: 4,
+      fontWeight: "600",
+      color: colors.ink,
+      fontSize: 14,
+    },
+    itemCard: {
+      backgroundColor: colors.surface,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.divider,
+      marginBottom: 20,
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingTop: 15,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.05,
+      shadowRadius: 2,
+      elevation: 2,
+    },
+    itemImage: {
+      width: "70%",
+      height: "60%",
+      marginBottom: 5,
+    },
+    priceContainer: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.goldSoft,
+      paddingHorizontal: 15,
+      paddingVertical: 4,
+      borderRadius: 999,
+      marginBottom: 15,
+      borderWidth: 1,
+      borderColor: colors.goldSoftBorder,
+    },
+    coinIcon: {
+      width: 10,
+      height: 10,
+      borderRadius: 5,
+      backgroundColor: "#FFC800",
+      marginRight: 5,
+    },
+    priceText: {
+      fontSize: 14,
+      fontWeight: "bold",
+      color: colors.goldInk,
+    },
+    lockIconContainer: {
+      position: "absolute",
+      top: 5,
+      right: 5,
+      backgroundColor: colors.surface,
+      borderRadius: 10,
+      padding: 3,
+      borderWidth: 1,
+      borderColor: colors.borderStrong,
+    },
+    lockIcon: {
+      fontSize: 14,
+    },
+    loading: {
+      marginTop: 50,
+    },
+    text: {
+      marginTop: 10,
+      fontSize: 16,
+      textAlign: "center",
+      color: colors.textMuted,
+    },
+    emptyState: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingHorizontal: 30,
+      paddingTop: 60,
+    },
+    emptyStateText: {
+      fontSize: 18,
+      fontWeight: "600",
+      color: colors.inkSoft,
+      textAlign: "center",
+      marginBottom: 8,
+    },
+    emptyStateSubtext: {
+      fontSize: 14,
+      color: colors.textSubtle,
+      textAlign: "center",
+    },
+    stackBadge: {
+      position: "absolute",
+      top: 5,
+      right: 5,
+      backgroundColor: colors.scrim,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      borderRadius: 10,
+    },
+    stackText: {
+      color: "#FFFFFF",
+      fontSize: 12,
+      fontWeight: "bold",
+    },
+  });
 
 // --- MODAL STYLES (KEPT) ---
-const modalStyles = StyleSheet.create({
-  // ... (all modal styles are the same as before)
-  overlay: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "rgba(0, 0, 0, 0.65)",
-  },
-  modalView: {
-    width: "85%",
-    backgroundColor: "white",
-    borderRadius: 15,
-    padding: 20,
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 5,
-    position: "relative",
-  },
-  currencyDisplay: {
-    position: "absolute",
-    top: 15,
-    right: 15,
-    flexDirection: "row",
-    gap: 8,
-  },
-  currencyChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#fff",
-    borderRadius: 999,
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-    borderWidth: 1,
-    borderColor: "#eee",
-  },
-  coinIcon: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: "#FFC800",
-    marginRight: 4,
-  },
-  currencyText: {
-    fontWeight: "600",
-    color: "#333",
-    fontSize: 16,
-  },
-  itemImage: {
-    width: 100,
-    height: 100,
-    marginTop: 20,
-    marginBottom: 15,
-  },
-  itemName: {
-    fontSize: 22,
-    fontWeight: "bold",
-    marginBottom: 10,
-    color: "#333",
-    textAlign: "center",
-  },
-  itemFlavorText: {
-    fontSize: 14,
-    color: "#666",
-    textAlign: "center",
-    marginBottom: 8,
-    paddingHorizontal: 10,
-  },
-  itemDescription: {
-    fontSize: 14,
-    color: "#333",
-    textAlign: "center",
-    fontWeight: "500",
-    marginBottom: 15,
-    paddingHorizontal: 10,
-  },
-  hiddenBonusBox: {
-    marginBottom: 10,
-  },
-  hiddenBonusText: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#5a8a3c",
-    textAlign: "center",
-  },
-  buttonRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    width: "100%",
-    paddingHorizontal: 10,
-    marginTop: 20,
-  },
-  actionButton: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    marginHorizontal: 5,
-    minHeight: 50,
-  },
-  useEquipButton: {
-    backgroundColor: "#8E44AD",
-  },
-  sellButton: {
-    backgroundColor: "#2ECC71",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  buttonText: {
-    color: "white",
-    fontSize: 16,
-    fontWeight: "bold",
-  },
-  sellPriceContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginLeft: 8,
-  },
-  coinIconSmall: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: "#FFC800",
-    marginRight: 3,
-  },
-  sellPriceText: {
-    color: "white",
-    fontSize: 16,
-    fontWeight: "bold",
-  },
-});
+const makeModalStyles = (colors: Palette) =>
+  StyleSheet.create({
+    // ... (all modal styles are the same as before)
+    overlay: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      backgroundColor: "rgba(0, 0, 0, 0.65)",
+    },
+    modalView: {
+      width: "85%",
+      backgroundColor: colors.surface,
+      borderRadius: 15,
+      padding: 20,
+      alignItems: "center",
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.25,
+      shadowRadius: 4,
+      elevation: 5,
+      position: "relative",
+    },
+    currencyDisplay: {
+      position: "absolute",
+      top: 15,
+      right: 15,
+      flexDirection: "row",
+      gap: 8,
+    },
+    currencyChip: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: colors.surface,
+      borderRadius: 999,
+      paddingVertical: 5,
+      paddingHorizontal: 10,
+      borderWidth: 1,
+      borderColor: colors.divider,
+    },
+    coinIcon: {
+      width: 12,
+      height: 12,
+      borderRadius: 6,
+      backgroundColor: "#FFC800",
+      marginRight: 4,
+    },
+    currencyText: {
+      fontWeight: "600",
+      color: colors.ink,
+      fontSize: 16,
+    },
+    itemImage: {
+      width: 100,
+      height: 100,
+      marginTop: 20,
+      marginBottom: 15,
+    },
+    itemName: {
+      fontSize: 22,
+      fontWeight: "bold",
+      marginBottom: 10,
+      color: colors.ink,
+      textAlign: "center",
+    },
+    itemFlavorText: {
+      fontSize: 14,
+      color: colors.textMuted,
+      textAlign: "center",
+      marginBottom: 8,
+      paddingHorizontal: 10,
+    },
+    itemDescription: {
+      fontSize: 14,
+      color: colors.ink,
+      textAlign: "center",
+      fontWeight: "500",
+      marginBottom: 15,
+      paddingHorizontal: 10,
+    },
+    hiddenBonusBox: {
+      marginBottom: 10,
+    },
+    hiddenBonusText: {
+      fontSize: 13,
+      fontWeight: "600",
+      color: "#5a8a3c",
+      textAlign: "center",
+    },
+    buttonRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      width: "100%",
+      paddingHorizontal: 10,
+      marginTop: 20,
+    },
+    actionButton: {
+      flex: 1,
+      paddingVertical: 12,
+      borderRadius: 10,
+      alignItems: "center",
+      justifyContent: "center",
+      marginHorizontal: 5,
+      minHeight: 50,
+    },
+    useEquipButton: {
+      backgroundColor: "#8E44AD",
+    },
+    sellButton: {
+      backgroundColor: "#2ECC71",
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    buttonText: {
+      color: "white",
+      fontSize: 16,
+      fontWeight: "bold",
+    },
+    sellPriceContainer: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginLeft: 8,
+    },
+    coinIconSmall: {
+      width: 10,
+      height: 10,
+      borderRadius: 5,
+      backgroundColor: "#FFC800",
+      marginRight: 3,
+    },
+    sellPriceText: {
+      color: "white",
+      fontSize: 16,
+      fontWeight: "bold",
+    },
+  });

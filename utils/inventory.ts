@@ -131,6 +131,28 @@ export function itemsToSwapOut(item: Item, inventory: Item[]): Item[] {
 
 type ConsumerStats = RewardedProfile & { current_health: number };
 
+/** Short names for a consumable's one-time effect, as shown on its detail card. */
+const CONSUMABLE_BONUS_LABELS: Record<string, string> = {
+  health: "Health",
+  energeia: "Energeia",
+};
+
+/**
+ * The line on an item's detail card that says what its bonus does. A consumable
+ * is spent once, so it reads "when used"; an equippable keeps its bonus while worn.
+ */
+export function bonusCaption(
+  type: "consumable" | "equippable",
+  stat: string,
+  buff: number,
+  equippedLabel: string,
+): string {
+  if (type === "consumable") {
+    return `+${buff} ${CONSUMABLE_BONUS_LABELS[stat] ?? stat} when used`;
+  }
+  return `${equippedLabel} when equipped`;
+}
+
 /** The profile fields a consumable changes, or null if it does nothing when used. */
 export function consumableEffect(
   { stat, buff }: Item["hiddenBonus"],

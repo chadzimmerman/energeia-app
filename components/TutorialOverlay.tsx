@@ -1,3 +1,5 @@
+import type { Palette } from "@/constants/Colors";
+import { useTheme } from "@/components/useTheme";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useRouter } from "expo-router";
@@ -370,7 +372,8 @@ export default function TutorialOverlay({
   playerClass,
 }: TutorialOverlayProps) {
   const { seasonColor } = useSeason();
-  const styles = useMemo(() => makeStyles(seasonColor), [seasonColor]);
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors, seasonColor), [colors, seasonColor]);
 
   const router = useRouter();
   const [stepIndex, setStepIndex] = useState(0);
@@ -602,7 +605,7 @@ export default function TutorialOverlay({
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
-const makeStyles = (seasonColor: string) =>
+const makeStyles = (colors: Palette, seasonColor: string) =>
   StyleSheet.create({
     overlay: {
       flex: 1,
@@ -640,11 +643,11 @@ const makeStyles = (seasonColor: string) =>
       position: "absolute",
       left: 20,
       right: 20,
-      backgroundColor: "#fff",
+      backgroundColor: colors.surface,
       borderRadius: 18,
       padding: 22,
       borderWidth: 1,
-      borderColor: "rgba(0,0,0,0.08)",
+      borderColor: colors.divider,
       shadowColor: "#000",
       shadowOffset: { width: 0, height: 6 },
       shadowOpacity: 0.55,
@@ -654,7 +657,7 @@ const makeStyles = (seasonColor: string) =>
 
     cluckText: {
       fontSize: 12,
-      color: "rgba(0,0,0,0.30)",
+      color: colors.hint,
       fontStyle: "italic",
       textAlign: "center",
       marginTop: 10,
@@ -679,7 +682,7 @@ const makeStyles = (seasonColor: string) =>
       borderBottomWidth: 12,
       borderLeftColor: "transparent",
       borderRightColor: "transparent",
-      borderBottomColor: "#fff",
+      borderBottomColor: colors.surface,
     },
 
     speechTailBottom: {
@@ -693,12 +696,12 @@ const makeStyles = (seasonColor: string) =>
       borderTopWidth: 12,
       borderLeftColor: "transparent",
       borderRightColor: "transparent",
-      borderTopColor: "#fff",
+      borderTopColor: colors.surface,
     },
 
     stepCounter: {
       fontSize: 11,
-      color: "rgba(0,0,0,0.35)",
+      color: colors.hint,
       textAlign: "center",
       letterSpacing: 1.4,
       marginBottom: 8,
@@ -708,7 +711,7 @@ const makeStyles = (seasonColor: string) =>
     title: {
       fontSize: 20,
       fontWeight: "700",
-      color: "#1a1a2e",
+      color: colors.text,
       textAlign: "center",
       letterSpacing: 0.4,
       marginBottom: 12,
@@ -726,7 +729,7 @@ const makeStyles = (seasonColor: string) =>
 
     body: {
       fontSize: 17,
-      color: "#444",
+      color: colors.ink,
       lineHeight: 26,
       textAlign: "center",
     },
@@ -744,7 +747,7 @@ const makeStyles = (seasonColor: string) =>
       width: 5,
       height: 5,
       borderRadius: 3,
-      backgroundColor: "rgba(0,0,0,0.15)",
+      backgroundColor: colors.divider,
     },
 
     dotActive: {
@@ -768,7 +771,7 @@ const makeStyles = (seasonColor: string) =>
     },
 
     backText: {
-      color: "rgba(0,0,0,0.45)",
+      color: colors.caption,
       fontSize: 14,
     },
 

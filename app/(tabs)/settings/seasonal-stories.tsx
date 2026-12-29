@@ -1,8 +1,11 @@
+import type { Palette } from "@/constants/Colors";
+import { useThemedStyles } from "@/components/useTheme";
 import { supabase } from "@/utils/supabase";
 import { grantAchievement } from "@/utils/grantAchievement";
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { Text as ThemedText } from "@/components/Themed";
 import QuestNode from "@/components/QuestNode";
 import { isQuestLocked, type ProgressByQuest, type Quest } from "@/utils/questProgress";
 import { progressWithFirstQuestStarted } from "@/utils/questStart";
@@ -18,6 +21,7 @@ const getCurrentSeasonString = () => {
 };
 
 export default function StorylineScreen() {
+  const styles = useThemedStyles(makeStyles);
   const [stories, setStories] = useState<Quest[]>([]);
   const [userProgress, setUserProgress] = useState<ProgressByQuest>({});
   const [expandedId, setExpandedId] = useState<number | null>(null);
@@ -90,7 +94,7 @@ export default function StorylineScreen() {
   if (loading)
     return (
       <View style={styles.container}>
-        <Text>Reading the scrolls...</Text>
+        <ThemedText>Reading the scrolls...</ThemedText>
       </View>
     );
 
@@ -111,6 +115,7 @@ export default function StorylineScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, padding: 15, backgroundColor: "#f5f5f5" },
-});
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: { flex: 1, padding: 15, backgroundColor: colors.paper },
+  });
