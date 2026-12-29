@@ -6,7 +6,7 @@ import { useSeason } from "@/contexts/SeasonContext";
 
 // TODO: Replace with your App Store numeric ID once the app is live
 // Format: https://apps.apple.com/app/id<YOUR_NUMERIC_APP_ID>
-const APP_STORE_URL = "https://apps.apple.com/app/id000000000";
+const APP_STORE_URL = "https://apps.apple.com/app/id6760916227";
 
 export default function ForceUpdateModal({ visible }: { visible: boolean }) {
   const styles = useThemedStyles(makeStyles);
