@@ -5,6 +5,7 @@ import {
   getLoginBackground,
   getSeasonalColor,
   getSeasonalDarkColor,
+  getSeasonalDarkAccent,
   type Season,
 } from "../seasons";
 
@@ -198,3 +199,12 @@ function getLoginBackgroundAtMonth(month: number) {
   at(7, 4);
   return value;
 }
+
+describe("getSeasonalDarkAccent", () => {
+  it("gives each season its dark-mode accent pair", () => {
+    expect(getSeasonalDarkAccent("winter")).toEqual({ accent: "#7CC0E3", accentDeep: "#2E6A8A" });
+    expect(getSeasonalDarkAccent("spring")).toEqual({ accent: "#86CF9B", accentDeep: "#3D7A52" });
+    expect(getSeasonalDarkAccent("summer")).toEqual({ accent: "#F2B84B", accentDeep: "#8A560A" });
+    expect(getSeasonalDarkAccent("autumn")).toEqual({ accent: "#EE9464", accentDeep: "#8B3A18" });
+  });
+});

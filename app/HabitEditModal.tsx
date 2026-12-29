@@ -1,4 +1,6 @@
-import { Text, View } from "@/components/Themed";
+import type { Palette } from "@/constants/Colors";
+import { useTheme } from "@/components/useTheme";
+import { Screen, Text, View } from "@/components/Themed";
 import Colors from "@/constants/Colors";
 import { MAX_HABIT_TITLE_LENGTH, editableMaxLength } from "@/utils/textLimits";
 import { supabase } from "@/utils/supabase";
@@ -68,9 +70,10 @@ export default function HabitEditModal({
   onHabitChange,
 }: HabitEditModalProps) {
   const { seasonColor, seasonDarkColor } = useSeason();
+  const { colors } = useTheme();
   const styles = useMemo(
-    () => makeStyles(seasonColor, seasonDarkColor),
-    [seasonColor, seasonDarkColor],
+    () => makeStyles(colors, seasonColor, seasonDarkColor),
+    [colors, seasonColor, seasonDarkColor],
   );
 
   const [title, setTitle] = useState("");
@@ -170,7 +173,7 @@ export default function HabitEditModal({
 
   return (
     <Modal animationType="slide" transparent={false} visible={isVisible} onRequestClose={onClose}>
-      <View style={styles.container}>
+      <Screen style={styles.container}>
         {/* 1. Header */}
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} disabled={isSaving}>
@@ -277,16 +280,16 @@ export default function HabitEditModal({
         </View>
 
         <StatusBar style={Platform.OS === "ios" ? "light" : "auto"} />
-      </View>
+      </Screen>
     </Modal>
   );
 }
 
-const makeStyles = (seasonColor: string, seasonDarkColor: string) =>
+const makeStyles = (colors: Palette, seasonColor: string, seasonDarkColor: string) =>
   StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: "#F0F0F0",
+      backgroundColor: colors.surfaceMuted,
     },
 
     // --- Header ---
@@ -339,7 +342,7 @@ const makeStyles = (seasonColor: string, seasonDarkColor: string) =>
     sectionTitle: {
       fontSize: 13,
       fontWeight: "bold",
-      color: "#A9A9A9",
+      color: colors.hint,
       marginBottom: 8,
     },
 
@@ -347,7 +350,7 @@ const makeStyles = (seasonColor: string, seasonDarkColor: string) =>
     controlRow: {
       flexDirection: "row",
       justifyContent: "space-between",
-      backgroundColor: "#fff",
+      backgroundColor: colors.surface,
       borderRadius: 10,
       overflow: "hidden",
     },
@@ -355,7 +358,7 @@ const makeStyles = (seasonColor: string, seasonDarkColor: string) =>
       flex: 1,
       alignItems: "center",
       paddingVertical: 20,
-      backgroundColor: "#fff",
+      backgroundColor: colors.surface,
     },
     activeControl: {
       backgroundColor: Colors.light.tint,
@@ -373,7 +376,7 @@ const makeStyles = (seasonColor: string, seasonDarkColor: string) =>
     difficultyRow: {
       flexDirection: "row",
       justifyContent: "space-around",
-      backgroundColor: "#fff",
+      backgroundColor: colors.surface,
       borderRadius: 10,
       overflow: "hidden",
       paddingVertical: 10,
@@ -386,7 +389,7 @@ const makeStyles = (seasonColor: string, seasonDarkColor: string) =>
     difficultyLabel: {
       fontSize: 14,
       fontWeight: "600",
-      color: "#555",
+      color: colors.inkSoft,
     },
     starContainer: {
       flexDirection: "row",
@@ -418,9 +421,9 @@ const makeStyles = (seasonColor: string, seasonDarkColor: string) =>
       paddingVertical: 10,
       borderRadius: 8,
       borderWidth: 1,
-      borderColor: "#DCDCDC",
+      borderColor: colors.divider,
       alignItems: "center",
-      backgroundColor: "#fff",
+      backgroundColor: colors.surface,
     },
     activeReset: {
       backgroundColor: seasonColor,
@@ -428,7 +431,7 @@ const makeStyles = (seasonColor: string, seasonDarkColor: string) =>
     },
     resetText: {
       fontSize: 14,
-      color: "#666",
+      color: colors.textMuted,
     },
     activeResetText: {
       color: "#fff",

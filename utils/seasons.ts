@@ -66,3 +66,19 @@ export function getSeasonalColor(season: Season = getCurrentSeason()): string {
 export function getSeasonalDarkColor(season: Season = getCurrentSeason()): string {
   return SEASON_COLORS[season].dark;
 }
+
+// Dark-mode accents. `accent` is the bright tone for highlights, and `accentDeep`
+// is the button fill under white or ink text. Neutrals never change by season.
+const SEASON_DARK_ACCENTS: Record<Season, { accent: string; accentDeep: string }> = {
+  spring: { accent: "#86CF9B", accentDeep: "#3D7A52" },
+  summer: { accent: "#F2B84B", accentDeep: "#8A560A" },
+  autumn: { accent: "#EE9464", accentDeep: "#8B3A18" },
+  winter: { accent: "#7CC0E3", accentDeep: "#2E6A8A" },
+};
+
+export function getSeasonalDarkAccent(season: Season = getCurrentSeason()): {
+  accent: string;
+  accentDeep: string;
+} {
+  return SEASON_DARK_ACCENTS[season];
+}

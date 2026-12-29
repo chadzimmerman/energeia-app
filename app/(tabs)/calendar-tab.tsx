@@ -1,3 +1,5 @@
+import type { Palette } from "@/constants/Colors";
+import { useTheme, useThemedStyles } from "@/components/useTheme";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useSeason } from "@/contexts/SeasonContext";
@@ -15,7 +17,7 @@ import {
 // Import for Icons
 
 import CharacterStats from "@/components/CharacterStats";
-import { View as ThemedView } from "@/components/Themed";
+import { Screen } from "@/components/Themed";
 import Colors from "@/constants/Colors";
 import { supabase } from "@/utils/supabase";
 import { resolveCharacterImage } from "@/utils/resolveCharacterImage";
@@ -91,7 +93,6 @@ const STATUS_COLORS = {
   green: "#2ECC71", // Positive/Success
   orange: "#E67E22", // Difficult/Partial
   red: "#E74C3C", // Failure/Missed
-  grey: "#ECF0F1", // Untracked/Blank
 };
 
 // --- UTILITY FUNCTIONS ---
@@ -144,11 +145,13 @@ interface DayCellProps {
  * Renders a single calendar day cell.
  */
 const DayCell: React.FC<DayCellProps> = ({ day, year, month, status, onDayPress }) => {
+  const { colors } = useTheme();
+  const calendarStyles = useThemedStyles(makeCalendarStyles);
   if (day === null) {
     return <View style={calendarStyles.dayCellBlank} />;
   }
 
-  const color = STATUS_COLORS[status];
+  const color = status === "grey" ? colors.untracked : STATUS_COLORS[status];
 
   // Convert day/month/year to a full Date object
   const fullDate = new Date(year, month, day);
@@ -195,6 +198,8 @@ interface CalendarViewProps {
  * Main calendar view with month navigation.
  */
 const CalendarView: React.FC<CalendarViewProps> = ({ onDayPress, habitLogs }) => {
+  const { colors } = useTheme();
+  const calendarStyles = useThemedStyles(makeCalendarStyles);
   // Start date (March 2026 as seen in the screenshot)
   const [currentDate, setCurrentDate] = useState(new Date());
 
@@ -220,11 +225,11 @@ const CalendarView: React.FC<CalendarViewProps> = ({ onDayPress, habitLogs }) =>
       {/* Month/Year Header with Navigation */}
       <View style={calendarStyles.monthHeader}>
         <TouchableOpacity onPress={handlePrevMonth} style={calendarStyles.navButton}>
-          <FontAwesome name="caret-left" size={24} color="#333" />
+          <FontAwesome name="caret-left" size={24} color={colors.ink} />
         </TouchableOpacity>
         <Text style={calendarStyles.monthTitle}>{monthYearString}</Text>
         <TouchableOpacity onPress={handleNextMonth} style={calendarStyles.navButton}>
-          <FontAwesome name="caret-right" size={24} color="#333" />
+          <FontAwesome name="caret-right" size={24} color={colors.ink} />
         </TouchableOpacity>
       </View>
 
@@ -270,6 +275,7 @@ const HabitTrackerSection: React.FC<{ title: string; onPress: () => void }> = ({
   title,
   onPress,
 }) => {
+  const calendarStyles = useThemedStyles(makeCalendarStyles);
   return (
     <TouchableOpacity style={calendarStyles.habitTrackerBox} onPress={onPress}>
       <Text style={calendarStyles.habitTrackerLabel}>Tracking Habit:</Text>
@@ -286,41 +292,44 @@ const HabitPicker: React.FC<{
   headerColor: string;
   onClose: () => void;
   onPick: (habit: any) => void;
-}> = ({ visible, habits, headerColor, onClose, onPick }) => (
-  <Modal visible={visible} animationType="slide" transparent={false} onRequestClose={onClose}>
-    <View style={pickerStyles.container}>
-      {/* Header */}
-      <View style={[pickerStyles.header, { backgroundColor: headerColor }]}>
-        <TouchableOpacity onPress={onClose}>
-          <Text style={pickerStyles.headerCancel}>Cancel</Text>
-        </TouchableOpacity>
-        <Text style={pickerStyles.headerTitle}>Select a Habit</Text>
-        <View style={{ width: 60 }} />
-      </View>
+}> = ({ visible, habits, headerColor, onClose, onPick }) => {
+  const pickerStyles = useThemedStyles(makePickerStyles);
+  return (
+    <Modal visible={visible} animationType="slide" transparent={false} onRequestClose={onClose}>
+      <View style={pickerStyles.container}>
+        {/* Header */}
+        <View style={[pickerStyles.header, { backgroundColor: headerColor }]}>
+          <TouchableOpacity onPress={onClose}>
+            <Text style={pickerStyles.headerCancel}>Cancel</Text>
+          </TouchableOpacity>
+          <Text style={pickerStyles.headerTitle}>Select a Habit</Text>
+          <View style={{ width: 60 }} />
+        </View>
 
-      {/* Habit List */}
-      <View style={pickerStyles.controlSection}>
-        <Text style={pickerStyles.sectionTitle}>YOUR HABITS</Text>
-        <View style={pickerStyles.listContainer}>
-          <ScrollView>
-            {habits.map((habit, index) => (
-              <TouchableOpacity
-                key={habit.id}
-                style={[
-                  pickerStyles.habitRow,
-                  index < habits.length - 1 && pickerStyles.habitRowBorder,
-                ]}
-                onPress={() => onPick(habit)}
-              >
-                <Text style={pickerStyles.habitTitle}>{habit.title}</Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
+        {/* Habit List */}
+        <View style={pickerStyles.controlSection}>
+          <Text style={pickerStyles.sectionTitle}>YOUR HABITS</Text>
+          <View style={pickerStyles.listContainer}>
+            <ScrollView>
+              {habits.map((habit, index) => (
+                <TouchableOpacity
+                  key={habit.id}
+                  style={[
+                    pickerStyles.habitRow,
+                    index < habits.length - 1 && pickerStyles.habitRowBorder,
+                  ]}
+                  onPress={() => onPick(habit)}
+                >
+                  <Text style={pickerStyles.habitTitle}>{habit.title}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
         </View>
       </View>
-    </View>
-  </Modal>
-);
+    </Modal>
+  );
+};
 
 /** Numbers for the character header, with placeholders until the profile loads. */
 const headerStats = (profile: Profile | null) => {
@@ -502,7 +511,7 @@ export default function CalendarTabScreen() {
   const habitTitle = selectedHabit?.title || MOCK_HABIT_TITLE;
 
   return (
-    <ThemedView style={styles.container}>
+    <Screen style={styles.container}>
       {/* 1. Character Stats Header */}
       <CharacterStats
         backgroundImageSource={seasonBackground}
@@ -555,7 +564,7 @@ export default function CalendarTabScreen() {
           setIsPickerVisible(false);
         }}
       />
-    </ThemedView>
+    </Screen>
   );
 }
 
@@ -578,149 +587,151 @@ const styles = StyleSheet.create({
   },
 });
 
-const calendarStyles = StyleSheet.create({
-  calendarContainer: {
-    width: "100%",
-    paddingHorizontal: 10,
-    paddingTop: 10,
-    backgroundColor: "transparent",
-  },
-  // --- Header ---
-  monthHeader: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 8,
-  },
-  monthTitle: {
-    fontSize: 26,
-    fontWeight: "bold",
-    color: "#333",
-    marginHorizontal: 10,
-  },
-  navButton: {
-    padding: 10,
-  },
-  navText: {
-    fontSize: 24,
-    fontWeight: "bold",
-    color: "#333",
-  },
-  // --- Day Labels ---
-  dayLabelsRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingHorizontal: 0,
-    marginBottom: 5,
-  },
-  dayLabelText: {
-    width: dayCellSize,
-    textAlign: "center",
-    fontWeight: "bold",
-    color: "#666",
-  },
-  // --- Day Grid ---
-  dayGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    columnGap: gap,
-    rowGap: gap,
-  },
-  dayCell: {
-    width: dayCellSize,
-    height: dayCellSize,
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 1,
-    elevation: 1,
-  },
-  dayCellBlank: {
-    width: dayCellSize,
-    height: dayCellSize,
-    backgroundColor: "transparent",
-  },
-  dayText: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: "white",
-  },
-  // Override for grey/untracked days to have dark text
-  dayText_grey: {
-    color: "#333",
-  },
-  // --- Habit Tracker ---
-  habitTrackerBox: {
-    marginTop: 10,
-    padding: 10,
-    width: "90%",
-    alignItems: "center",
-  },
-  habitTrackerLabel: {
-    fontSize: 11,
-    color: "#666",
-    marginBottom: 3,
-  },
-  habitTrackerName: {
-    fontSize: 20,
-    fontWeight: "bold",
-    color: "#333",
-  },
-});
+const makeCalendarStyles = (colors: Palette) =>
+  StyleSheet.create({
+    calendarContainer: {
+      width: "100%",
+      paddingHorizontal: 10,
+      paddingTop: 10,
+      backgroundColor: "transparent",
+    },
+    // --- Header ---
+    monthHeader: {
+      flexDirection: "row",
+      justifyContent: "center",
+      alignItems: "center",
+      marginBottom: 8,
+    },
+    monthTitle: {
+      fontSize: 26,
+      fontWeight: "bold",
+      color: colors.ink,
+      marginHorizontal: 10,
+    },
+    navButton: {
+      padding: 10,
+    },
+    navText: {
+      fontSize: 24,
+      fontWeight: "bold",
+      color: colors.ink,
+    },
+    // --- Day Labels ---
+    dayLabelsRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      paddingHorizontal: 0,
+      marginBottom: 5,
+    },
+    dayLabelText: {
+      width: dayCellSize,
+      textAlign: "center",
+      fontWeight: "bold",
+      color: colors.textMuted,
+    },
+    // --- Day Grid ---
+    dayGrid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "space-between",
+      columnGap: gap,
+      rowGap: gap,
+    },
+    dayCell: {
+      width: dayCellSize,
+      height: dayCellSize,
+      borderRadius: 8,
+      alignItems: "center",
+      justifyContent: "center",
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.1,
+      shadowRadius: 1,
+      elevation: 1,
+    },
+    dayCellBlank: {
+      width: dayCellSize,
+      height: dayCellSize,
+      backgroundColor: "transparent",
+    },
+    dayText: {
+      fontSize: 18,
+      fontWeight: "bold",
+      color: "white",
+    },
+    // Override for grey/untracked days to have dark text
+    dayText_grey: {
+      color: colors.ink,
+    },
+    // --- Habit Tracker ---
+    habitTrackerBox: {
+      marginTop: 10,
+      padding: 10,
+      width: "90%",
+      alignItems: "center",
+    },
+    habitTrackerLabel: {
+      fontSize: 11,
+      color: colors.textMuted,
+      marginBottom: 3,
+    },
+    habitTrackerName: {
+      fontSize: 20,
+      fontWeight: "bold",
+      color: colors.ink,
+    },
+  });
 
 // --- HABIT PICKER MODAL STYLES ---
-const pickerStyles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F0F0F0",
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 15,
-    paddingBottom: 15,
-    paddingTop: Platform.OS === "ios" ? 55 : 15,
-  },
-  headerTitle: {
-    color: "#fff",
-    fontSize: 18,
-    fontWeight: "bold",
-  },
-  headerCancel: {
-    color: "#fff",
-    fontSize: 16,
-  },
-  controlSection: {
-    paddingHorizontal: 15,
-    paddingVertical: 10,
-  },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: "bold",
-    color: "#A9A9A9",
-    marginBottom: 8,
-  },
-  listContainer: {
-    backgroundColor: "#fff",
-    borderRadius: 10,
-    overflow: "hidden",
-  },
-  habitRow: {
-    paddingVertical: 18,
-    paddingHorizontal: 15,
-  },
-  habitRowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: "#F0F0F0",
-  },
-  habitTitle: {
-    fontSize: 18,
-    color: "#333",
-    fontWeight: "500",
-  },
-});
+const makePickerStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.surfaceMuted,
+    },
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: 15,
+      paddingBottom: 15,
+      paddingTop: Platform.OS === "ios" ? 55 : 15,
+    },
+    headerTitle: {
+      color: "#fff",
+      fontSize: 18,
+      fontWeight: "bold",
+    },
+    headerCancel: {
+      color: "#fff",
+      fontSize: 16,
+    },
+    controlSection: {
+      paddingHorizontal: 15,
+      paddingVertical: 10,
+    },
+    sectionTitle: {
+      fontSize: 13,
+      fontWeight: "bold",
+      color: colors.hint,
+      marginBottom: 8,
+    },
+    listContainer: {
+      backgroundColor: colors.surface,
+      borderRadius: 10,
+      overflow: "hidden",
+    },
+    habitRow: {
+      paddingVertical: 18,
+      paddingHorizontal: 15,
+    },
+    habitRowBorder: {
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+    },
+    habitTitle: {
+      fontSize: 18,
+      color: colors.ink,
+      fontWeight: "500",
+    },
+  });

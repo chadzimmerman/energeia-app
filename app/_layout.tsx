@@ -1,5 +1,6 @@
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { DarkTheme, DefaultTheme, ThemeProvider } from "@react-navigation/native";
+import { StatusBar } from "expo-status-bar";
 import { Session } from "@supabase/supabase-js";
 import { useFonts } from "expo-font";
 import { Stack, useRouter, useRootNavigationState, useSegments } from "expo-router";
@@ -21,11 +22,29 @@ import ForceUpdateModal from "@/components/ForceUpdateModal";
 import { SeasonProvider } from "@/contexts/SeasonContext";
 import { installDevAssetUrlFix } from "@/utils/devAssetUrls";
 import { RecoveryProvider, useRecovery } from "@/contexts/RecoveryContext";
+import Colors from "@/constants/Colors";
+import { applyStoredAppearance } from "@/utils/appearance";
 
 export { ErrorBoundary } from "expo-router";
 
 export const unstable_settings = {
   initialRouteName: "(tabs)",
+};
+
+// Navigation chrome for each scheme. Light is the stock DefaultTheme, unchanged.
+const NAV_THEMES = {
+  light: DefaultTheme,
+  dark: {
+    ...DarkTheme,
+    colors: {
+      ...DarkTheme.colors,
+      primary: Colors.dark.tint,
+      background: Colors.dark.background,
+      card: Colors.dark.tabBar,
+      text: Colors.dark.text,
+      border: Colors.dark.border,
+    },
+  },
 };
 
 // Prevent the splash screen from auto-hiding before we're ready.
@@ -42,6 +61,8 @@ export default function RootLayout() {
   // splash hides only when ALL three are done — no blank screen in between.
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [versionOk, setVersionOk] = useState<boolean | undefined>(undefined);
+  // The saved Appearance choice is applied before the first screen paints.
+  const [appearanceReady, setAppearanceReady] = useState(false);
 
   useEffect(() => {
     if (fontError) throw fontError;
@@ -52,14 +73,15 @@ export default function RootLayout() {
       setSession(session);
     });
     checkMinVersion().then(setVersionOk);
+    applyStoredAppearance().finally(() => setAppearanceReady(true));
   }, []);
 
   // Hide the splash only once fonts, session, and version check are all ready.
   useEffect(() => {
-    if (loaded && session !== undefined && versionOk !== undefined) {
+    if (loaded && session !== undefined && versionOk !== undefined && appearanceReady) {
       SplashScreen.hideAsync();
     }
-  }, [loaded, session, versionOk]);
+  }, [loaded, session, versionOk, appearanceReady]);
 
   if (!loaded || session === undefined || versionOk === undefined) {
     return null; // Splash stays visible while any check is still pending
@@ -148,7 +170,9 @@ function RootLayoutNav({ initialSession }: { initialSession: Session | null }) {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
+      <ThemeProvider value={colorScheme === "dark" ? NAV_THEMES.dark : NAV_THEMES.light}>
+        {/* Dark only: light status-bar text. Light keeps the phone's default, as before. */}
+        {colorScheme === "dark" && <StatusBar style="light" />}
         <Stack>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="login" options={{ headerShown: false }} />

@@ -1,3 +1,5 @@
+import type { Palette } from "@/constants/Colors";
+import { useTheme } from "@/components/useTheme";
 import { Text } from "@/components/Themed";
 import { MAX_NOTES_LENGTH, editableMaxLength } from "@/utils/textLimits";
 import { useSeason } from "@/contexts/SeasonContext";
@@ -42,9 +44,10 @@ const DailyLogModal: React.FC<DailyLogModalProps> = ({
   initialNotes = "",
 }) => {
   const { seasonColor, seasonDarkColor } = useSeason();
+  const { colors } = useTheme();
   const styles = useMemo(
-    () => makeStyles(seasonColor, seasonDarkColor),
-    [seasonColor, seasonDarkColor],
+    () => makeStyles(colors, seasonColor, seasonDarkColor),
+    [colors, seasonColor, seasonDarkColor],
   );
 
   const [selectedStatus, setSelectedStatus] = useState<HabitStatus>(initialStatus);
@@ -101,7 +104,7 @@ const DailyLogModal: React.FC<DailyLogModalProps> = ({
                     key={status}
                     style={[
                       styles.statusButton,
-                      { backgroundColor: isActive ? color : "#fff" },
+                      { backgroundColor: isActive ? color : colors.surface },
                       { borderColor: color, borderWidth: 2 },
                     ]}
                     onPress={() => setSelectedStatus(status)}
@@ -149,11 +152,11 @@ const DailyLogModal: React.FC<DailyLogModalProps> = ({
   );
 };
 
-const makeStyles = (seasonColor: string, seasonDarkColor: string) =>
+const makeStyles = (colors: Palette, seasonColor: string, seasonDarkColor: string) =>
   StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: "#F0F0F0",
+      backgroundColor: colors.surfaceMuted,
     },
 
     // --- Header ---
@@ -199,7 +202,7 @@ const makeStyles = (seasonColor: string, seasonDarkColor: string) =>
     sectionTitle: {
       fontSize: 13,
       fontWeight: "bold",
-      color: "#A9A9A9",
+      color: colors.hint,
       marginBottom: 8,
     },
 
@@ -208,7 +211,7 @@ const makeStyles = (seasonColor: string, seasonDarkColor: string) =>
       flexDirection: "row",
       flexWrap: "wrap",
       justifyContent: "space-between",
-      backgroundColor: "#fff",
+      backgroundColor: colors.surface,
       borderRadius: 10,
       padding: 5,
     },

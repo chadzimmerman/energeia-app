@@ -1,3 +1,5 @@
+import type { Palette } from "@/constants/Colors";
+import { useThemedStyles } from "@/components/useTheme";
 import { useRecovery } from "@/contexts/RecoveryContext";
 import { supabase } from "@/utils/supabase";
 import { checkNewPassword } from "@/utils/passwordPolicy";
@@ -28,6 +30,7 @@ import {
  * belongs to settings/password.
  */
 export default function ResetPasswordScreen() {
+  const styles = useThemedStyles(makeStyles);
   const { isRecovering, endRecovery, abandonRecovery } = useRecovery();
   // Called at render rather than module scope so the accent tracks the season.
   const seasonColor = getSeasonalColor();
@@ -115,63 +118,64 @@ export default function ResetPasswordScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: "center",
-    backgroundColor: "#1a1a1a",
-    paddingHorizontal: 28,
-  },
-  card: {
-    width: "100%",
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: "bold",
-    textAlign: "center",
-    marginBottom: 10,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: "#bbb",
-    textAlign: "center",
-    lineHeight: 20,
-    marginBottom: 26,
-  },
-  input: {
-    borderRadius: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    color: "#fff",
-    fontSize: 16,
-    marginBottom: 14,
-  },
-  error: {
-    color: "#E74C3C",
-    fontSize: 14,
-    textAlign: "center",
-    marginBottom: 14,
-  },
-  button: {
-    borderRadius: 12,
-    paddingVertical: 16,
-    alignItems: "center",
-    marginTop: 6,
-  },
-  buttonDisabled: {
-    opacity: 0.6,
-  },
-  cancel: {
-    paddingVertical: 16,
-    alignItems: "center",
-  },
-  cancelText: {
-    color: "#bbb",
-    fontSize: 14,
-  },
-  buttonText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "bold",
-  },
-});
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      justifyContent: "center",
+      backgroundColor: "#1a1a1a",
+      paddingHorizontal: 28,
+    },
+    card: {
+      width: "100%",
+    },
+    title: {
+      fontSize: 24,
+      fontWeight: "bold",
+      textAlign: "center",
+      marginBottom: 10,
+    },
+    subtitle: {
+      fontSize: 14,
+      color: colors.hint,
+      textAlign: "center",
+      lineHeight: 20,
+      marginBottom: 26,
+    },
+    input: {
+      borderRadius: 10,
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      color: "#fff",
+      fontSize: 16,
+      marginBottom: 14,
+    },
+    error: {
+      color: "#E74C3C",
+      fontSize: 14,
+      textAlign: "center",
+      marginBottom: 14,
+    },
+    button: {
+      borderRadius: 12,
+      paddingVertical: 16,
+      alignItems: "center",
+      marginTop: 6,
+    },
+    buttonDisabled: {
+      opacity: 0.6,
+    },
+    cancel: {
+      paddingVertical: 16,
+      alignItems: "center",
+    },
+    cancelText: {
+      color: colors.hint,
+      fontSize: 14,
+    },
+    buttonText: {
+      color: "#fff",
+      fontSize: 16,
+      fontWeight: "bold",
+    },
+  });

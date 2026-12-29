@@ -1,4 +1,6 @@
-import { Text, View } from "@/components/Themed";
+import type { Palette } from "@/constants/Colors";
+import { useThemedStyles } from "@/components/useTheme";
+import { Screen, Text, View } from "@/components/Themed";
 import { supabase } from "@/utils/supabase";
 import { resolveCharacterImage } from "@/utils/resolveCharacterImage";
 import { useProfile } from "@/contexts/ProfileContext";
@@ -6,6 +8,12 @@ import { useSeason } from "@/contexts/SeasonContext";
 import TutorialOverlay, { resetTutorial } from "@/components/TutorialOverlay";
 import { useNavigation } from "@react-navigation/native";
 import { useFocusEffect } from "expo-router";
+import {
+  APPEARANCE_CHOICES,
+  AppearanceChoice,
+  loadAppearanceChoice,
+  setAppearanceChoice,
+} from "@/utils/appearance";
 import React, { useCallback, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -70,6 +78,7 @@ const makeSettingsSections = (seasonBadgeLabel: string) => [
   {
     title: "Settings",
     items: [
+      { id: "appearance", label: "Appearance", action: "navigate" },
       { id: "tutorial", label: "Replay Tutorial", action: "navigate" },
       { id: "about", label: "About", action: "navigate" },
       { id: "subscription", label: "Subscription", action: "navigate" },
@@ -101,6 +110,7 @@ const UserHeader = ({
   equippedCharacterSet: ImageSourcePropType | null;
   equippedOverlays: ImageSourcePropType[];
 }) => {
+  const headerStyles = useThemedStyles(makeHeaderStyles);
   const { seasonColor } = useSeason();
 
   return (
@@ -139,6 +149,24 @@ const UserHeader = ({
 };
 
 // --- Component 2: Settings Section (Grouped List) ---
+const APPEARANCE_LABEL: Record<AppearanceChoice, string> = {
+  system: "System",
+  light: "Light",
+  dark: "Dark",
+};
+
+// Lists the three choices and applies the one picked. System follows the phone.
+const openAppearancePicker = async () => {
+  const current = await loadAppearanceChoice();
+  Alert.alert("Appearance", `Currently: ${APPEARANCE_LABEL[current]}`, [
+    ...APPEARANCE_CHOICES.map((choice) => ({
+      text: APPEARANCE_LABEL[choice],
+      onPress: () => void setAppearanceChoice(choice),
+    })),
+    { text: "Cancel", style: "cancel" as const },
+  ]);
+};
+
 const SettingsSection = ({
   section,
   navigation,
@@ -148,11 +176,14 @@ const SettingsSection = ({
   navigation: any;
   onTutorial?: () => void;
 }) => {
+  const sectionStyles = useThemedStyles(makeSectionStyles);
   const { seasonColor } = useSeason();
 
   const handlePress = (itemId: string) => {
     if (itemId === "tutorial") {
       onTutorial?.();
+    } else if (itemId === "appearance") {
+      openAppearancePicker();
     } else if (itemId === "privacy-policy") {
       Linking.openURL("https://chadzimmerman.github.io/energeia-app/privacy.html");
     } else if (itemId === "restore-purchases") {
@@ -221,6 +252,7 @@ const CautionSection = ({
   onTutorial?: () => void;
   onAccountDeleted: () => Promise<void>;
 }) => {
+  const sectionStyles = useThemedStyles(makeSectionStyles);
   const handleCautionPress = async (itemId: string) => {
     if (itemId === "logout") {
       Alert.alert("Log Out", "Are you sure you want to log out?", [
@@ -291,6 +323,7 @@ const CautionSection = ({
 
 // --- Main Screen Component ---
 export default function SettingsTabScreen() {
+  const styles = useThemedStyles(makeStyles);
   const { season } = useSeason();
   const settingsSections = useMemo(
     () => makeSettingsSections(season.charAt(0).toUpperCase() + season.slice(1)),
@@ -337,7 +370,7 @@ export default function SettingsTabScreen() {
   if (!profile) return <Text>Error loading profile</Text>;
 
   return (
-    <View style={styles.container}>
+    <Screen style={styles.container}>
       <UserHeader
         profile={profile}
         equippedCharacterSet={equippedCharacterSet}
@@ -381,158 +414,161 @@ export default function SettingsTabScreen() {
         onDismiss={() => setIsTutorialVisible(false)}
         userId={userId ?? ""}
       />
-    </View>
+    </Screen>
   );
 }
 
-const headerStyles = StyleSheet.create({
-  headerContainer: {
-    width: "100%",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    padding: 15,
-    paddingTop: 40, // Adjust for status bar/notch
-  },
-  userInfo: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "transparent",
-  },
-  avatarContainer: {
-    width: 50,
-    height: 50,
-    marginRight: 10,
-    position: "relative",
-    borderRadius: 10,
-    overflow: "hidden",
-    borderWidth: 2,
-    borderColor: "#ffffff",
-    backgroundColor: "#ffffff",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarOverlay: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    width: 44,
-    height: 44,
-    backgroundColor: "transparent",
-  },
-  avatar: {
-    width: 44,
-    height: 44,
-  },
-  textContainer: {
-    // Add background color here if not using Themed.View for this section
-    backgroundColor: "transparent",
-  },
-  name: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: "#ffffff",
-  },
-  username: {
-    fontSize: 14,
-    color: "#DCDCDC",
-  },
-  iconRow: {
-    flexDirection: "row",
-    backgroundColor: "transparent",
-  },
-  icon: {
-    fontSize: 20,
-    color: "#ffffff",
-    marginLeft: 15,
-  },
-  levelBadge: {
-    fontSize: 12,
-    fontWeight: "bold",
-    color: "#ffffff",
-    backgroundColor: "rgba(255,255,255,0.2)",
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 10,
-  },
-});
+const makeHeaderStyles = (colors: Palette) =>
+  StyleSheet.create({
+    headerContainer: {
+      width: "100%",
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      padding: 15,
+      paddingTop: 40, // Adjust for status bar/notch
+    },
+    userInfo: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: "transparent",
+    },
+    avatarContainer: {
+      width: 50,
+      height: 50,
+      marginRight: 10,
+      position: "relative",
+      borderRadius: 10,
+      overflow: "hidden",
+      borderWidth: 2,
+      borderColor: colors.surface,
+      backgroundColor: colors.surface,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    avatarOverlay: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      width: 44,
+      height: 44,
+      backgroundColor: "transparent",
+    },
+    avatar: {
+      width: 44,
+      height: 44,
+    },
+    textContainer: {
+      // Add background color here if not using Themed.View for this section
+      backgroundColor: "transparent",
+    },
+    name: {
+      fontSize: 16,
+      fontWeight: "bold",
+      color: "#ffffff",
+    },
+    username: {
+      fontSize: 14,
+      color: "#DCDCDC",
+    },
+    iconRow: {
+      flexDirection: "row",
+      backgroundColor: "transparent",
+    },
+    icon: {
+      fontSize: 20,
+      color: "#ffffff",
+      marginLeft: 15,
+    },
+    levelBadge: {
+      fontSize: 12,
+      fontWeight: "bold",
+      color: "#ffffff",
+      backgroundColor: "rgba(255,255,255,0.2)",
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 10,
+    },
+  });
 
-const sectionStyles = StyleSheet.create({
-  sectionContainer: {
-    width: "100%",
-    paddingHorizontal: 15,
-    paddingVertical: 10,
-  },
-  sectionTitle: {
-    fontSize: 14,
-    fontWeight: "bold",
-    color: "#A9A9A9", // Light gray for section titles
-    marginBottom: 5,
-    textTransform: "uppercase",
-  },
-  list: {
-    backgroundColor: "#FFFFFF", // White background for the grouped list items
-    borderRadius: 10,
-    overflow: "hidden", // Ensures separator respects border radius
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "#DCDCDC",
-  },
-  item: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 12,
-    paddingHorizontal: 15,
-    backgroundColor: "#FFFFFF", // Item background
-  },
-  separator: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#DCDCDC",
-  },
-  label: {
-    fontSize: 16,
-    flex: 1, // Allows it to take up available space
-    color: "#000000",
-  },
-  badge: {
-    borderRadius: 5,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    marginRight: 10,
-  },
-  badgeText: {
-    color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "bold",
-  },
-  arrow: {
-    fontSize: 16,
-    color: "#A9A9A9",
-    marginLeft: 10,
-  },
-  cautionItem: {
-    // Override the default item styling for centering
-    flexDirection: "row",
-    justifyContent: "center", // Centers the text horizontally
-    alignItems: "center",
-    paddingVertical: 12,
-    paddingHorizontal: 15,
-    backgroundColor: "#FFFFFF",
-  },
-  cautionLabel: {
-    fontSize: 16,
-    fontWeight: "bold", // Make text bold for emphasis
-    color: "#FF0000", // Bright Red text color
-  },
-});
+const makeSectionStyles = (colors: Palette) =>
+  StyleSheet.create({
+    sectionContainer: {
+      width: "100%",
+      paddingHorizontal: 15,
+      paddingVertical: 10,
+    },
+    sectionTitle: {
+      fontSize: 14,
+      fontWeight: "bold",
+      color: colors.hint, // Light gray for section titles
+      marginBottom: 5,
+      textTransform: "uppercase",
+    },
+    list: {
+      backgroundColor: colors.surface, // White background for the grouped list items
+      borderRadius: 10,
+      overflow: "hidden", // Ensures separator respects border radius
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.divider,
+    },
+    item: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      paddingVertical: 12,
+      paddingHorizontal: 15,
+      backgroundColor: colors.surface, // Item background
+    },
+    separator: {
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.divider,
+    },
+    label: {
+      fontSize: 16,
+      flex: 1, // Allows it to take up available space
+      color: colors.text,
+    },
+    badge: {
+      borderRadius: 5,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      marginRight: 10,
+    },
+    badgeText: {
+      color: "#FFFFFF",
+      fontSize: 12,
+      fontWeight: "bold",
+    },
+    arrow: {
+      fontSize: 16,
+      color: colors.hint,
+      marginLeft: 10,
+    },
+    cautionItem: {
+      // Override the default item styling for centering
+      flexDirection: "row",
+      justifyContent: "center", // Centers the text horizontally
+      alignItems: "center",
+      paddingVertical: 12,
+      paddingHorizontal: 15,
+      backgroundColor: colors.surface,
+    },
+    cautionLabel: {
+      fontSize: 16,
+      fontWeight: "bold", // Make text bold for emphasis
+      color: "#FF0000", // Bright Red text color
+    },
+  });
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F0F0F0", // Light gray background for the whole screen
-  },
-  listContainer: {
-    flex: 1,
-    paddingTop: 5,
-  },
-});
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.surfaceMuted, // Light gray background for the whole screen
+    },
+    listContainer: {
+      flex: 1,
+      paddingTop: 5,
+    },
+  });

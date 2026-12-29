@@ -1,4 +1,5 @@
 import {
+  bonusCaption,
   consumableEffect,
   groupInventory,
   isWearable,
@@ -187,5 +188,20 @@ describe("consumableEffect", () => {
   it("does nothing for a stat that is not consumable", () => {
     expect(consumableEffect({ stat: "defense", buff: 5 }, profile)).toBeNull();
     expect(consumableEffect({ stat: "currency", buff: 5 }, profile)).toBeNull();
+  });
+});
+
+describe("bonusCaption", () => {
+  it("says when used for a consumable, which is spent once", () => {
+    expect(bonusCaption("consumable", "energeia", 2, "+2 Bonus XP per Habit")).toBe(
+      "+2 Energeia when used",
+    );
+    expect(bonusCaption("consumable", "health", 15, "+15 Max Health")).toBe("+15 Health when used");
+  });
+
+  it("keeps when equipped for an equippable item", () => {
+    expect(bonusCaption("equippable", "energeia", 3, "+3 Bonus XP per Habit")).toBe(
+      "+3 Bonus XP per Habit when equipped",
+    );
   });
 });

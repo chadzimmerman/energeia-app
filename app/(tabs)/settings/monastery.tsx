@@ -1,3 +1,5 @@
+import type { Palette } from "@/constants/Colors";
+import { useTheme, useThemedStyles } from "@/components/useTheme";
 import React, { useCallback, useState } from "react";
 import {
   ActivityIndicator,
@@ -100,6 +102,7 @@ interface QuestScrollItem {
 
 // ── Mini stat bar ──────────────────────────────────────────────────────────
 const MiniBar = ({ value, max, color }: { value: number; max: number; color: string }) => {
+  const barStyles = useThemedStyles(makeBarStyles);
   const pct = max > 0 ? Math.min((value / max) * 100, 100) : 0;
   return (
     <View style={barStyles.track}>
@@ -113,6 +116,7 @@ const MiniBar = ({ value, max, color }: { value: number; max: number; color: str
 
 // ── Member card ────────────────────────────────────────────────────────────
 const MemberCard = ({ member }: { member: Member }) => {
+  const cardStyles = useThemedStyles(makeCardStyles);
   const maxEnergy = energeiaForLevel(member.level);
   const charImg = resolveCharacterImage(member.character_image_path, member.level);
   const playerClass = displayText(member.player_class, "—");
@@ -153,6 +157,7 @@ const MemberCard = ({ member }: { member: Member }) => {
 
 // ── Quest card ─────────────────────────────────────────────────────────────
 const ActiveQuestCard = ({ quest, onAbandon }: { quest: ActiveQuest; onAbandon: () => void }) => {
+  const s = useThemedStyles(makeS);
   const image = bundledImage(QUEST_IMAGE_MAP, quest.quest_image ?? "");
   const isFight = quest.quest_type === "fight";
   return (
@@ -184,16 +189,19 @@ const ActiveQuestCard = ({ quest, onAbandon }: { quest: ActiveQuest; onAbandon: 
   );
 };
 
-const NoActiveQuest = ({ hasScroll, hubLabel }: { hasScroll: boolean; hubLabel: string }) => (
-  <View style={s.questPlaceholder}>
-    <Text style={s.questPlaceholderTitle}>No Active Quest</Text>
-    <Text style={s.questPlaceholderText}>
-      {hasScroll
-        ? 'You have quest notices in your inventory. Tap "+ Add Quest" to begin one.'
-        : `Complete positive habits to find a Help Wanted Notice. When someone in your ${hubLabel} finds one, they can start a quest for the whole group.`}
-    </Text>
-  </View>
-);
+const NoActiveQuest = ({ hasScroll, hubLabel }: { hasScroll: boolean; hubLabel: string }) => {
+  const s = useThemedStyles(makeS);
+  return (
+    <View style={s.questPlaceholder}>
+      <Text style={s.questPlaceholderTitle}>No Active Quest</Text>
+      <Text style={s.questPlaceholderText}>
+        {hasScroll
+          ? 'You have quest notices in your inventory. Tap "+ Add Quest" to begin one.'
+          : `Complete positive habits to find a Help Wanted Notice. When someone in your ${hubLabel} finds one, they can start a quest for the whole group.`}
+      </Text>
+    </View>
+  );
+};
 
 // ── Create / join modal ────────────────────────────────────────────────────
 const GroupFormModal = ({
@@ -212,26 +220,29 @@ const GroupFormModal = ({
   onSubmit: () => void;
   onCancel: () => void;
   children: React.ReactNode;
-}) => (
-  <Modal visible={visible} transparent animationType="slide">
-    <View style={s.modalOverlay}>
-      <View style={s.modalBox}>
-        <Text style={s.modalTitle}>{title}</Text>
-        {children}
-        <TouchableOpacity
-          style={[s.primaryBtn, saving && s.disabledBtn]}
-          onPress={onSubmit}
-          disabled={saving}
-        >
-          <Text style={s.primaryBtnText}>{submitLabel}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={s.cancelBtn} onPress={onCancel}>
-          <Text style={s.cancelBtnText}>Cancel</Text>
-        </TouchableOpacity>
+}) => {
+  const s = useThemedStyles(makeS);
+  return (
+    <Modal visible={visible} transparent animationType="slide">
+      <View style={s.modalOverlay}>
+        <View style={s.modalBox}>
+          <Text style={s.modalTitle}>{title}</Text>
+          {children}
+          <TouchableOpacity
+            style={[s.primaryBtn, saving && s.disabledBtn]}
+            onPress={onSubmit}
+            disabled={saving}
+          >
+            <Text style={s.primaryBtnText}>{submitLabel}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={s.cancelBtn} onPress={onCancel}>
+            <Text style={s.cancelBtnText}>Cancel</Text>
+          </TouchableOpacity>
+        </View>
       </View>
-    </View>
-  </Modal>
-);
+    </Modal>
+  );
+};
 
 // ── Data ───────────────────────────────────────────────────────────────────
 interface Party {
@@ -318,6 +329,8 @@ async function fetchQuestScrolls(userId: string): Promise<QuestScrollItem[]> {
 
 // ── Main screen ────────────────────────────────────────────────────────────
 export default function MonasteryScreen() {
+  const { colors } = useTheme();
+  const s = useThemedStyles(makeS);
   const [userId, setUserId] = useState<string | null>(null);
   const [playerClass, setPlayerClass] = useState<string>("monk");
   const [group, setGroup] = useState<Group | null>(null);
@@ -563,7 +576,7 @@ export default function MonasteryScreen() {
         <TextInput
           style={s.input}
           placeholder='e.g. "The Desert Fathers"'
-          placeholderTextColor="#aaa"
+          placeholderTextColor={colors.hint}
           value={groupName}
           onChangeText={setGroupName}
           maxLength={40}
@@ -585,7 +598,7 @@ export default function MonasteryScreen() {
         <TextInput
           style={[s.input, s.codeInput]}
           placeholder="Invite code"
-          placeholderTextColor="#aaa"
+          placeholderTextColor={colors.hint}
           value={inviteCodeInput}
           onChangeText={(t) => setInviteCodeInput(t.toUpperCase())}
           maxLength={MAX_INVITE_CODE_LENGTH}
@@ -630,270 +643,273 @@ export default function MonasteryScreen() {
 }
 
 // ── Member card styles ─────────────────────────────────────────────────────
-const cardStyles = StyleSheet.create({
-  card: {
-    flexDirection: "row",
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: "#ddd",
-    padding: 12,
-    marginBottom: 10,
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
-    elevation: 3,
-  },
-  portrait: {
-    width: 72,
-    height: 72,
-    backgroundColor: "#fff",
-    borderRadius: 8,
-    borderWidth: 2,
-    borderColor: "#ccc",
-    marginRight: 12,
-  },
-  info: { flex: 1, gap: 4 },
-  handle: { fontSize: 15, fontWeight: "700", color: "#333" },
-  meta: { fontSize: 12, color: "#888", marginBottom: 2 },
-  barRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  barIcon: { width: 16, height: 16, resizeMode: "contain" },
-});
+const makeCardStyles = (colors: Palette) =>
+  StyleSheet.create({
+    card: {
+      flexDirection: "row",
+      backgroundColor: colors.surface,
+      borderRadius: 12,
+      borderWidth: 2,
+      borderColor: colors.divider,
+      padding: 12,
+      marginBottom: 10,
+      alignItems: "center",
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.08,
+      shadowRadius: 3,
+      elevation: 3,
+    },
+    portrait: {
+      width: 72,
+      height: 72,
+      backgroundColor: colors.surface,
+      borderRadius: 8,
+      borderWidth: 2,
+      borderColor: colors.borderStrong,
+      marginRight: 12,
+    },
+    info: { flex: 1, gap: 4 },
+    handle: { fontSize: 15, fontWeight: "700", color: colors.ink },
+    meta: { fontSize: 12, color: colors.caption, marginBottom: 2 },
+    barRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+    barIcon: { width: 16, height: 16, resizeMode: "contain" },
+  });
 
-const barStyles = StyleSheet.create({
-  track: {
-    flex: 1,
-    height: 16,
-    backgroundColor: "#e8e8e8",
-    borderRadius: 4,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: "#ccc",
-    justifyContent: "center",
-  },
-  fill: {
-    position: "absolute",
-    left: 0,
-    top: 0,
-    bottom: 0,
-    borderRadius: 3,
-  },
-  label: {
-    fontSize: 9,
-    color: "#333",
-    textAlign: "center",
-    fontWeight: "600",
-    zIndex: 1,
-  },
-});
+const makeBarStyles = (colors: Palette) =>
+  StyleSheet.create({
+    track: {
+      flex: 1,
+      height: 16,
+      backgroundColor: colors.track,
+      borderRadius: 4,
+      overflow: "hidden",
+      borderWidth: 1,
+      borderColor: colors.borderStrong,
+      justifyContent: "center",
+    },
+    fill: {
+      position: "absolute",
+      left: 0,
+      top: 0,
+      bottom: 0,
+      borderRadius: 3,
+    },
+    label: {
+      fontSize: 9,
+      color: colors.ink,
+      textAlign: "center",
+      fontWeight: "600",
+      zIndex: 1,
+    },
+  });
 
 // ── Screen styles ──────────────────────────────────────────────────────────
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F0F0F0" },
-  content: { padding: 16, paddingBottom: 60 },
-  screenTitle: { fontSize: 26, fontWeight: "bold", color: "#333", marginBottom: 4 },
-  description: { fontSize: 14, color: "#888", marginBottom: 20, lineHeight: 20 },
-  noGroupContainer: { gap: 12 },
-  noGroupText: { fontSize: 15, color: "#555", marginBottom: 8, lineHeight: 22 },
-  primaryBtn: {
-    backgroundColor: "#9370DB",
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: "center",
-  },
-  disabledBtn: { opacity: 0.5 },
-  primaryBtnText: { color: "#fff", fontWeight: "bold", fontSize: 15 },
-  secondaryBtn: {
-    borderColor: "#9370DB",
-    borderWidth: 1.5,
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: "center",
-  },
-  secondaryBtnText: { color: "#9370DB", fontWeight: "bold", fontSize: 15 },
-  groupCard: {
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: "#ddd",
-    padding: 20,
-    marginBottom: 20,
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
-    elevation: 3,
-  },
-  groupName: { fontSize: 20, fontWeight: "bold", color: "#333", marginBottom: 10 },
-  inviteLabel: {
-    fontSize: 11,
-    color: "#888",
-    letterSpacing: 1.5,
-    textTransform: "uppercase",
-    marginBottom: 4,
-  },
-  inviteCode: {
-    fontSize: 26,
-    fontWeight: "bold",
-    letterSpacing: 4,
-    color: "#9370DB",
-    marginBottom: 12,
-  },
-  shareBtn: {
-    backgroundColor: "#9370DB",
-    borderRadius: 8,
-    paddingHorizontal: 24,
-    paddingVertical: 10,
-  },
-  shareBtnText: { color: "#fff", fontWeight: "600" },
-  sectionHeaderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 10,
-    marginTop: 4,
-  },
-  sectionHeader: {
-    fontSize: 13,
-    fontWeight: "bold",
-    color: "#888",
-    textTransform: "uppercase",
-  },
-  addQuestBtn: {
-    backgroundColor: "#9370DB",
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  addQuestBtnText: { color: "#fff", fontWeight: "600", fontSize: 13 },
-  questPlaceholder: {
-    borderWidth: 1,
-    borderColor: "#ddd",
-    borderRadius: 12,
-    borderStyle: "dashed",
-    padding: 24,
-    alignItems: "center",
-    marginTop: 20,
-    marginBottom: 16,
-    backgroundColor: "#fff",
-  },
-  questPlaceholderTitle: {
-    fontSize: 15,
-    fontWeight: "bold",
-    color: "#aaa",
-    marginBottom: 6,
-  },
-  questPlaceholderText: {
-    color: "#aaa",
-    fontSize: 13,
-    textAlign: "center",
-    lineHeight: 20,
-  },
-  leaveBtn: {
-    borderColor: "#E74C3C",
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingVertical: 12,
-    alignItems: "center",
-    marginTop: 8,
-  },
-  leaveBtnText: { color: "#E74C3C", fontWeight: "600" },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    justifyContent: "center",
-    padding: 24,
-  },
-  modalBox: {
-    backgroundColor: "#fff",
-    borderRadius: 16,
-    padding: 24,
-    gap: 12,
-  },
-  modalTitle: { fontSize: 20, fontWeight: "bold", color: "#333", marginBottom: 4 },
-  modalSubtext: { color: "#888", fontSize: 14, marginBottom: 4 },
-  input: {
-    borderWidth: 1,
-    borderColor: "#ddd",
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: "#333",
-    backgroundColor: "#f9f9f9",
-  },
-  codeInput: {
-    textAlign: "center",
-    fontSize: 20,
-    fontWeight: "bold",
-    letterSpacing: 3,
-  },
-  cancelBtn: { paddingVertical: 12, alignItems: "center" },
-  cancelBtnText: { color: "#aaa", fontSize: 14 },
-  questCard: {
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: "#ddd",
-    padding: 16,
-    marginBottom: 16,
-    gap: 10,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
-    elevation: 3,
-  },
-  questTitle: { fontSize: 17, fontWeight: "700", color: "#333", textAlign: "center" },
-  questMeta: { fontSize: 12, color: "#888", textAlign: "center" },
-  questItemLabel: { fontSize: 13, color: "#555", textAlign: "center" },
-  questBarTrack: {
-    height: 14,
-    backgroundColor: "#e8e8e8",
-    borderRadius: 7,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: "#ccc",
-  },
-  questBarFill: {
-    position: "absolute",
-    left: 0,
-    top: 0,
-    bottom: 0,
-    borderRadius: 6,
-  },
-  abandonBtn: {
-    borderColor: "#E74C3C",
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingVertical: 10,
-    alignItems: "center",
-    marginTop: 4,
-  },
-  abandonBtnText: { color: "#E74C3C", fontWeight: "600", fontSize: 14 },
-  questImage: {
-    width: 180,
-    height: 180,
-    borderRadius: 8,
-    marginBottom: 4,
-    alignSelf: "center",
-  },
-  scrollPickerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#f9f9f9",
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#ddd",
-    padding: 12,
-    gap: 12,
-  },
-  scrollPickerImage: { width: 56, height: 56, borderRadius: 6 },
-  scrollPickerInfo: { flex: 1 },
-  scrollPickerName: { fontSize: 15, fontWeight: "700", color: "#333" },
-  scrollPickerQuest: { fontSize: 12, color: "#9370DB", marginTop: 2 },
-  scrollPickerQty: { fontSize: 11, color: "#aaa", marginTop: 2 },
-});
+const makeS = (colors: Palette) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.surfaceMuted },
+    content: { padding: 16, paddingBottom: 60 },
+    screenTitle: { fontSize: 26, fontWeight: "bold", color: colors.ink, marginBottom: 4 },
+    description: { fontSize: 14, color: colors.caption, marginBottom: 20, lineHeight: 20 },
+    noGroupContainer: { gap: 12 },
+    noGroupText: { fontSize: 15, color: colors.inkSoft, marginBottom: 8, lineHeight: 22 },
+    primaryBtn: {
+      backgroundColor: "#9370DB",
+      borderRadius: 10,
+      paddingVertical: 14,
+      alignItems: "center",
+    },
+    disabledBtn: { opacity: 0.5 },
+    primaryBtnText: { color: "#fff", fontWeight: "bold", fontSize: 15 },
+    secondaryBtn: {
+      borderColor: "#9370DB",
+      borderWidth: 1.5,
+      borderRadius: 10,
+      paddingVertical: 14,
+      alignItems: "center",
+    },
+    secondaryBtnText: { color: "#9370DB", fontWeight: "bold", fontSize: 15 },
+    groupCard: {
+      backgroundColor: colors.surface,
+      borderRadius: 12,
+      borderWidth: 2,
+      borderColor: colors.divider,
+      padding: 20,
+      marginBottom: 20,
+      alignItems: "center",
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.08,
+      shadowRadius: 3,
+      elevation: 3,
+    },
+    groupName: { fontSize: 20, fontWeight: "bold", color: colors.ink, marginBottom: 10 },
+    inviteLabel: {
+      fontSize: 11,
+      color: colors.caption,
+      letterSpacing: 1.5,
+      textTransform: "uppercase",
+      marginBottom: 4,
+    },
+    inviteCode: {
+      fontSize: 26,
+      fontWeight: "bold",
+      letterSpacing: 4,
+      color: "#9370DB",
+      marginBottom: 12,
+    },
+    shareBtn: {
+      backgroundColor: "#9370DB",
+      borderRadius: 8,
+      paddingHorizontal: 24,
+      paddingVertical: 10,
+    },
+    shareBtnText: { color: "#fff", fontWeight: "600" },
+    sectionHeaderRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: 10,
+      marginTop: 4,
+    },
+    sectionHeader: {
+      fontSize: 13,
+      fontWeight: "bold",
+      color: colors.caption,
+      textTransform: "uppercase",
+    },
+    addQuestBtn: {
+      backgroundColor: "#9370DB",
+      borderRadius: 8,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+    },
+    addQuestBtnText: { color: "#fff", fontWeight: "600", fontSize: 13 },
+    questPlaceholder: {
+      borderWidth: 1,
+      borderColor: colors.divider,
+      borderRadius: 12,
+      borderStyle: "dashed",
+      padding: 24,
+      alignItems: "center",
+      marginTop: 20,
+      marginBottom: 16,
+      backgroundColor: colors.surface,
+    },
+    questPlaceholderTitle: {
+      fontSize: 15,
+      fontWeight: "bold",
+      color: colors.hint,
+      marginBottom: 6,
+    },
+    questPlaceholderText: {
+      color: colors.hint,
+      fontSize: 13,
+      textAlign: "center",
+      lineHeight: 20,
+    },
+    leaveBtn: {
+      borderColor: "#E74C3C",
+      borderWidth: 1,
+      borderRadius: 10,
+      paddingVertical: 12,
+      alignItems: "center",
+      marginTop: 8,
+    },
+    leaveBtnText: { color: "#E74C3C", fontWeight: "600" },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: colors.scrim,
+      justifyContent: "center",
+      padding: 24,
+    },
+    modalBox: {
+      backgroundColor: colors.surface,
+      borderRadius: 16,
+      padding: 24,
+      gap: 12,
+    },
+    modalTitle: { fontSize: 20, fontWeight: "bold", color: colors.ink, marginBottom: 4 },
+    modalSubtext: { color: colors.caption, fontSize: 14, marginBottom: 4 },
+    input: {
+      borderWidth: 1,
+      borderColor: colors.divider,
+      borderRadius: 10,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      fontSize: 16,
+      color: colors.ink,
+      backgroundColor: colors.paper,
+    },
+    codeInput: {
+      textAlign: "center",
+      fontSize: 20,
+      fontWeight: "bold",
+      letterSpacing: 3,
+    },
+    cancelBtn: { paddingVertical: 12, alignItems: "center" },
+    cancelBtnText: { color: colors.hint, fontSize: 14 },
+    questCard: {
+      backgroundColor: colors.surface,
+      borderRadius: 12,
+      borderWidth: 2,
+      borderColor: colors.divider,
+      padding: 16,
+      marginBottom: 16,
+      gap: 10,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.08,
+      shadowRadius: 3,
+      elevation: 3,
+    },
+    questTitle: { fontSize: 17, fontWeight: "700", color: colors.ink, textAlign: "center" },
+    questMeta: { fontSize: 12, color: colors.caption, textAlign: "center" },
+    questItemLabel: { fontSize: 13, color: colors.inkSoft, textAlign: "center" },
+    questBarTrack: {
+      height: 14,
+      backgroundColor: colors.track,
+      borderRadius: 7,
+      overflow: "hidden",
+      borderWidth: 1,
+      borderColor: colors.borderStrong,
+    },
+    questBarFill: {
+      position: "absolute",
+      left: 0,
+      top: 0,
+      bottom: 0,
+      borderRadius: 6,
+    },
+    abandonBtn: {
+      borderColor: "#E74C3C",
+      borderWidth: 1,
+      borderRadius: 8,
+      paddingVertical: 10,
+      alignItems: "center",
+      marginTop: 4,
+    },
+    abandonBtnText: { color: "#E74C3C", fontWeight: "600", fontSize: 14 },
+    questImage: {
+      width: 180,
+      height: 180,
+      borderRadius: 8,
+      marginBottom: 4,
+      alignSelf: "center",
+    },
+    scrollPickerRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: colors.paper,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: colors.divider,
+      padding: 12,
+      gap: 12,
+    },
+    scrollPickerImage: { width: 56, height: 56, borderRadius: 6 },
+    scrollPickerInfo: { flex: 1 },
+    scrollPickerName: { fontSize: 15, fontWeight: "700", color: colors.ink },
+    scrollPickerQuest: { fontSize: 12, color: "#9370DB", marginTop: 2 },
+    scrollPickerQty: { fontSize: 11, color: colors.hint, marginTop: 2 },
+  });
