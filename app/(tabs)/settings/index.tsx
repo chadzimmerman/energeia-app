@@ -82,7 +82,9 @@ const makeSettingsSections = (seasonBadgeLabel: string) => [
       { id: "tutorial", label: "Replay Tutorial", action: "navigate" },
       { id: "about", label: "About", action: "navigate" },
       { id: "subscription", label: "Subscription", action: "navigate" },
-      { id: "restore-purchases", label: "Restore Purchases", action: "navigate" },
+      // TODO: Bring back the "Restore Purchases" row here before subscriptions ship. App Review
+      // requires it once in-app purchases exist. Removed for v1, which has no in-app purchases.
+      // The handler was removed too; see git history and docs/RELEASE-NOTES-TODO.md.
       { id: "privacy-policy", label: "Privacy Policy", action: "navigate" },
       { id: "username", label: "Username", action: "navigate" },
       { id: "password", label: "Password", action: "navigate" },
@@ -186,12 +188,6 @@ const SettingsSection = ({
       openAppearancePicker();
     } else if (itemId === "privacy-policy") {
       Linking.openURL("https://chadzimmerman.github.io/energeia-app/privacy.html");
-    } else if (itemId === "restore-purchases") {
-      Alert.alert(
-        "Restore Purchases",
-        "If you have an active subscription, it will be restored automatically when you log in. If you're still having trouble, please contact us at chadzimmerman.codes@gmail.com.",
-        [{ text: "OK" }],
-      );
     } else if (
       [
         "about",
@@ -207,11 +203,6 @@ const SettingsSection = ({
       ].includes(itemId)
     ) {
       navigation.navigate(itemId);
-    } else {
-      Alert.alert(
-        "Coming Soon",
-        "This feature is currently in development and will be available in a future update.",
-      );
     }
   };
 
@@ -292,11 +283,6 @@ const CautionSection = ({
       );
     } else if (itemId === "tutorial") {
       onTutorial?.();
-    } else {
-      Alert.alert(
-        "Coming Soon",
-        "This feature is currently in development and will be available in a future update.",
-      );
     }
   };
 

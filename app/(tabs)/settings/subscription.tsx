@@ -1,17 +1,12 @@
+import type { Palette } from "@/constants/Colors";
+import { Screen, Text as ThemedText, View as ThemedView } from "@/components/Themed";
+import { useTheme, useThemedStyles } from "@/components/useTheme";
 import { supabase } from "@/utils/supabase";
 import { useSeason } from "@/contexts/SeasonContext";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 
 interface SubscriptionProfile {
   is_subscriber: boolean;
@@ -118,57 +113,50 @@ function SubscriberView({ profile }: { profile: SubscriptionProfile }) {
   );
 }
 
-// --- UPSELL VIEW (non-subscriber) ---
+// --- COMING SOON VIEW (non-subscriber) ---
+// v1 has no in-app purchases, so this screen shows no price and no purchase button.
+// Bring the price and Subscribe button back when subscriptions ship (docs/RELEASE-NOTES-TODO.md).
+const TEASERS = [
+  "Exclusive seasonal items",
+  "Special companions",
+  "Supporting the game's development",
+];
+
 function UpsellView() {
-  const { seasonColor } = useSeason();
-  const upsellStyles = useMemo(() => makeUpsellStyles(seasonColor), [seasonColor]);
+  const { accent } = useTheme();
+  const styles = useThemedStyles(makeUpsellStyles);
 
   return (
-    <View style={upsellStyles.backdrop}>
-      <View style={upsellStyles.card}>
-        {/* Card header */}
-        <View style={upsellStyles.cardHeader}>
+    <Screen style={styles.backdrop}>
+      <ThemedView style={styles.card}>
+        <ThemedView style={[styles.cardHeader, { backgroundColor: accent }]}>
           <FontAwesome name="star" size={30} color="#FFC800" style={{ marginBottom: 8 }} />
-          <Text style={upsellStyles.cardTitle}>Energe.ia Premium</Text>
-          <Text style={upsellStyles.cardSubtitle}>
-            Support the monastery. Unlock your full journey.
-          </Text>
-        </View>
+          <ThemedText style={styles.cardTitle}>Early Subscriber Benefits</ThemedText>
+          <ThemedText style={styles.cardSubtitle}>Coming soon</ThemedText>
+        </ThemedView>
 
-        {/* Benefits list */}
-        <View style={upsellStyles.benefitList}>
-          {BENEFITS.map((benefit) => (
-            <View key={benefit.id} style={upsellStyles.benefitRow}>
-              <FontAwesome
-                name="check-circle"
-                size={16}
-                color={seasonColor}
-                style={{ marginRight: 10, marginTop: 1 }}
-              />
-              <Text style={upsellStyles.benefitText}>{benefit.text}</Text>
-            </View>
-          ))}
-        </View>
-
-        {/* Price */}
-        <View style={upsellStyles.priceContainer}>
-          <Text style={upsellStyles.price}>$5.00</Text>
-          <Text style={upsellStyles.pricePeriod}> / month</Text>
-        </View>
-
-        {/* Subscribe button */}
-        <TouchableOpacity
-          style={upsellStyles.subscribeButton}
-          onPress={() =>
-            Alert.alert("Coming Soon", "In-app subscription is coming in a future update!")
-          }
-        >
-          <Text style={upsellStyles.subscribeButtonText}>Subscribe</Text>
-        </TouchableOpacity>
-
-        <Text style={upsellStyles.finePrint}>In-app subscription coming soon. Cancel anytime.</Text>
-      </View>
-    </View>
+        <ThemedView style={styles.body}>
+          <ThemedText style={styles.bodyText}>
+            The monastery's ledger is still being drawn up. Subscriptions are on the way, and early
+            subscribers will get exclusive perks as thanks for helping the game grow. No payment is
+            needed, and nothing is taken now.
+          </ThemedText>
+          <ThemedView style={styles.teaserList}>
+            {TEASERS.map((teaser) => (
+              <ThemedView key={teaser} style={styles.teaserRow}>
+                <FontAwesome
+                  name="check-circle"
+                  size={16}
+                  color={accent}
+                  style={{ marginRight: 10, marginTop: 1 }}
+                />
+                <ThemedText style={styles.teaserText}>{teaser}</ThemedText>
+              </ThemedView>
+            ))}
+          </ThemedView>
+        </ThemedView>
+      </ThemedView>
+    </Screen>
   );
 }
 
@@ -303,29 +291,25 @@ const makeSubStyles = (seasonColor: string) =>
     },
   });
 
-// --- UPSELL STYLES ---
-const makeUpsellStyles = (seasonColor: string) =>
+// --- COMING SOON STYLES ---
+const makeUpsellStyles = (colors: Palette) =>
   StyleSheet.create({
     backdrop: {
       flex: 1,
-      backgroundColor: "rgba(0,0,0,0.55)",
+      backgroundColor: colors.surfaceMuted,
       justifyContent: "center",
       alignItems: "center",
       padding: 20,
     },
     card: {
       width: "100%",
-      backgroundColor: "#fff",
+      backgroundColor: colors.surface,
       borderRadius: 16,
       overflow: "hidden",
-      shadowColor: "#000",
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.3,
-      shadowRadius: 6,
-      elevation: 10,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.divider,
     },
     cardHeader: {
-      backgroundColor: seasonColor,
       paddingVertical: 24,
       alignItems: "center",
       paddingHorizontal: 20,
@@ -341,53 +325,28 @@ const makeUpsellStyles = (seasonColor: string) =>
       marginTop: 4,
       textAlign: "center",
     },
-    benefitList: {
+    body: {
       padding: 20,
-      gap: 12,
+      gap: 14,
+      backgroundColor: colors.surface,
     },
-    benefitRow: {
+    bodyText: {
+      fontSize: 15,
+      color: colors.ink,
+      lineHeight: 22,
+    },
+    teaserList: {
+      gap: 10,
+    },
+    teaserRow: {
       flexDirection: "row",
       alignItems: "flex-start",
+      backgroundColor: colors.surface,
     },
-    benefitText: {
+    teaserText: {
       fontSize: 15,
-      color: "#333",
+      color: colors.text,
       flex: 1,
       lineHeight: 21,
-    },
-    priceContainer: {
-      flexDirection: "row",
-      alignItems: "baseline",
-      justifyContent: "center",
-      paddingBottom: 16,
-    },
-    price: {
-      fontSize: 32,
-      fontWeight: "bold",
-      color: seasonColor,
-    },
-    pricePeriod: {
-      fontSize: 16,
-      color: "#888",
-    },
-    subscribeButton: {
-      backgroundColor: seasonColor,
-      marginHorizontal: 20,
-      marginBottom: 12,
-      paddingVertical: 15,
-      borderRadius: 10,
-      alignItems: "center",
-    },
-    subscribeButtonText: {
-      color: "#fff",
-      fontSize: 18,
-      fontWeight: "bold",
-    },
-    finePrint: {
-      fontSize: 12,
-      color: "#aaa",
-      textAlign: "center",
-      paddingHorizontal: 20,
-      paddingBottom: 20,
     },
   });

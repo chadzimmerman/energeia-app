@@ -25,13 +25,13 @@ const ABOUT_DATA = [
     items: [
       { id: "feedback", label: "Send Feedback", detail: null, action: "modal" },
       { id: "bug", label: "Report a Bug", detail: null, action: "modal" },
-      { id: "review", label: "Leave Review", detail: null, action: "review" },
+      // TODO: Re-add "Leave Review" once the App Store ID exists (see ForceUpdateModal.tsx APP_STORE_URL).
     ],
   },
   {
     title: null,
     items: [
-      { id: "website", label: "Website", detail: "TBD", action: "link" },
+      // "Website" was removed for v1: there is no site yet. Add it back with a real URL.
       { id: "twitter", label: "Twitter", detail: "@ThatsMyChad", action: "link" },
       { id: "linkedin", label: "LinkedIn", detail: "chad-zimmerman-codes", action: "link" },
       { id: "github", label: "Github", detail: "@chadzimmerman", action: "link" },
@@ -150,7 +150,6 @@ const FeedbackModal = ({
 // ── Links ─────────────────────────────────────────────────────────────────────
 
 const PROFILE_URLS: Record<string, string> = {
-  website: "https://",
   twitter: "https://twitter.com/",
   github: "https://github.com/",
   linkedin: "https://www.linkedin.com/in/",
@@ -159,7 +158,7 @@ const PROFILE_URLS: Record<string, string> = {
 /** The page an item opens, or null while its address is still to be decided. */
 const linkFor = ({ id, detail }: AboutItem): string | null => {
   const base = PROFILE_URLS[id];
-  if (!base || !detail || detail === "TBD") return null;
+  if (!base || !detail) return null;
   return base + detail.replace("@", "");
 };
 
@@ -181,11 +180,6 @@ const AboutSection = ({
     if (item.action === "link") {
       const url = linkFor(item);
       if (url) Linking.openURL(url).catch(() => {});
-      return;
-    }
-
-    if (item.id === "review") {
-      Alert.alert("Coming Soon", "App Store review link will be added once we're live!");
     }
   };
 

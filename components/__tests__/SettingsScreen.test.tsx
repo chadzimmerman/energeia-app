@@ -77,3 +77,8 @@ it("remembers the tutorial after logging out, so it does not replay", async () =
   expect(supabase.auth.signOut).toHaveBeenCalled();
   await expect(hasTutorialBeenSeen("user-1")).resolves.toBe(true);
 });
+
+it("has no Restore Purchases row in v1 (no in-app purchases yet)", async () => {
+  expect(screen.queryByText("Restore Purchases")).toBeNull();
+  expect(screen.getByText("Subscription")).toBeTruthy();
+});
