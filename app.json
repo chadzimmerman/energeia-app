@@ -2,24 +2,24 @@
   "expo": {
     "name": "energeia-app",
     "slug": "energeia-app",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "energeiaapp",
     "userInterfaceStyle": "automatic",
     "splash": {
-      "image": "./assets/sprites/ui-elements/grand finale/fin_plate_summer.png",
+      "image": "./assets/sprites/ui-elements/grand finale/fin_plate_winter.png",
       "resizeMode": "cover",
-      "backgroundColor": "#e8a020"
+      "backgroundColor": "#748bce"
     },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.chadzimmerman.energeia",
       "buildNumber": "7",
       "splash": {
-        "image": "./assets/sprites/ui-elements/grand finale/fin_plate_summer.png",
+        "image": "./assets/sprites/ui-elements/grand finale/fin_plate_winter.png",
         "resizeMode": "cover",
-        "backgroundColor": "#e8a020"
+        "backgroundColor": "#748bce"
       },
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
@@ -28,9 +28,9 @@
     "android": {
       "allowBackup": false,
       "splash": {
-        "image": "./assets/sprites/ui-elements/grand finale/fin_plate_summer.png",
+        "image": "./assets/sprites/ui-elements/grand finale/fin_plate_winter.png",
         "resizeMode": "cover",
-        "backgroundColor": "#e8a020"
+        "backgroundColor": "#748bce"
       },
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
