@@ -759,7 +759,7 @@ const makeStyles = (colors: Palette) =>
       height: Math.round(screenWidth * (720 / 1280)),
       position: "relative",
       borderBottomWidth: 3,
-      borderBottomColor: colors.woodInk,
+      borderBottomColor: "#5D4037",
     },
     headerImage: {
       width: "100%",
