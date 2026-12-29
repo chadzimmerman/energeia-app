@@ -121,6 +121,7 @@ const OwnedAnimalCard: React.FC<{
   animal: StableAnimal;
   onPress: (animal: StableAnimal) => void;
 }> = ({ animal, onPress }) => {
+  const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { seasonColor } = useSeason();
 
@@ -142,7 +143,7 @@ const OwnedAnimalCard: React.FC<{
         <FontAwesome
           name={animal.isEquipped ? "check" : "plus"}
           size={12}
-          color={animal.isEquipped ? "#2ECC71" : "#A06E00"}
+          color={animal.isEquipped ? "#2ECC71" : colors.goldInk}
         />
         <Text style={[styles.priceText, animal.isEquipped && styles.equippedText]}>
           {animal.isEquipped ? "Equipped" : "Equip"}
@@ -497,7 +498,7 @@ const AnimalModal: React.FC<{
                     key={i}
                     name={i < animal.happiness ? "heart" : "heart-o"}
                     size={18}
-                    color={i < animal.happiness ? "#E74C3C" : "#ddd"}
+                    color={i < animal.happiness ? "#E74C3C" : colors.divider}
                     style={{ marginHorizontal: 2 }}
                   />
                 ))}
@@ -758,7 +759,7 @@ const makeStyles = (colors: Palette) =>
       height: Math.round(screenWidth * (720 / 1280)),
       position: "relative",
       borderBottomWidth: 3,
-      borderBottomColor: "#5D4037",
+      borderBottomColor: colors.woodInk,
     },
     headerImage: {
       width: "100%",
@@ -774,7 +775,7 @@ const makeStyles = (colors: Palette) =>
     currencyChip: {
       flexDirection: "row",
       alignItems: "center",
-      backgroundColor: "rgba(255,255,255,0.9)",
+      backgroundColor: colors.surfaceRaised,
       borderRadius: 999,
       paddingHorizontal: 12,
       paddingVertical: 5,
@@ -786,13 +787,13 @@ const makeStyles = (colors: Palette) =>
     scroll: { paddingBottom: 20 },
     innkeeperText: {
       fontSize: 14,
-      color: "#5D4037",
+      color: colors.woodInk,
       fontStyle: "italic",
       textAlign: "center",
-      backgroundColor: "#FBE8B5",
+      backgroundColor: colors.goldSoft,
       padding: 14,
       borderBottomWidth: 1,
-      borderBottomColor: "#FBD28B",
+      borderBottomColor: colors.goldSoftBorder,
     },
     sectionTitle: {
       fontSize: 13,
@@ -834,7 +835,7 @@ const makeStyles = (colors: Palette) =>
       overflow: "hidden",
     },
     ownedCard: {
-      backgroundColor: "#FAF4FF",
+      backgroundColor: colors.lilacSoft,
     },
     cardImage: { width: "65%", height: "50%", marginBottom: 4 },
     cardName: {
@@ -871,20 +872,20 @@ const makeStyles = (colors: Palette) =>
     priceRow: {
       flexDirection: "row",
       alignItems: "center",
-      backgroundColor: "#FBE8B5",
+      backgroundColor: colors.goldSoft,
       borderRadius: 999,
       paddingHorizontal: 10,
       paddingVertical: 3,
       marginBottom: 10,
       borderWidth: 1,
-      borderColor: "#FBD28B",
+      borderColor: colors.goldSoftBorder,
       gap: 4,
     },
     equippedBadge: {
-      backgroundColor: "#E8F8EF",
+      backgroundColor: colors.greenSoft,
       borderColor: "#2ECC71",
     },
-    priceText: { fontSize: 14, fontWeight: "bold", color: "#A06E00" },
+    priceText: { fontSize: 14, fontWeight: "bold", color: colors.goldInk },
     equippedText: { color: "#2ECC71" },
   });
 
