@@ -1,3 +1,5 @@
+import type { Palette } from "@/constants/Colors";
+import { useTheme, useThemedStyles } from "@/components/useTheme";
 import { supabase } from "@/utils/supabase";
 import {
   SEASON_LABELS,
@@ -94,6 +96,8 @@ const MarketDetailsModal: React.FC<{
   onPurchaseSuccess,
   onOptimisticDeduct,
 }) => {
+  const { colors } = useTheme();
+  const modalStyles = useThemedStyles(makeModalStyles);
   if (!item) return null;
 
   const buyButton = buyButtonState(item, playerEnergeia >= item.price);
@@ -183,7 +187,7 @@ const MarketDetailsModal: React.FC<{
             <Text style={modalStyles.buyButtonText}>{buyButton.label}</Text>
             {/* Price Tag */}
             <View style={modalStyles.priceTag}>
-              <FontAwesome name="flash" size={14} color="#A06E00" />
+              <FontAwesome name="flash" size={14} color={colors.goldInk} />
               <Text style={modalStyles.priceTagText}>{item.price}</Text>
             </View>
           </TouchableOpacity>
@@ -200,6 +204,8 @@ const MarketItemCard: React.FC<{
   item: MarketItem;
   onPress: (item: MarketItem) => void;
 }> = ({ item, onPress }) => {
+  const { colors } = useTheme();
+  const marketStyles = useThemedStyles(makeMarketStyles);
   // Backgrounds dim the whole card; everything else gets an icon laid over it.
   const isBackground = item.display_slot === "character_background";
   const isUnavailable = item.isLocked || item.isSubscriberOnly;
@@ -223,7 +229,7 @@ const MarketItemCard: React.FC<{
       {/* Item Price */}
       <Card style={marketStyles.priceContainer}>
         {/* Energeia Icon - using FontAwesome flash icon */}
-        <FontAwesome name="flash" size={12} color="#A06E00" />
+        <FontAwesome name="flash" size={12} color={colors.goldInk} />
         <ThemedText style={marketStyles.priceText}>{item.price}</ThemedText>
       </Card>
 
@@ -256,52 +262,56 @@ const MarketItemCard: React.FC<{
 const CharacterSetGroupRow: React.FC<{
   group: CharacterSetGroup;
   onPress: (item: MarketItem) => void;
-}> = ({ group, onPress }) => (
-  <ScrollView
-    horizontal
-    showsHorizontalScrollIndicator={false}
-    nestedScrollEnabled
-    contentContainerStyle={marketStyles.charSetRow}
-  >
-    {group.items.map((item, index) => (
-      <React.Fragment key={item.id}>
-        {index > 0 && <Text style={marketStyles.stageArrow}>→</Text>}
-        <TouchableOpacity
-          style={[marketStyles.stageCard, item.isLocked && marketStyles.stageCardLocked]}
-          onPress={() => onPress(item)}
-          activeOpacity={0.75}
-        >
-          <Image
-            source={item.imageSource}
-            style={marketStyles.stageCardImage}
-            resizeMode="contain"
-          />
-          <Text style={marketStyles.stageCardName} numberOfLines={2}>
-            {item.name}
-          </Text>
-          {item.hiddenBonus.buff > 0 && (
-            <Text style={marketStyles.stageCardBonus}>{bonusLabel(item.hiddenBonus)}</Text>
-          )}
-          <View style={marketStyles.stageCardPrice}>
-            <FontAwesome
-              name={item.isLocked ? "lock" : "flash"}
-              size={11}
-              color={item.isLocked ? "#999" : "#A06E00"}
+}> = ({ group, onPress }) => {
+  const { colors } = useTheme();
+  const marketStyles = useThemedStyles(makeMarketStyles);
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      nestedScrollEnabled
+      contentContainerStyle={marketStyles.charSetRow}
+    >
+      {group.items.map((item, index) => (
+        <React.Fragment key={item.id}>
+          {index > 0 && <Text style={marketStyles.stageArrow}>→</Text>}
+          <TouchableOpacity
+            style={[marketStyles.stageCard, item.isLocked && marketStyles.stageCardLocked]}
+            onPress={() => onPress(item)}
+            activeOpacity={0.75}
+          >
+            <Image
+              source={item.imageSource}
+              style={marketStyles.stageCardImage}
+              resizeMode="contain"
             />
-            <Text
-              style={[
-                marketStyles.stageCardPriceText,
-                item.isLocked && marketStyles.stageCardPriceTextLocked,
-              ]}
-            >
-              {item.price}
+            <Text style={marketStyles.stageCardName} numberOfLines={2}>
+              {item.name}
             </Text>
-          </View>
-        </TouchableOpacity>
-      </React.Fragment>
-    ))}
-  </ScrollView>
-);
+            {item.hiddenBonus.buff > 0 && (
+              <Text style={marketStyles.stageCardBonus}>{bonusLabel(item.hiddenBonus)}</Text>
+            )}
+            <View style={marketStyles.stageCardPrice}>
+              <FontAwesome
+                name={item.isLocked ? "lock" : "flash"}
+                size={11}
+                color={item.isLocked ? colors.textSubtle : "#A06E00"}
+              />
+              <Text
+                style={[
+                  marketStyles.stageCardPriceText,
+                  item.isLocked && marketStyles.stageCardPriceTextLocked,
+                ]}
+              >
+                {item.price}
+              </Text>
+            </View>
+          </TouchableOpacity>
+        </React.Fragment>
+      ))}
+    </ScrollView>
+  );
+};
 
 /** A titled block of character sets, then items. Renders nothing when both are empty. */
 const MarketSection: React.FC<{
@@ -310,6 +320,7 @@ const MarketSection: React.FC<{
   items?: MarketItem[];
   onSelectItem: (item: MarketItem) => void;
 }> = ({ title, groups = [], items = [], onSelectItem }) => {
+  const marketStyles = useThemedStyles(makeMarketStyles);
   if (groups.length === 0 && items.length === 0) return null;
   return (
     <>
@@ -338,33 +349,40 @@ const MarketGrid: React.FC<{
   stock: MarketStock;
   seasonLabel: string;
   seasonDialogue: string;
-}> = ({ onSelectItem, stock: { items, sets }, seasonLabel, seasonDialogue }) => (
-  <ScrollView style={marketStyles.gridContainer} contentContainerStyle={marketStyles.gridContent}>
-    {/* Seasonal dialogue */}
-    <View style={marketStyles.dialogueBox}>
-      <Text style={marketStyles.dialogueText}>{seasonDialogue}</Text>
-    </View>
+}> = ({ onSelectItem, stock: { items, sets }, seasonLabel, seasonDialogue }) => {
+  const marketStyles = useThemedStyles(makeMarketStyles);
+  return (
+    <ScrollView style={marketStyles.gridContainer} contentContainerStyle={marketStyles.gridContent}>
+      {/* Seasonal dialogue */}
+      <View style={marketStyles.dialogueBox}>
+        <Text style={marketStyles.dialogueText}>{seasonDialogue}</Text>
+      </View>
 
-    <MarketSection title={`★ ${seasonLabel}`} items={items.seasonal} onSelectItem={onSelectItem} />
-    <MarketSection
-      title={`⚔ Character Sets — ${seasonLabel}`}
-      groups={sets.seasonal}
-      onSelectItem={onSelectItem}
-    />
-    <MarketSection title="General Store" items={items.regular} onSelectItem={onSelectItem} />
-    {/* Base class character progression (monk / nun) */}
-    <MarketSection title="Character Progression" groups={sets.base} onSelectItem={onSelectItem} />
-    {/* Subscriber / out-of-season section */}
-    <MarketSection
-      title="★ Subscriber Exclusives"
-      groups={sets.subscriber}
-      items={items.subscriber}
-      onSelectItem={onSelectItem}
-    />
+      <MarketSection
+        title={`★ ${seasonLabel}`}
+        items={items.seasonal}
+        onSelectItem={onSelectItem}
+      />
+      <MarketSection
+        title={`⚔ Character Sets — ${seasonLabel}`}
+        groups={sets.seasonal}
+        onSelectItem={onSelectItem}
+      />
+      <MarketSection title="General Store" items={items.regular} onSelectItem={onSelectItem} />
+      {/* Base class character progression (monk / nun) */}
+      <MarketSection title="Character Progression" groups={sets.base} onSelectItem={onSelectItem} />
+      {/* Subscriber / out-of-season section */}
+      <MarketSection
+        title="★ Subscriber Exclusives"
+        groups={sets.subscriber}
+        items={items.subscriber}
+        onSelectItem={onSelectItem}
+      />
 
-    <View style={{ height: 50 }} />
-  </ScrollView>
-);
+      <View style={{ height: 50 }} />
+    </ScrollView>
+  );
+};
 
 // --- DATA ---
 
@@ -457,6 +475,7 @@ async function fetchStock(userId: string, profile: MarketProfile): Promise<Marke
 // --- MAIN TAB SCREEN ---
 
 export default function MarketScreen() {
+  const marketStyles = useThemedStyles(makeMarketStyles);
   const [selectedItem, setSelectedItem] = useState<MarketItem | null>(null);
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [playerEnergeia, setPlayerEnergeia] = useState(0);
@@ -550,388 +569,390 @@ export default function MarketScreen() {
 
 // --- STYLES ---
 
-const marketStyles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.light.background, // Match light background
-  },
-  // --- Header Image ---
-  headerImageContainer: {
-    width: "100%",
-    height: Math.round(screenWidth * (1024 / 1536)),
-    position: "relative",
-    borderBottomWidth: 3,
-    borderBottomColor: "#5D4037",
-  },
-  headerImage: {
-    width: "100%",
-    height: "100%",
-    resizeMode: "contain",
-  },
-  // --- Currency Overlay ---
-  currencyOverlay: {
-    position: "absolute",
-    top: 15,
-    right: 15,
-    zIndex: 10,
-    flexDirection: "row",
-  },
-  currencyChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(255, 255, 255, 0.9)",
-    borderRadius: 999,
-    paddingVertical: 5,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: "#FFC800",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
-  },
-  currencyTextOverlay: {
-    marginLeft: 4,
-    fontWeight: "bold",
-    color: "#333",
-    fontSize: 16,
-  },
-  // --- Dialogue/Title ---
-  dialogueBox: {
-    padding: 15,
-    backgroundColor: "#FBE8B5", // Light parchment color
-    borderBottomWidth: 1,
-    borderBottomColor: "#FBD28B",
-    alignItems: "center",
-  },
-  dialogueText: {
-    fontSize: 16,
-    color: "#5D4037", // Dark text
-    fontStyle: "italic",
-    textAlign: "center",
-  },
-  // --- Item Grid Styles ---
-  gridContainer: {
-    flex: 1,
-    // Removed paddingHorizontal from here
-    backgroundColor: "transparent",
-  },
-  gridContent: {
-    // Removed flexDirection: "row" and flexWrap: "wrap" to allow vertical stacking of sections
-    paddingTop: 0,
-  },
-  itemGrid: {
-    // <-- NEW style block for wrapping the cards
-    flexDirection: "row", // Enable horizontal layout
-    flexWrap: "wrap", // Enable wrapping
-    justifyContent: "space-between", // Space out the two columns
-    paddingHorizontal: cardPadding, // Apply side padding here
-    paddingTop: 20,
-    rowGap: cardGap * 2, // Vertical spacing between rows
-  },
-  // --- Item Card Styles ---
-  itemCard: {
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: "#ddd",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingTop: 10,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-    elevation: 3,
-    position: "relative",
-  },
-  lockedCard: {
-    opacity: 0.6, // Dim the card if locked
-    borderColor: "#E74C3C", // Red border for locked
-  },
-  lockOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(255, 255, 255, 0.4)",
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  itemImage: {
-    width: "70%",
-    height: "55%",
-    marginBottom: 5,
-  },
-  bgSwatch: {
-    width: "60%",
-    height: "42%",
-    marginBottom: 5,
-  },
-  itemName: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#333",
-    textAlign: "center",
-    height: 30, // Fixed height for two lines of text
-    overflow: "hidden",
-  },
-  priceContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#FBE8B5",
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 999,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: "#FBD28B",
-  },
-  priceText: {
-    fontSize: 15,
-    fontWeight: "bold",
-    color: "#A06E00",
-    marginLeft: 5,
-  },
-  sectionHeader: {
-    paddingHorizontal: cardPadding,
-    paddingTop: 20,
-    paddingBottom: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: "#E8D5A3",
-  },
-  sectionHeaderText: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#5D4037",
-    textTransform: "uppercase",
-    letterSpacing: 1,
-  },
-  // ── Character set group row ──────────────────────────────────────────────
-  charSetRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: cardPadding,
-    paddingVertical: 12,
-    gap: 4,
-  },
-  stageArrow: {
-    fontSize: 18,
-    color: "#B0895A",
-    marginHorizontal: 2,
-  },
-  stageCard: {
-    width: 112,
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: "#ddd",
-    alignItems: "center",
-    paddingTop: 8,
-    paddingBottom: 6,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 2,
-    elevation: 2,
-  },
-  stageCardLocked: {
-    opacity: 0.55,
-    borderColor: "#ccc",
-  },
-  stageCardImage: {
-    width: 80,
-    height: 80,
-    marginBottom: 4,
-  },
-  stageCardName: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: "#333",
-    textAlign: "center",
-    paddingHorizontal: 4,
-    height: 30,
-  },
-  stageCardBonus: {
-    fontSize: 10,
-    color: "#5a8a3c",
-    fontWeight: "600",
-    textAlign: "center",
-    marginBottom: 4,
-  },
-  stageCardPrice: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
-    marginTop: 2,
-  },
-  stageCardPriceText: {
-    fontSize: 12,
-    fontWeight: "bold",
-    color: "#A06E00",
-  },
-  stageCardPriceTextLocked: {
-    color: "#999",
-  },
-  subscriberBadge: {
-    position: "absolute",
-    top: 6,
-    right: 6,
-    backgroundColor: "#9B59B6",
-    borderRadius: 4,
-    paddingHorizontal: 5,
-    paddingVertical: 2,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
-    zIndex: 10,
-  },
-  subscriberBadgeText: {
-    color: "#fff",
-    fontSize: 9,
-    fontWeight: "bold",
-  },
-});
+const makeMarketStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: Colors.light.background, // Match light background
+    },
+    // --- Header Image ---
+    headerImageContainer: {
+      width: "100%",
+      height: Math.round(screenWidth * (1024 / 1536)),
+      position: "relative",
+      borderBottomWidth: 3,
+      borderBottomColor: "#5D4037",
+    },
+    headerImage: {
+      width: "100%",
+      height: "100%",
+      resizeMode: "contain",
+    },
+    // --- Currency Overlay ---
+    currencyOverlay: {
+      position: "absolute",
+      top: 15,
+      right: 15,
+      zIndex: 10,
+      flexDirection: "row",
+    },
+    currencyChip: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: "rgba(255, 255, 255, 0.9)",
+      borderRadius: 999,
+      paddingVertical: 5,
+      paddingHorizontal: 12,
+      borderWidth: 1,
+      borderColor: "#FFC800",
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.2,
+      shadowRadius: 2,
+    },
+    currencyTextOverlay: {
+      marginLeft: 4,
+      fontWeight: "bold",
+      color: colors.ink,
+      fontSize: 16,
+    },
+    // --- Dialogue/Title ---
+    dialogueBox: {
+      padding: 15,
+      backgroundColor: "#FBE8B5", // Light parchment color
+      borderBottomWidth: 1,
+      borderBottomColor: "#FBD28B",
+      alignItems: "center",
+    },
+    dialogueText: {
+      fontSize: 16,
+      color: "#5D4037", // Dark text
+      fontStyle: "italic",
+      textAlign: "center",
+    },
+    // --- Item Grid Styles ---
+    gridContainer: {
+      flex: 1,
+      // Removed paddingHorizontal from here
+      backgroundColor: "transparent",
+    },
+    gridContent: {
+      // Removed flexDirection: "row" and flexWrap: "wrap" to allow vertical stacking of sections
+      paddingTop: 0,
+    },
+    itemGrid: {
+      // <-- NEW style block for wrapping the cards
+      flexDirection: "row", // Enable horizontal layout
+      flexWrap: "wrap", // Enable wrapping
+      justifyContent: "space-between", // Space out the two columns
+      paddingHorizontal: cardPadding, // Apply side padding here
+      paddingTop: 20,
+      rowGap: cardGap * 2, // Vertical spacing between rows
+    },
+    // --- Item Card Styles ---
+    itemCard: {
+      backgroundColor: colors.surface,
+      borderRadius: 12,
+      borderWidth: 2,
+      borderColor: colors.divider,
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingTop: 10,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 3 },
+      shadowOpacity: 0.1,
+      shadowRadius: 3,
+      elevation: 3,
+      position: "relative",
+    },
+    lockedCard: {
+      opacity: 0.6, // Dim the card if locked
+      borderColor: "#E74C3C", // Red border for locked
+    },
+    lockOverlay: {
+      ...StyleSheet.absoluteFillObject,
+      backgroundColor: "rgba(255, 255, 255, 0.4)",
+      borderRadius: 12,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    itemImage: {
+      width: "70%",
+      height: "55%",
+      marginBottom: 5,
+    },
+    bgSwatch: {
+      width: "60%",
+      height: "42%",
+      marginBottom: 5,
+    },
+    itemName: {
+      fontSize: 13,
+      fontWeight: "600",
+      color: colors.ink,
+      textAlign: "center",
+      height: 30, // Fixed height for two lines of text
+      overflow: "hidden",
+    },
+    priceContainer: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: "#FBE8B5",
+      paddingHorizontal: 10,
+      paddingVertical: 3,
+      borderRadius: 999,
+      marginBottom: 10,
+      borderWidth: 1,
+      borderColor: "#FBD28B",
+    },
+    priceText: {
+      fontSize: 15,
+      fontWeight: "bold",
+      color: "#A06E00",
+      marginLeft: 5,
+    },
+    sectionHeader: {
+      paddingHorizontal: cardPadding,
+      paddingTop: 20,
+      paddingBottom: 8,
+      borderBottomWidth: 1,
+      borderBottomColor: "#E8D5A3",
+    },
+    sectionHeaderText: {
+      fontSize: 16,
+      fontWeight: "700",
+      color: "#5D4037",
+      textTransform: "uppercase",
+      letterSpacing: 1,
+    },
+    // ── Character set group row ──────────────────────────────────────────────
+    charSetRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: cardPadding,
+      paddingVertical: 12,
+      gap: 4,
+    },
+    stageArrow: {
+      fontSize: 18,
+      color: "#B0895A",
+      marginHorizontal: 2,
+    },
+    stageCard: {
+      width: 112,
+      backgroundColor: colors.surface,
+      borderRadius: 12,
+      borderWidth: 2,
+      borderColor: colors.divider,
+      alignItems: "center",
+      paddingTop: 8,
+      paddingBottom: 6,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.08,
+      shadowRadius: 2,
+      elevation: 2,
+    },
+    stageCardLocked: {
+      opacity: 0.55,
+      borderColor: colors.borderStrong,
+    },
+    stageCardImage: {
+      width: 80,
+      height: 80,
+      marginBottom: 4,
+    },
+    stageCardName: {
+      fontSize: 11,
+      fontWeight: "600",
+      color: colors.ink,
+      textAlign: "center",
+      paddingHorizontal: 4,
+      height: 30,
+    },
+    stageCardBonus: {
+      fontSize: 10,
+      color: "#5a8a3c",
+      fontWeight: "600",
+      textAlign: "center",
+      marginBottom: 4,
+    },
+    stageCardPrice: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 3,
+      marginTop: 2,
+    },
+    stageCardPriceText: {
+      fontSize: 12,
+      fontWeight: "bold",
+      color: "#A06E00",
+    },
+    stageCardPriceTextLocked: {
+      color: colors.textSubtle,
+    },
+    subscriberBadge: {
+      position: "absolute",
+      top: 6,
+      right: 6,
+      backgroundColor: "#9B59B6",
+      borderRadius: 4,
+      paddingHorizontal: 5,
+      paddingVertical: 2,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 3,
+      zIndex: 10,
+    },
+    subscriberBadgeText: {
+      color: "#fff",
+      fontSize: 9,
+      fontWeight: "bold",
+    },
+  });
 
 // --- MODAL STYLES ---
 
-const modalStyles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "rgba(0, 0, 0, 0.65)",
-  },
-  modalView: {
-    width: Math.min(screenWidth * 0.85, 340),
-    backgroundColor: "white",
-    borderRadius: 15,
-    padding: 22,
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 5,
-    elevation: 10,
-    position: "relative",
-  },
-  closeButton: {
-    position: "absolute",
-    top: 10,
-    left: 10,
-    zIndex: 1,
-    padding: 10,
-  },
-  currencyDisplay: {
-    position: "absolute",
-    top: 10,
-    right: 10,
-    zIndex: 1,
-  },
-  currencyChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#fff",
-    borderRadius: 999,
-    paddingVertical: 5,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: "#eee",
-  },
-  currencyText: {
-    fontWeight: "600",
-    color: "#333",
-    fontSize: 16,
-    marginLeft: 4,
-  },
-  itemImage: {
-    width: 100,
-    height: 100,
-    marginTop: 15,
-    marginBottom: 15,
-  },
-  itemName: {
-    fontSize: Math.min(20, screenWidth * 0.05),
-    fontWeight: "bold",
-    marginBottom: 5,
-    color: "#333",
-    textAlign: "center",
-  },
-  itemFlavorText: {
-    fontSize: Math.min(13, screenWidth * 0.033),
-    color: Colors.light.tint,
-    fontStyle: "italic",
-    textAlign: "center",
-    marginBottom: 8,
-  },
-  itemDescription: {
-    fontSize: Math.min(14, screenWidth * 0.035),
-    color: "#333",
-    textAlign: "center",
-    fontWeight: "500",
-    marginBottom: 10,
-    paddingHorizontal: 6,
-  },
-  hiddenBonusBox: {
-    marginBottom: 10,
-  },
-  hiddenBonusText: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#5a8a3c",
-    textAlign: "center",
-  },
-  // --- BUY Button Specifics ---
-  buyButton: {
-    backgroundColor: Colors.light.tint,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    width: "100%",
-    marginTop: 15,
-    flexDirection: "row",
-    gap: 10,
-    overflow: "hidden",
-  },
-  disabledButton: {
-    backgroundColor: "#E74C3C",
-    opacity: 0.8,
-  },
-  buyButtonText: {
-    color: "white",
-    fontSize: 15,
-    fontWeight: "bold",
-    flexShrink: 1,
-  },
-  priceTag: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(0,0,0,0.20)",
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 999,
-    flexShrink: 0,
-  },
-  priceTagText: {
-    color: "white",
-    fontSize: 14,
-    fontWeight: "bold",
-    marginLeft: 4,
-  },
-  lockedBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FDECEA",
-    borderRadius: 8,
-    padding: 8,
-    marginBottom: 4,
-    gap: 6,
-    width: "100%",
-  },
-  lockedBannerText: {
-    fontSize: 12,
-    color: "#C0392B",
-    flex: 1,
-  },
-});
+const makeModalStyles = (colors: Palette) =>
+  StyleSheet.create({
+    overlay: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      backgroundColor: "rgba(0, 0, 0, 0.65)",
+    },
+    modalView: {
+      width: Math.min(screenWidth * 0.85, 340),
+      backgroundColor: colors.surface,
+      borderRadius: 15,
+      padding: 22,
+      alignItems: "center",
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.3,
+      shadowRadius: 5,
+      elevation: 10,
+      position: "relative",
+    },
+    closeButton: {
+      position: "absolute",
+      top: 10,
+      left: 10,
+      zIndex: 1,
+      padding: 10,
+    },
+    currencyDisplay: {
+      position: "absolute",
+      top: 10,
+      right: 10,
+      zIndex: 1,
+    },
+    currencyChip: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: colors.surface,
+      borderRadius: 999,
+      paddingVertical: 5,
+      paddingHorizontal: 12,
+      borderWidth: 1,
+      borderColor: colors.divider,
+    },
+    currencyText: {
+      fontWeight: "600",
+      color: colors.ink,
+      fontSize: 16,
+      marginLeft: 4,
+    },
+    itemImage: {
+      width: 100,
+      height: 100,
+      marginTop: 15,
+      marginBottom: 15,
+    },
+    itemName: {
+      fontSize: Math.min(20, screenWidth * 0.05),
+      fontWeight: "bold",
+      marginBottom: 5,
+      color: colors.ink,
+      textAlign: "center",
+    },
+    itemFlavorText: {
+      fontSize: Math.min(13, screenWidth * 0.033),
+      color: Colors.light.tint,
+      fontStyle: "italic",
+      textAlign: "center",
+      marginBottom: 8,
+    },
+    itemDescription: {
+      fontSize: Math.min(14, screenWidth * 0.035),
+      color: colors.ink,
+      textAlign: "center",
+      fontWeight: "500",
+      marginBottom: 10,
+      paddingHorizontal: 6,
+    },
+    hiddenBonusBox: {
+      marginBottom: 10,
+    },
+    hiddenBonusText: {
+      fontSize: 13,
+      fontWeight: "600",
+      color: "#5a8a3c",
+      textAlign: "center",
+    },
+    // --- BUY Button Specifics ---
+    buyButton: {
+      backgroundColor: Colors.light.tint,
+      paddingVertical: 14,
+      paddingHorizontal: 16,
+      borderRadius: 10,
+      alignItems: "center",
+      justifyContent: "center",
+      width: "100%",
+      marginTop: 15,
+      flexDirection: "row",
+      gap: 10,
+      overflow: "hidden",
+    },
+    disabledButton: {
+      backgroundColor: "#E74C3C",
+      opacity: 0.8,
+    },
+    buyButtonText: {
+      color: "white",
+      fontSize: 15,
+      fontWeight: "bold",
+      flexShrink: 1,
+    },
+    priceTag: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: "rgba(0,0,0,0.20)",
+      paddingHorizontal: 9,
+      paddingVertical: 4,
+      borderRadius: 999,
+      flexShrink: 0,
+    },
+    priceTagText: {
+      color: "white",
+      fontSize: 14,
+      fontWeight: "bold",
+      marginLeft: 4,
+    },
+    lockedBanner: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: "#FDECEA",
+      borderRadius: 8,
+      padding: 8,
+      marginBottom: 4,
+      gap: 6,
+      width: "100%",
+    },
+    lockedBannerText: {
+      fontSize: 12,
+      color: "#C0392B",
+      flex: 1,
+    },
+  });

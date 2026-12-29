@@ -1,3 +1,5 @@
+import type { Palette } from "@/constants/Colors";
+import { useThemedStyles } from "@/components/useTheme";
 // app/AchievementsScreen.tsx (or wherever you place your pages)
 
 import AchievementItem from "@/components/AchievementItem";
@@ -31,6 +33,7 @@ interface UserAchievementStatus {
 }
 
 export default function AchievementsScreen() {
+  const styles = useThemedStyles(makeStyles);
   const { seasonColor } = useSeason();
   const [loading, setLoading] = useState(true);
   const [userStatuses, setUserStatuses] = useState<UserAchievementStatus[]>([]);
@@ -151,66 +154,67 @@ export default function AchievementsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#f5f5f5",
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  listContainer: {},
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.72)",
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 30,
-  },
-  lightbox: {
-    backgroundColor: "#fff",
-    borderRadius: 18,
-    padding: 28,
-    alignItems: "center",
-    width: "100%",
-    borderWidth: 1,
-    borderColor: "#e0e0e0",
-  },
-  lightboxImage: {
-    width: 180,
-    height: 180,
-    marginBottom: 18,
-  },
-  lightboxTitle: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: "#333",
-    textAlign: "center",
-    marginBottom: 10,
-  },
-  divider: {
-    height: 1,
-    width: "100%",
-    backgroundColor: "#eee",
-    marginBottom: 12,
-  },
-  lightboxDescription: {
-    fontSize: 14,
-    color: "#555",
-    textAlign: "center",
-    lineHeight: 21,
-    marginBottom: 22,
-  },
-  closeButton: {
-    paddingHorizontal: 32,
-    paddingVertical: 11,
-    borderRadius: 12,
-  },
-  closeButtonText: {
-    color: "#fff",
-    fontWeight: "700",
-    fontSize: 15,
-  },
-});
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.paper,
+    },
+    loadingContainer: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    listContainer: {},
+    overlay: {
+      flex: 1,
+      backgroundColor: "rgba(0,0,0,0.72)",
+      justifyContent: "center",
+      alignItems: "center",
+      padding: 30,
+    },
+    lightbox: {
+      backgroundColor: colors.surface,
+      borderRadius: 18,
+      padding: 28,
+      alignItems: "center",
+      width: "100%",
+      borderWidth: 1,
+      borderColor: colors.divider,
+    },
+    lightboxImage: {
+      width: 180,
+      height: 180,
+      marginBottom: 18,
+    },
+    lightboxTitle: {
+      fontSize: 20,
+      fontWeight: "700",
+      color: colors.ink,
+      textAlign: "center",
+      marginBottom: 10,
+    },
+    divider: {
+      height: 1,
+      width: "100%",
+      backgroundColor: colors.surfaceMuted,
+      marginBottom: 12,
+    },
+    lightboxDescription: {
+      fontSize: 14,
+      color: colors.inkSoft,
+      textAlign: "center",
+      lineHeight: 21,
+      marginBottom: 22,
+    },
+    closeButton: {
+      paddingHorizontal: 32,
+      paddingVertical: 11,
+      borderRadius: 12,
+    },
+    closeButtonText: {
+      color: "#fff",
+      fontWeight: "700",
+      fontSize: 15,
+    },
+  });

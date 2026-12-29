@@ -1,3 +1,5 @@
+import type { Palette } from "@/constants/Colors";
+import { useTheme, useThemedStyles } from "@/components/useTheme";
 import { Screen, Text, View } from "@/components/Themed";
 import { MAX_FEEDBACK_LENGTH } from "@/utils/textLimits";
 import { supabase } from "@/utils/supabase";
@@ -59,6 +61,8 @@ const FeedbackModal = ({
   type: "feedback" | "bug";
   onClose: () => void;
 }) => {
+  const { colors } = useTheme();
+  const modalStyles = useThemedStyles(makeModalStyles);
   const { seasonColor } = useSeason();
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -131,7 +135,7 @@ const FeedbackModal = ({
           style={modalStyles.input}
           multiline
           placeholder={placeholder}
-          placeholderTextColor="#AAAAAA"
+          placeholderTextColor={colors.hint}
           value={message}
           onChangeText={setMessage}
           maxLength={MAX_FEEDBACK_LENGTH}
@@ -167,6 +171,7 @@ const AboutSection = ({
   section: AboutSectionData;
   onOpenModal: (type: "feedback" | "bug") => void;
 }) => {
+  const aboutStyles = useThemedStyles(makeAboutStyles);
   const handlePress = (item: AboutItem) => {
     if (item.action === "modal") {
       onOpenModal(item.id as "feedback" | "bug");
@@ -210,6 +215,7 @@ export const options = {
 
 // ── Main Screen ───────────────────────────────────────────────────────────────
 export default function AboutScreen() {
+  const aboutStyles = useThemedStyles(makeAboutStyles);
   const { seasonColor } = useSeason();
   const [modalVisible, setModalVisible] = useState(false);
   const [modalType, setModalType] = useState<"feedback" | "bug">("feedback");
@@ -246,104 +252,106 @@ export default function AboutScreen() {
 }
 
 // ── Styles ────────────────────────────────────────────────────────────────────
-const modalStyles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F0F0F0",
-  },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingTop: 20,
-    paddingBottom: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#DCDCDC",
-    backgroundColor: "#FFFFFF",
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#000000",
-  },
-  cancelText: {
-    fontSize: 16,
-    color: "#888888",
-  },
-  submitText: {
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  input: {
-    flex: 1,
-    margin: 16,
-    padding: 14,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 10,
-    fontSize: 15,
-    color: "#000000",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "#DCDCDC",
-  },
-});
+const makeModalStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.surfaceMuted,
+    },
+    header: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      paddingHorizontal: 16,
+      paddingTop: 20,
+      paddingBottom: 14,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.divider,
+      backgroundColor: colors.surface,
+    },
+    title: {
+      fontSize: 16,
+      fontWeight: "600",
+      color: colors.text,
+    },
+    cancelText: {
+      fontSize: 16,
+      color: colors.caption,
+    },
+    submitText: {
+      fontSize: 16,
+      fontWeight: "600",
+    },
+    input: {
+      flex: 1,
+      margin: 16,
+      padding: 14,
+      backgroundColor: colors.surface,
+      borderRadius: 10,
+      fontSize: 15,
+      color: colors.text,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.divider,
+    },
+  });
 
-const aboutStyles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F0F0F0",
-  },
-  scrollView: {
-    flex: 1,
-  },
-  banner: {
-    paddingVertical: 30,
-    alignItems: "center",
-    marginBottom: 10,
-    borderBottomLeftRadius: 10,
-    borderBottomRightRadius: 10,
-  },
-  logo: {
-    color: "#FFFFFF",
-    marginBottom: 10,
-  },
-  versionText: {
-    color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  sectionContainer: {
-    width: "100%",
-    paddingHorizontal: 15,
-    paddingVertical: 10,
-  },
-  list: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 10,
-    overflow: "hidden",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "#DCDCDC",
-  },
-  item: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 12,
-    paddingHorizontal: 15,
-    backgroundColor: "#FFFFFF",
-  },
-  separator: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#DCDCDC",
-  },
-  label: {
-    fontSize: 16,
-    flex: 1,
-    color: "#000000",
-  },
-  detailText: {
-    fontSize: 16,
-    color: "#A9A9A9",
-    fontWeight: "500",
-  },
-});
+const makeAboutStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.surfaceMuted,
+    },
+    scrollView: {
+      flex: 1,
+    },
+    banner: {
+      paddingVertical: 30,
+      alignItems: "center",
+      marginBottom: 10,
+      borderBottomLeftRadius: 10,
+      borderBottomRightRadius: 10,
+    },
+    logo: {
+      color: "#FFFFFF",
+      marginBottom: 10,
+    },
+    versionText: {
+      color: "#FFFFFF",
+      fontSize: 16,
+      fontWeight: "600",
+    },
+    sectionContainer: {
+      width: "100%",
+      paddingHorizontal: 15,
+      paddingVertical: 10,
+    },
+    list: {
+      backgroundColor: colors.surface,
+      borderRadius: 10,
+      overflow: "hidden",
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.divider,
+    },
+    item: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      paddingVertical: 12,
+      paddingHorizontal: 15,
+      backgroundColor: colors.surface,
+    },
+    separator: {
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.divider,
+    },
+    label: {
+      fontSize: 16,
+      flex: 1,
+      color: colors.text,
+    },
+    detailText: {
+      fontSize: 16,
+      color: colors.hint,
+      fontWeight: "500",
+    },
+  });

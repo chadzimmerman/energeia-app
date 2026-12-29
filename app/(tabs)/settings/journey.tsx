@@ -1,3 +1,5 @@
+import type { Palette } from "@/constants/Colors";
+import { useThemedStyles } from "@/components/useTheme";
 import { supabase } from "@/utils/supabase";
 import { useFocusEffect } from "expo-router";
 import React, { useCallback, useState } from "react";
@@ -43,6 +45,7 @@ async function loadClassQuests(userId: string, playerClass: string) {
 }
 
 export default function JourneyScreen() {
+  const styles = useThemedStyles(makeStyles);
   const [quests, setQuests] = useState<Quest[]>([]);
   const [userProgress, setUserProgress] = useState<ProgressByQuest>({});
   const [userClass, setUserClass] = useState<string | null>(null);
@@ -139,25 +142,32 @@ export default function JourneyScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, padding: 15, backgroundColor: "#f5f5f5" },
-  classHeader: {
-    backgroundColor: "#4A3728",
-    borderRadius: 12,
-    padding: 18,
-    marginBottom: 20,
-  },
-  classTitle: {
-    fontSize: 20,
-    fontWeight: "bold",
-    color: "#F5DEB3",
-    marginBottom: 6,
-  },
-  classDescription: {
-    fontSize: 13,
-    color: "#C8A97E",
-    lineHeight: 18,
-    fontStyle: "italic",
-  },
-  emptyText: { textAlign: "center", color: "#999", marginTop: 40, fontSize: 14, lineHeight: 20 },
-});
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: { flex: 1, padding: 15, backgroundColor: colors.paper },
+    classHeader: {
+      backgroundColor: "#4A3728",
+      borderRadius: 12,
+      padding: 18,
+      marginBottom: 20,
+    },
+    classTitle: {
+      fontSize: 20,
+      fontWeight: "bold",
+      color: "#F5DEB3",
+      marginBottom: 6,
+    },
+    classDescription: {
+      fontSize: 13,
+      color: "#C8A97E",
+      lineHeight: 18,
+      fontStyle: "italic",
+    },
+    emptyText: {
+      textAlign: "center",
+      color: colors.textSubtle,
+      marginTop: 40,
+      fontSize: 14,
+      lineHeight: 20,
+    },
+  });

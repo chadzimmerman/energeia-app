@@ -1,3 +1,5 @@
+import type { Palette } from "@/constants/Colors";
+import { useTheme, useThemedStyles } from "@/components/useTheme";
 import { supabase } from "@/utils/supabase";
 import { DUPLICATE_NAME_MESSAGE, isDuplicateNameError } from "@/utils/profileErrors";
 import { editableMaxLength } from "@/utils/textLimits";
@@ -16,6 +18,8 @@ import {
 } from "react-native";
 
 export default function UsernameScreen() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { seasonColor } = useSeason();
   const router = useRouter();
   const [currentUsername, setCurrentUsername] = useState("");
@@ -98,7 +102,7 @@ export default function UsernameScreen() {
             value={newUsername}
             onChangeText={setNewUsername}
             placeholder="Enter new username"
-            placeholderTextColor="#aaa"
+            placeholderTextColor={colors.hint}
             maxLength={editableMaxLength(MAX_USERNAME_LENGTH, newUsername)}
             autoCapitalize="words"
             autoCorrect={false}
@@ -129,53 +133,54 @@ export default function UsernameScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F0F0F0",
-    padding: 20,
-  },
-  section: {
-    marginBottom: 30,
-  },
-  sectionLabel: {
-    fontSize: 12,
-    fontWeight: "bold",
-    color: "#888",
-    letterSpacing: 1.5,
-    marginBottom: 8,
-    textTransform: "uppercase",
-  },
-  inputCard: {
-    backgroundColor: "#fff",
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "#ddd",
-    overflow: "hidden",
-  },
-  input: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    fontSize: 16,
-    color: "#000",
-  },
-  hint: {
-    fontSize: 13,
-    color: "#888",
-    marginTop: 8,
-    marginLeft: 4,
-  },
-  saveButton: {
-    borderRadius: 12,
-    paddingVertical: 16,
-    alignItems: "center",
-  },
-  saveButtonDisabled: {
-    opacity: 0.5,
-  },
-  saveButtonText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "bold",
-  },
-});
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.surfaceMuted,
+      padding: 20,
+    },
+    section: {
+      marginBottom: 30,
+    },
+    sectionLabel: {
+      fontSize: 12,
+      fontWeight: "bold",
+      color: colors.caption,
+      letterSpacing: 1.5,
+      marginBottom: 8,
+      textTransform: "uppercase",
+    },
+    inputCard: {
+      backgroundColor: colors.surface,
+      borderRadius: 10,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.divider,
+      overflow: "hidden",
+    },
+    input: {
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      fontSize: 16,
+      color: colors.text,
+    },
+    hint: {
+      fontSize: 13,
+      color: colors.caption,
+      marginTop: 8,
+      marginLeft: 4,
+    },
+    saveButton: {
+      borderRadius: 12,
+      paddingVertical: 16,
+      alignItems: "center",
+    },
+    saveButtonDisabled: {
+      opacity: 0.5,
+    },
+    saveButtonText: {
+      color: "#fff",
+      fontSize: 16,
+      fontWeight: "bold",
+    },
+  });

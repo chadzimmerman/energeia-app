@@ -1,3 +1,5 @@
+import type { Palette } from "@/constants/Colors";
+import { useTheme, useThemedStyles } from "@/components/useTheme";
 import { supabase } from "@/utils/supabase";
 import { grantAchievement } from "@/utils/grantAchievement";
 import {
@@ -81,33 +83,37 @@ const cardSize = (screenWidth - CARD_PADDING * 2 - CARD_GAP) / 2;
 const AnimalCard: React.FC<{
   animal: StableAnimal;
   onPress: (animal: StableAnimal) => void;
-}> = ({ animal, onPress }) => (
-  <TouchableOpacity
-    style={[styles.card, { width: cardSize, height: cardSize * 1.4 }]}
-    onPress={() => onPress(animal)}
-    activeOpacity={0.75}
-  >
-    <Image source={animal.imageSource} style={styles.cardImage} resizeMode="contain" />
-    <Text style={styles.cardName} numberOfLines={2}>
-      {animal.defaultPetName}
-    </Text>
-    {animal.isSeasonal && (
-      <View style={styles.seasonBadge}>
-        <Text style={styles.seasonBadgeText}>{animal.season ?? "Seasonal"}</Text>
+}> = ({ animal, onPress }) => {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <TouchableOpacity
+      style={[styles.card, { width: cardSize, height: cardSize * 1.4 }]}
+      onPress={() => onPress(animal)}
+      activeOpacity={0.75}
+    >
+      <Image source={animal.imageSource} style={styles.cardImage} resizeMode="contain" />
+      <Text style={styles.cardName} numberOfLines={2}>
+        {animal.defaultPetName}
+      </Text>
+      {animal.isSeasonal && (
+        <View style={styles.seasonBadge}>
+          <Text style={styles.seasonBadgeText}>{animal.season ?? "Seasonal"}</Text>
+        </View>
+      )}
+      {animal.isSubscriberOnly && (
+        <View style={styles.subscriberBadge}>
+          <FontAwesome name="star" size={9} color="#fff" />
+          <Text style={styles.subscriberBadgeText}>SUB</Text>
+        </View>
+      )}
+      <View style={styles.priceRow}>
+        <FontAwesome name="flash" size={12} color={colors.goldInk} />
+        <Text style={styles.priceText}>{animal.price}</Text>
       </View>
-    )}
-    {animal.isSubscriberOnly && (
-      <View style={styles.subscriberBadge}>
-        <FontAwesome name="star" size={9} color="#fff" />
-        <Text style={styles.subscriberBadgeText}>SUB</Text>
-      </View>
-    )}
-    <View style={styles.priceRow}>
-      <FontAwesome name="flash" size={12} color="#A06E00" />
-      <Text style={styles.priceText}>{animal.price}</Text>
-    </View>
-  </TouchableOpacity>
-);
+    </TouchableOpacity>
+  );
+};
 
 // ── Owned Animal Card ─────────────────────────────────────────────────────────
 
@@ -115,6 +121,7 @@ const OwnedAnimalCard: React.FC<{
   animal: StableAnimal;
   onPress: (animal: StableAnimal) => void;
 }> = ({ animal, onPress }) => {
+  const styles = useThemedStyles(makeStyles);
   const { seasonColor } = useSeason();
 
   return (
@@ -156,6 +163,8 @@ const ShopView = ({
   playerEnergeia: number;
   onBuy: () => void;
 }) => {
+  const { colors } = useTheme();
+  const modal = useThemedStyles(makeModal);
   const canAfford = playerEnergeia >= animal.price;
   const isLocked = animal.isSubscriberOnly;
 
@@ -185,7 +194,7 @@ const ShopView = ({
           <>
             <Text style={modal.buyText}>{canAfford ? "ADOPT" : "CANNOT AFFORD"}</Text>
             <View style={modal.priceTag}>
-              <FontAwesome name="flash" size={13} color="#A06E00" />
+              <FontAwesome name="flash" size={13} color={colors.goldInk} />
               <Text style={modal.priceTagText}>{animal.price}</Text>
             </View>
           </>
@@ -218,6 +227,8 @@ const AnimalModal: React.FC<{
   onPurchaseSuccess,
   onEquipSuccess,
 }) => {
+  const { colors } = useTheme();
+  const modal = useThemedStyles(makeModal);
   const { seasonColor } = useSeason();
   const router = useRouter();
   const [nameInput, setNameInput] = useState("");
@@ -416,7 +427,7 @@ const AnimalModal: React.FC<{
       <TouchableOpacity style={modal.overlay} activeOpacity={1} onPress={onClose}>
         <View style={modal.card} onStartShouldSetResponder={() => true}>
           <TouchableOpacity style={modal.closeBtn} onPress={onClose}>
-            <FontAwesome name="times" size={22} color="#888" />
+            <FontAwesome name="times" size={22} color={colors.caption} />
           </TouchableOpacity>
 
           {isOwned ? (
@@ -472,7 +483,7 @@ const AnimalModal: React.FC<{
                   <FontAwesome
                     name={renameVerdict.allowed ? "pencil" : "lock"}
                     size={13}
-                    color={renameVerdict.allowed ? "#bbb" : "#B8860B"}
+                    color={renameVerdict.allowed ? colors.hint : "#B8860B"}
                     style={{ marginLeft: 6 }}
                   />
                 </TouchableOpacity>
@@ -546,6 +557,7 @@ async function applyHappinessDecay(rows: DecayingRow[]): Promise<DecayingRow[]> 
 // ── Main Screen ───────────────────────────────────────────────────────────────
 
 export default function StableScreen() {
+  const styles = useThemedStyles(makeStyles);
   const { refreshProfile } = useProfile();
   const [animals, setAnimals] = useState<StableAnimal[]>([]);
   const [playerEnergeia, setPlayerEnergeia] = useState(0);
@@ -738,261 +750,269 @@ export default function StableScreen() {
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F0F0F0" },
-  headerImageContainer: {
-    width: "100%",
-    height: Math.round(screenWidth * (720 / 1280)),
-    position: "relative",
-    borderBottomWidth: 3,
-    borderBottomColor: "#5D4037",
-  },
-  headerImage: {
-    width: "100%",
-    height: "100%",
-    resizeMode: "contain",
-  },
-  currencyOverlay: {
-    position: "absolute",
-    top: 15,
-    right: 15,
-    zIndex: 10,
-  },
-  currencyChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(255,255,255,0.9)",
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderWidth: 1,
-    borderColor: "#FFC800",
-    gap: 5,
-  },
-  currencyText: { color: "#333", fontWeight: "bold", fontSize: 15 },
-  scroll: { paddingBottom: 20 },
-  innkeeperText: {
-    fontSize: 14,
-    color: "#5D4037",
-    fontStyle: "italic",
-    textAlign: "center",
-    backgroundColor: "#FBE8B5",
-    padding: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: "#FBD28B",
-  },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: "bold",
-    color: "#888",
-    textTransform: "uppercase",
-    marginTop: 20,
-    marginBottom: 6,
-    paddingHorizontal: CARD_PADDING,
-  },
-  emptyText: {
-    fontSize: 14,
-    color: "#AAAAAA",
-    fontStyle: "italic",
-    paddingHorizontal: CARD_PADDING,
-    marginBottom: 10,
-  },
-  grid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    paddingHorizontal: CARD_PADDING,
-    rowGap: CARD_GAP * 2,
-  },
-  card: {
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: "#ddd",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingTop: 10,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
-    elevation: 3,
-    position: "relative",
-    overflow: "hidden",
-  },
-  ownedCard: {
-    backgroundColor: "#FAF4FF",
-  },
-  cardImage: { width: "65%", height: "50%", marginBottom: 4 },
-  cardName: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#333",
-    textAlign: "center",
-    paddingHorizontal: 6,
-    height: 34,
-  },
-  seasonBadge: {
-    position: "absolute",
-    top: 6,
-    right: 6,
-    backgroundColor: "#9370DB",
-    borderRadius: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  seasonBadgeText: { color: "#fff", fontSize: 10, fontWeight: "bold" },
-  subscriberBadge: {
-    position: "absolute",
-    top: 6,
-    left: 6,
-    backgroundColor: "#B8860B",
-    borderRadius: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
-  },
-  subscriberBadgeText: { color: "#fff", fontSize: 10, fontWeight: "bold" },
-  priceRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FBE8B5",
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: "#FBD28B",
-    gap: 4,
-  },
-  equippedBadge: {
-    backgroundColor: "#E8F8EF",
-    borderColor: "#2ECC71",
-  },
-  priceText: { fontSize: 14, fontWeight: "bold", color: "#A06E00" },
-  equippedText: { color: "#2ECC71" },
-});
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.surfaceMuted },
+    headerImageContainer: {
+      width: "100%",
+      height: Math.round(screenWidth * (720 / 1280)),
+      position: "relative",
+      borderBottomWidth: 3,
+      borderBottomColor: "#5D4037",
+    },
+    headerImage: {
+      width: "100%",
+      height: "100%",
+      resizeMode: "contain",
+    },
+    currencyOverlay: {
+      position: "absolute",
+      top: 15,
+      right: 15,
+      zIndex: 10,
+    },
+    currencyChip: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: "rgba(255,255,255,0.9)",
+      borderRadius: 999,
+      paddingHorizontal: 12,
+      paddingVertical: 5,
+      borderWidth: 1,
+      borderColor: "#FFC800",
+      gap: 5,
+    },
+    currencyText: { color: colors.ink, fontWeight: "bold", fontSize: 15 },
+    scroll: { paddingBottom: 20 },
+    innkeeperText: {
+      fontSize: 14,
+      color: "#5D4037",
+      fontStyle: "italic",
+      textAlign: "center",
+      backgroundColor: "#FBE8B5",
+      padding: 14,
+      borderBottomWidth: 1,
+      borderBottomColor: "#FBD28B",
+    },
+    sectionTitle: {
+      fontSize: 13,
+      fontWeight: "bold",
+      color: colors.caption,
+      textTransform: "uppercase",
+      marginTop: 20,
+      marginBottom: 6,
+      paddingHorizontal: CARD_PADDING,
+    },
+    emptyText: {
+      fontSize: 14,
+      color: colors.hint,
+      fontStyle: "italic",
+      paddingHorizontal: CARD_PADDING,
+      marginBottom: 10,
+    },
+    grid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "space-between",
+      paddingHorizontal: CARD_PADDING,
+      rowGap: CARD_GAP * 2,
+    },
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: 12,
+      borderWidth: 2,
+      borderColor: colors.divider,
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingTop: 10,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.08,
+      shadowRadius: 3,
+      elevation: 3,
+      position: "relative",
+      overflow: "hidden",
+    },
+    ownedCard: {
+      backgroundColor: "#FAF4FF",
+    },
+    cardImage: { width: "65%", height: "50%", marginBottom: 4 },
+    cardName: {
+      fontSize: 13,
+      fontWeight: "600",
+      color: colors.ink,
+      textAlign: "center",
+      paddingHorizontal: 6,
+      height: 34,
+    },
+    seasonBadge: {
+      position: "absolute",
+      top: 6,
+      right: 6,
+      backgroundColor: "#9370DB",
+      borderRadius: 6,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+    },
+    seasonBadgeText: { color: "#fff", fontSize: 10, fontWeight: "bold" },
+    subscriberBadge: {
+      position: "absolute",
+      top: 6,
+      left: 6,
+      backgroundColor: "#B8860B",
+      borderRadius: 6,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 3,
+    },
+    subscriberBadgeText: { color: "#fff", fontSize: 10, fontWeight: "bold" },
+    priceRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: "#FBE8B5",
+      borderRadius: 999,
+      paddingHorizontal: 10,
+      paddingVertical: 3,
+      marginBottom: 10,
+      borderWidth: 1,
+      borderColor: "#FBD28B",
+      gap: 4,
+    },
+    equippedBadge: {
+      backgroundColor: "#E8F8EF",
+      borderColor: "#2ECC71",
+    },
+    priceText: { fontSize: 14, fontWeight: "bold", color: "#A06E00" },
+    equippedText: { color: "#2ECC71" },
+  });
 
-const modal = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "rgba(0,0,0,0.6)",
-  },
-  card: {
-    width: "85%",
-    backgroundColor: "#fff",
-    borderRadius: 16,
-    padding: 24,
-    alignItems: "center",
-    position: "relative",
-  },
-  closeBtn: { position: "absolute", top: 10, left: 10, padding: 8 },
-  currencyChip: {
-    position: "absolute",
-    top: 12,
-    right: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#f5f5f5",
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    gap: 4,
-  },
-  currencyText: { fontWeight: "600", color: "#333", fontSize: 14 },
-  image: { width: 110, height: 110, marginTop: 20, marginBottom: 12 },
-  name: { fontSize: 22, fontWeight: "bold", color: "#333", textAlign: "center", marginBottom: 4 },
-  flavor: {
-    fontSize: 13,
-    color: "#9370DB",
-    fontStyle: "italic",
-    textAlign: "center",
-    marginBottom: 8,
-  },
-  desc: { fontSize: 14, color: "#555", textAlign: "center", marginBottom: 12 },
-  buyBtn: {
-    backgroundColor: "#5D4037",
-    paddingVertical: 14,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    width: "100%",
-    flexDirection: "row",
-    gap: 12,
-    marginTop: 6,
-  },
-  unequipBtn: { backgroundColor: "#888" },
-  disabledBtn: { backgroundColor: "#E74C3C", opacity: 0.8 },
-  subscriberBtn: { backgroundColor: "#B8860B" },
-  buyText: { color: "#fff", fontSize: 17, fontWeight: "bold" },
-  priceTag: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(0,0,0,0.15)",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    gap: 4,
-  },
-  priceTagText: { color: "#fff", fontSize: 15, fontWeight: "bold" },
-  barnContainer: {
-    width: "100%",
-    aspectRatio: 1,
-    borderRadius: 12,
-    overflow: "hidden",
-    marginTop: 32,
-    marginBottom: 12,
-    position: "relative",
-  },
-  barnBackground: {
-    position: "absolute",
-    width: "100%",
-    height: "100%",
-    resizeMode: "cover",
-  },
-  barnAnimal: {
-    position: "absolute",
-    bottom: 0,
-    alignSelf: "center",
-    width: "55%",
-    height: "55%",
-  },
-  nameRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 4,
-  },
-  nameEditRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginBottom: 4,
-    width: "100%",
-  },
-  nameInput: {
-    flex: 1,
-    borderBottomWidth: 1,
-    borderBottomColor: "#999",
-    fontSize: 20,
-    fontWeight: "bold",
-    color: "#333",
-    paddingVertical: 2,
-    textAlign: "center",
-  },
-  happinessLabel: {
-    fontSize: 11,
-    color: "#aaa",
-    letterSpacing: 1,
-    textTransform: "uppercase",
-    marginBottom: 6,
-  },
-  happinessRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-});
+const makeModal = (colors: Palette) =>
+  StyleSheet.create({
+    overlay: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      backgroundColor: colors.scrim,
+    },
+    card: {
+      width: "85%",
+      backgroundColor: colors.surface,
+      borderRadius: 16,
+      padding: 24,
+      alignItems: "center",
+      position: "relative",
+    },
+    closeBtn: { position: "absolute", top: 10, left: 10, padding: 8 },
+    currencyChip: {
+      position: "absolute",
+      top: 12,
+      right: 12,
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: colors.paper,
+      borderRadius: 999,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      gap: 4,
+    },
+    currencyText: { fontWeight: "600", color: colors.ink, fontSize: 14 },
+    image: { width: 110, height: 110, marginTop: 20, marginBottom: 12 },
+    name: {
+      fontSize: 22,
+      fontWeight: "bold",
+      color: colors.ink,
+      textAlign: "center",
+      marginBottom: 4,
+    },
+    flavor: {
+      fontSize: 13,
+      color: "#9370DB",
+      fontStyle: "italic",
+      textAlign: "center",
+      marginBottom: 8,
+    },
+    desc: { fontSize: 14, color: colors.inkSoft, textAlign: "center", marginBottom: 12 },
+    buyBtn: {
+      backgroundColor: "#5D4037",
+      paddingVertical: 14,
+      borderRadius: 10,
+      alignItems: "center",
+      justifyContent: "center",
+      width: "100%",
+      flexDirection: "row",
+      gap: 12,
+      marginTop: 6,
+    },
+    unequipBtn: { backgroundColor: "#888" },
+    disabledBtn: { backgroundColor: "#E74C3C", opacity: 0.8 },
+    subscriberBtn: { backgroundColor: "#B8860B" },
+    buyText: { color: "#fff", fontSize: 17, fontWeight: "bold" },
+    priceTag: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: "rgba(0,0,0,0.15)",
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: 999,
+      gap: 4,
+    },
+    priceTagText: { color: "#fff", fontSize: 15, fontWeight: "bold" },
+    barnContainer: {
+      width: "100%",
+      aspectRatio: 1,
+      borderRadius: 12,
+      overflow: "hidden",
+      marginTop: 32,
+      marginBottom: 12,
+      position: "relative",
+    },
+    barnBackground: {
+      position: "absolute",
+      width: "100%",
+      height: "100%",
+      resizeMode: "cover",
+    },
+    barnAnimal: {
+      position: "absolute",
+      bottom: 0,
+      alignSelf: "center",
+      width: "55%",
+      height: "55%",
+    },
+    nameRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginBottom: 4,
+    },
+    nameEditRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      marginBottom: 4,
+      width: "100%",
+    },
+    nameInput: {
+      flex: 1,
+      borderBottomWidth: 1,
+      borderBottomColor: "#999",
+      fontSize: 20,
+      fontWeight: "bold",
+      color: colors.ink,
+      paddingVertical: 2,
+      textAlign: "center",
+    },
+    happinessLabel: {
+      fontSize: 11,
+      color: colors.hint,
+      letterSpacing: 1,
+      textTransform: "uppercase",
+      marginBottom: 6,
+    },
+    happinessRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginBottom: 12,
+    },
+  });
