@@ -5,7 +5,10 @@ import { supabase } from "@/utils/supabase";
 import { resolveCharacterImage } from "@/utils/resolveCharacterImage";
 import { useProfile } from "@/contexts/ProfileContext";
 import { useSeason } from "@/contexts/SeasonContext";
-import TutorialOverlay, { resetTutorial } from "@/components/TutorialOverlay";
+import { resetTutorial } from "@/components/TutorialOverlay";
+import TutorialTarget from "@/components/TutorialTarget";
+import { TUTORIAL_TARGET } from "@/constants/tutorialTargets";
+import { useTutorial } from "@/contexts/TutorialContext";
 import { useNavigation } from "@react-navigation/native";
 import { useFocusEffect } from "expo-router";
 import {
@@ -320,7 +323,7 @@ export default function SettingsTabScreen() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const { equippedCharacterSet, equippedOverlays } = useProfile();
   const [loading, setLoading] = useState(true);
-  const [isTutorialVisible, setIsTutorialVisible] = useState(false);
+  const { start: startTutorial } = useTutorial();
   const [userId, setUserId] = useState<string | null>(null);
 
   const fetchSettingsProfile = useCallback(async () => {
@@ -357,11 +360,13 @@ export default function SettingsTabScreen() {
 
   return (
     <Screen style={styles.container}>
-      <UserHeader
-        profile={profile}
-        equippedCharacterSet={equippedCharacterSet}
-        equippedOverlays={equippedOverlays}
-      />
+      <TutorialTarget id={TUTORIAL_TARGET.userHeader}>
+        <UserHeader
+          profile={profile}
+          equippedCharacterSet={equippedCharacterSet}
+          equippedOverlays={equippedOverlays}
+        />
+      </TutorialTarget>
       <ScrollView style={styles.listContainer}>
         {settingsSections.map((section, index) => (
           <SettingsSection
@@ -378,7 +383,7 @@ export default function SettingsTabScreen() {
               ),
             }}
             navigation={navigation}
-            onTutorial={() => setIsTutorialVisible(true)}
+            onTutorial={() => startTutorial({ userId: userId ?? "" })}
           />
         ))}
         {cautionSection.map((section, index) => (
@@ -386,7 +391,7 @@ export default function SettingsTabScreen() {
             key={`caution-${index}`}
             section={section}
             onTutorial={() => {
-              if (userId) resetTutorial(userId).then(() => setIsTutorialVisible(true));
+              if (userId) resetTutorial(userId).then(() => startTutorial({ userId }));
             }}
             // The tutorial flag is stored under the player's id.
             onAccountDeleted={async () => {
@@ -395,11 +400,6 @@ export default function SettingsTabScreen() {
           />
         ))}
       </ScrollView>
-      <TutorialOverlay
-        visible={isTutorialVisible}
-        onDismiss={() => setIsTutorialVisible(false)}
-        userId={userId ?? ""}
-      />
     </Screen>
   );
 }

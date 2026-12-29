@@ -1,25 +1,22 @@
-import type { Palette } from "@/constants/Colors";
 import { useTheme } from "@/components/useTheme";
+import TutorialCard from "@/components/TutorialCard";
+import TutorialSpotlight from "@/components/TutorialSpotlight";
+import { TUTORIAL_TARGET, type TutorialTargetId } from "@/constants/tutorialTargets";
+import { useTutorial } from "@/contexts/TutorialContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { useRouter } from "expo-router";
-import React, { type ComponentProps, useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
-  Dimensions,
   Easing,
+  LayoutChangeEvent,
   Modal,
-  Platform,
-  ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
-  View,
-  type ViewStyle,
+  useWindowDimensions,
 } from "react-native";
-import { useSeason } from "@/contexts/SeasonContext";
-
-const { width: W, height: H } = Dimensions.get("window");
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { padRect, placeCard, type Rect, type Size } from "@/utils/tutorialLayout";
 
 // ─── Persistence helpers ──────────────────────────────────────────────────────
 
@@ -47,33 +44,21 @@ export async function resetTutorial(userId: string): Promise<void> {
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-interface Spotlight {
-  cx: number; // 0–1 fraction of screen width
-  cy: number; // 0–1 fraction of screen height
-  r: number; // ring radius in px
-}
-
 interface TutorialStep {
   title: React.ReactNode;
   body: React.ReactNode;
-  spotlight: Spotlight | null;
-  // Where the text card appears (not where the spotlight is)
-  cardSide: "top" | "bottom" | "center";
+  // The element to highlight, or null for a full dim with the card centred.
+  target: TutorialTargetId | null;
+  // Extra corner marks drawn on other elements inside the highlight.
+  marks?: TutorialTargetId[];
   // If defined, navigate to this tab when this step becomes active
   tabRoute: string | null;
 }
 
 // ─── Steps ───────────────────────────────────────────────────────────────────
 //
-// Tab bar icon centers (4 equal tabs, fraction of screen width):
-//   Habits=0.125  Calendar=0.375  Items=0.625  Settings=0.875
-//
-// Tab bar icon vertical center ≈ cy 0.935 (49pt bar + ~34pt safe area bottom)
-//
-// Avatar: left side of screen, roughly cx 0.27
-// Stat bars: left-center, roughly cx 0.42, cy 0.29
-// Habits list center: cx 0.5, cy 0.64
-// Settings profile header center: cx 0.5, cy 0.17
+// Each step names the element it points at (see constants/tutorialTargets.ts).
+// The highlight is measured from the real screen, so no coordinates live here.
 
 const STEPS: TutorialStep[] = [
   {
@@ -87,8 +72,7 @@ const STEPS: TutorialStep[] = [
         {"...\n\n...You can actually understand me?!"}
       </>
     ),
-    spotlight: null,
-    cardSide: "center",
+    target: null,
     tabRoute: "/(tabs)",
   },
   {
@@ -109,8 +93,7 @@ const STEPS: TutorialStep[] = [
         <Text style={{ fontStyle: "italic" }}>Cluck cluck…</Text>
       </>
     ),
-    spotlight: null,
-    cardSide: "center",
+    target: null,
     tabRoute: "/(tabs)",
   },
   {
@@ -133,8 +116,7 @@ const STEPS: TutorialStep[] = [
         </Text>
       </>
     ),
-    spotlight: null,
-    cardSide: "center",
+    target: null,
     tabRoute: "/(tabs)",
   },
   {
@@ -146,8 +128,7 @@ const STEPS: TutorialStep[] = [
         {" Every good thing you do out in the real world shows up right here.\n\nGo on — grow!"}
       </>
     ),
-    spotlight: { cx: 0.23, cy: 0.331, r: 65 },
-    cardSide: "bottom",
+    target: TUTORIAL_TARGET.character,
     tabRoute: "/(tabs)",
   },
   {
@@ -167,8 +148,7 @@ const STEPS: TutorialStep[] = [
         {" Fill it up. As you grow in good deeds, so does your level!"}
       </>
     ),
-    spotlight: { cx: 0.188, cy: 0.188, r: 58 },
-    cardSide: "bottom",
+    target: TUTORIAL_TARGET.statBars,
     tabRoute: "/(tabs)",
   },
   {
@@ -181,8 +161,7 @@ const STEPS: TutorialStep[] = [
         <Text style={{ fontStyle: "italic" }}>Bwak!</Text>
       </>
     ),
-    spotlight: { cx: 0.5, cy: 0.693, r: 88 },
-    cardSide: "top",
+    target: TUTORIAL_TARGET.habitRow,
     tabRoute: "/(tabs)",
   },
   {
@@ -200,8 +179,8 @@ const STEPS: TutorialStep[] = [
         }
       </>
     ),
-    spotlight: { cx: 0.5, cy: 0.693, r: 88 },
-    cardSide: "top",
+    target: TUTORIAL_TARGET.habitRow,
+    marks: [TUTORIAL_TARGET.habitMinus, TUTORIAL_TARGET.habitPlus],
     tabRoute: "/(tabs)",
   },
   {
@@ -217,8 +196,7 @@ const STEPS: TutorialStep[] = [
         {" Honest records make for honest growth."}
       </>
     ),
-    spotlight: { cx: 0.375, cy: 0.935, r: 36 },
-    cardSide: "top",
+    target: TUTORIAL_TARGET.tabCalendar,
     tabRoute: "/(tabs)/calendar-tab",
   },
   {
@@ -235,8 +213,7 @@ const STEPS: TutorialStep[] = [
         <Text style={{ fontStyle: "italic" }}>Cluck cluck…</Text>
       </>
     ),
-    spotlight: { cx: 0.625, cy: 0.935, r: 36 },
-    cardSide: "top",
+    target: TUTORIAL_TARGET.tabItems,
     tabRoute: "/(tabs)/items-tab",
   },
   {
@@ -250,8 +227,7 @@ const STEPS: TutorialStep[] = [
         {" That one's my particular favorite — come on over when you're ready."}
       </>
     ),
-    spotlight: { cx: 0.875, cy: 0.935, r: 36 },
-    cardSide: "top",
+    target: TUTORIAL_TARGET.tabSettings,
     tabRoute: "/(tabs)/settings",
   },
   {
@@ -263,27 +239,23 @@ const STEPS: TutorialStep[] = [
         {" Everything you're building.\n\nCome back here when you want to see how far you've come."}
       </>
     ),
-    spotlight: { cx: 0.2, cy: 0.3, r: 70 },
-    cardSide: "bottom",
+    target: TUTORIAL_TARGET.userHeader,
     tabRoute: "/(tabs)/settings",
   },
   {
     title: "Off You Go",
     body: null, // rendered dynamically based on playerClass — see buildLastStepBody
-    spotlight: null,
-    cardSide: "center",
+    target: null,
     tabRoute: null,
   },
 ];
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-interface TutorialOverlayProps {
-  visible: boolean;
-  onDismiss: () => void;
-  userId: string;
-  playerClass?: string;
-}
+const HOLE_PAD = 8;
+const MARK_PAD = 3;
+const CARD_MAX_WIDTH = 380;
+const CARD_MARGIN = 20;
 
 const buildLastStepBody = (_playerClass?: string): React.ReactNode => (
   <>
@@ -297,115 +269,34 @@ const buildLastStepBody = (_playerClass?: string): React.ReactNode => (
   </>
 );
 
-const CARD_POSITION: Record<TutorialStep["cardSide"], ViewStyle> = {
-  top: { top: Platform.OS === "ios" ? 96 : 52 },
-  bottom: { bottom: 56 },
-  center: { top: H * 0.22 },
-};
-
-/** A ring centered on the thing the step is talking about. */
-const SpotlightRing = ({
-  spotlight,
-  style,
-}: {
-  spotlight: Spotlight;
-  style: ComponentProps<typeof Animated.View>["style"];
-}) => {
-  const diameter = spotlight.r * 2 + 24;
-  return (
-    <Animated.View
-      style={[
-        style,
-        {
-          width: diameter,
-          height: diameter,
-          borderRadius: diameter / 2,
-          left: spotlight.cx * W - diameter / 2,
-          top: spotlight.cy * H - diameter / 2,
-        },
-      ]}
-    />
-  );
-};
-
-const StepNavigation = ({
-  isFirst,
-  isLast,
-  onBack,
-  onNext,
-  styles,
-}: {
-  isFirst: boolean;
-  isLast: boolean;
-  onBack: () => void;
-  onNext: () => void;
-  styles: ReturnType<typeof makeStyles>;
-}) => (
-  <View style={styles.navRow}>
-    <TouchableOpacity
-      style={[styles.backButton, isFirst && { opacity: 0 }]}
-      onPress={onBack}
-      disabled={isFirst}
-      accessibilityLabel="Previous step"
-    >
-      <FontAwesome name="chevron-left" size={13} color="rgba(255,255,255,0.5)" />
-      <Text style={styles.backText}>Back</Text>
-    </TouchableOpacity>
-
-    <TouchableOpacity
-      style={styles.nextButton}
-      onPress={onNext}
-      accessibilityLabel={isLast ? "Begin journey" : "Next step"}
-    >
-      <Text style={styles.nextText}>{isLast ? "Begin" : "Next"}</Text>
-      {!isLast && (
-        <FontAwesome name="chevron-right" size={13} color="#fff" style={{ marginLeft: 6 }} />
-      )}
-    </TouchableOpacity>
-  </View>
-);
-
-export default function TutorialOverlay({
-  visible,
-  onDismiss,
-  userId,
-  playerClass,
-}: TutorialOverlayProps) {
-  const { seasonColor } = useSeason();
-  const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors, seasonColor), [colors, seasonColor]);
-
+/**
+ * The guided tour. Mounted once, in the tabs layout, so it can cover the tab bar
+ * and point at the tab icons. Visibility and the user come from TutorialContext.
+ */
+export default function TutorialOverlay() {
+  const { isVisible, stepIndex, userId, playerClass, rects, setStepIndex, stop } = useTutorial();
+  const { accent } = useTheme();
   const router = useRouter();
-  const [stepIndex, setStepIndex] = useState(0);
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const screen: Size = { width, height };
+
+  const [cardSize, setCardSize] = useState<Size>({ width: 0, height: 0 });
 
   // Track last navigated route so we only fire navigation on actual tab changes
   const prevRouteRef = useRef<string | null>(null);
 
-  // Animations
   const overlayOpacity = useRef(new Animated.Value(0)).current;
   const cardOpacity = useRef(new Animated.Value(0)).current;
-  const cardTranslate = useRef(new Animated.Value(12)).current;
-  const pulseScale = useRef(new Animated.Value(1)).current;
-  const pulseOpacity = useRef(new Animated.Value(1)).current;
-  const pulseLoop = useRef<Animated.CompositeAnimation | null>(null);
-  const jumpAnim = useRef(new Animated.Value(0)).current;
-
-  const triggerJump = () => {
-    jumpAnim.setValue(0);
-    Animated.sequence([
-      Animated.timing(jumpAnim, { toValue: -18, duration: 120, useNativeDriver: true }),
-      Animated.spring(jumpAnim, { toValue: 0, friction: 4, tension: 40, useNativeDriver: true }),
-    ]).start();
-  };
+  const cardTranslate = useRef(new Animated.Value(10)).current;
 
   const step = STEPS[stepIndex];
   const isFirst = stepIndex === 0;
   const isLast = stepIndex === STEPS.length - 1;
 
-  // Reset + fade in when opened
+  // Fade in when opened
   useEffect(() => {
-    if (visible) {
-      setStepIndex(0);
+    if (isVisible) {
       prevRouteRef.current = null;
       Animated.timing(overlayOpacity, {
         toValue: 1,
@@ -415,21 +306,21 @@ export default function TutorialOverlay({
     } else {
       overlayOpacity.setValue(0);
     }
-  }, [visible, overlayOpacity]);
+  }, [isVisible, overlayOpacity]);
 
   // Navigate to the step's background tab when the tab changes
   useEffect(() => {
-    if (!visible) return;
+    if (!isVisible) return;
     const targetRoute = STEPS[stepIndex].tabRoute;
     if (targetRoute && targetRoute !== prevRouteRef.current) {
       router.navigate(targetRoute as any);
       prevRouteRef.current = targetRoute;
     }
-  }, [stepIndex, visible, router]);
+  }, [stepIndex, isVisible, router]);
 
   // Slide+fade the card in on each step change
   useEffect(() => {
-    if (!visible) return;
+    if (!isVisible) return;
     cardOpacity.setValue(0);
     cardTranslate.setValue(10);
     Animated.parallel([
@@ -445,157 +336,77 @@ export default function TutorialOverlay({
         useNativeDriver: true,
       }),
     ]).start();
-  }, [stepIndex, visible, cardOpacity, cardTranslate]);
+  }, [stepIndex, isVisible, cardOpacity, cardTranslate]);
 
-  // Pulse the spotlight ring — restart whenever the step changes
-  useEffect(() => {
-    pulseLoop.current?.stop();
-    if (!visible || !step.spotlight) {
-      pulseScale.setValue(1);
-      pulseOpacity.setValue(1);
-      return;
-    }
-    pulseScale.setValue(1);
-    pulseOpacity.setValue(1);
-    pulseLoop.current = Animated.loop(
-      Animated.sequence([
-        Animated.parallel([
-          Animated.timing(pulseScale, {
-            toValue: 1.14,
-            duration: 900,
-            easing: Easing.inOut(Easing.sin),
-            useNativeDriver: true,
-          }),
-          Animated.timing(pulseOpacity, {
-            toValue: 0.6,
-            duration: 900,
-            easing: Easing.inOut(Easing.sin),
-            useNativeDriver: true,
-          }),
-        ]),
-        Animated.parallel([
-          Animated.timing(pulseScale, {
-            toValue: 1,
-            duration: 900,
-            easing: Easing.inOut(Easing.sin),
-            useNativeDriver: true,
-          }),
-          Animated.timing(pulseOpacity, {
-            toValue: 1,
-            duration: 900,
-            easing: Easing.inOut(Easing.sin),
-            useNativeDriver: true,
-          }),
-        ]),
-      ]),
-    );
-    pulseLoop.current.start();
-    return () => {
-      pulseLoop.current?.stop();
-    };
-  }, [stepIndex, visible, pulseOpacity, pulseScale, step.spotlight]);
+  const hole: Rect | null = (step.target && rects[step.target]) || null;
+  const padded = hole ? padRect(hole, HOLE_PAD, screen) : null;
+  const marks = (step.marks ?? []).flatMap((id) => {
+    const rect = rects[id];
+    return rect ? [padRect(rect, MARK_PAD, screen)] : [];
+  });
+
+  const cardWidth = Math.min(width - CARD_MARGIN * 2, CARD_MAX_WIDTH);
+  const cardPosition = placeCard(
+    padded,
+    { width: cardWidth, height: cardSize.height },
+    screen,
+    insets,
+  );
+
+  const finish = () => {
+    markTutorialSeen(userId);
+    router.navigate("/(tabs)" as any);
+    stop();
+  };
 
   const goNext = () => {
-    triggerJump();
     if (isLast) {
-      markTutorialSeen(userId);
-      router.navigate("/(tabs)" as any);
-      onDismiss();
+      finish();
     } else {
-      setStepIndex((i) => i + 1);
+      setStepIndex(stepIndex + 1);
     }
   };
 
   const goBack = () => {
-    if (!isFirst) {
-      triggerJump();
-      setStepIndex((i) => i - 1);
-    }
+    if (!isFirst) setStepIndex(stepIndex - 1);
   };
 
-  const skip = () => {
-    markTutorialSeen(userId);
-    onDismiss();
-  };
-
-  if (!visible) return null;
-
-  const isCardOnTop = step.cardSide === "top";
+  if (!isVisible) return null;
 
   return (
-    <Modal visible={visible} transparent animationType="none" statusBarTranslucent>
-      <Animated.View style={[styles.overlay, { opacity: overlayOpacity }]}>
-        {/* ── Skip ─────────────────────────────────────────────── */}
-        <TouchableOpacity style={styles.skipButton} onPress={skip}>
-          <Text style={styles.skipText}>Skip</Text>
-        </TouchableOpacity>
+    <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={finish}>
+      <Animated.View style={[styles.root, { opacity: overlayOpacity }]}>
+        <TutorialSpotlight hole={padded} marks={marks} screen={screen} accent={accent} />
 
-        {/* ── Spotlight ring ───────────────────────────────────── */}
-        {step.spotlight && (
-          <SpotlightRing
-            spotlight={step.spotlight}
-            style={[styles.ring, { transform: [{ scale: pulseScale }], opacity: pulseOpacity }]}
-          />
-        )}
-
-        {/* ── Card ─────────────────────────────────────────────── */}
         <Animated.View
           style={[
-            styles.card,
-            CARD_POSITION[step.cardSide],
+            styles.cardWrap,
             {
+              left: cardPosition.x,
+              top: cardPosition.y,
               opacity: cardOpacity,
               transform: [{ translateY: cardTranslate }],
             },
           ]}
         >
-          {/* Henry mascot — top for bottom/center cards, bottom for top cards */}
-          <Animated.Image
-            source={require("../assets/sprites/animals/new_animals/hen.png")}
-            style={[
-              styles.henryMascot,
-              isCardOnTop ? { bottom: -112 } : { top: -112 },
-              { transform: [{ translateY: jumpAnim }] },
-            ]}
-            resizeMode="contain"
-          />
-
-          {/* Speech bubble tail — flips direction with Henry */}
-          <View style={isCardOnTop ? styles.speechTailBottom : styles.speechTail} />
-
-          {/* Step counter */}
-          <Text style={styles.stepCounter}>
-            {stepIndex + 1} / {STEPS.length}
-          </Text>
-
-          {/* Title */}
-          <Text style={styles.title}>{step.title}</Text>
-
-          {/* Ornamental divider */}
-          <View style={styles.rule} />
-
-          {/* Body — scrollable so no step can overflow the card */}
-          <ScrollView
-            style={styles.bodyScroll}
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingBottom: 12 }}
-          >
-            <Text style={styles.body}>{isLast ? buildLastStepBody(playerClass) : step.body}</Text>
-          </ScrollView>
-
-          {/* Progress dots */}
-          <View style={styles.dotsRow}>
-            {STEPS.map((_, i) => (
-              <View key={i} style={[styles.dot, i === stepIndex && styles.dotActive]} />
-            ))}
-          </View>
-
-          <StepNavigation
+          <TutorialCard
+            title={step.title}
+            body={isLast ? buildLastStepBody(playerClass) : step.body}
+            stepIndex={stepIndex}
+            total={STEPS.length}
             isFirst={isFirst}
             isLast={isLast}
-            onBack={goBack}
+            accent={accent}
+            width={cardWidth}
             onNext={goNext}
-            styles={styles}
+            onBack={goBack}
+            onSkip={finish}
+            onLayout={(event: LayoutChangeEvent) =>
+              setCardSize({
+                width: event.nativeEvent.layout.width,
+                height: event.nativeEvent.layout.height,
+              })
+            }
           />
         </Animated.View>
       </Animated.View>
@@ -603,191 +414,14 @@ export default function TutorialOverlay({
   );
 }
 
-// ─── Styles ───────────────────────────────────────────────────────────────────
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+  cardWrap: {
+    position: "absolute",
+  },
+});
 
-const makeStyles = (colors: Palette, seasonColor: string) =>
-  StyleSheet.create({
-    overlay: {
-      flex: 1,
-      backgroundColor: "rgba(6, 2, 20, 0.80)",
-    },
-
-    skipButton: {
-      position: "absolute",
-      top: Platform.OS === "ios" ? 58 : 22,
-      right: 20,
-      paddingHorizontal: 14,
-      paddingVertical: 7,
-      borderRadius: 16,
-      borderWidth: 1,
-      borderColor: "rgba(255,255,255,0.20)",
-    },
-    skipText: {
-      color: "rgba(255,255,255,0.50)",
-      fontSize: 13,
-      letterSpacing: 0.3,
-    },
-
-    ring: {
-      position: "absolute",
-      borderWidth: 2,
-      borderColor: seasonColor,
-      shadowColor: seasonColor,
-      shadowOffset: { width: 0, height: 0 },
-      shadowOpacity: 1,
-      shadowRadius: 14,
-      elevation: 12,
-    },
-
-    card: {
-      position: "absolute",
-      left: 20,
-      right: 20,
-      backgroundColor: colors.surface,
-      borderRadius: 18,
-      padding: 22,
-      borderWidth: 1,
-      borderColor: colors.divider,
-      shadowColor: "#000",
-      shadowOffset: { width: 0, height: 6 },
-      shadowOpacity: 0.55,
-      shadowRadius: 16,
-      elevation: 14,
-    },
-
-    cluckText: {
-      fontSize: 12,
-      color: colors.hint,
-      fontStyle: "italic",
-      textAlign: "center",
-      marginTop: 10,
-    },
-
-    henryMascot: {
-      position: "absolute",
-      left: 4,
-      width: 104,
-      height: 104,
-      zIndex: 20,
-    },
-
-    speechTail: {
-      position: "absolute",
-      top: -12,
-      left: 24,
-      width: 0,
-      height: 0,
-      borderLeftWidth: 10,
-      borderRightWidth: 10,
-      borderBottomWidth: 12,
-      borderLeftColor: "transparent",
-      borderRightColor: "transparent",
-      borderBottomColor: colors.surface,
-    },
-
-    speechTailBottom: {
-      position: "absolute",
-      bottom: -12,
-      left: 24,
-      width: 0,
-      height: 0,
-      borderLeftWidth: 10,
-      borderRightWidth: 10,
-      borderTopWidth: 12,
-      borderLeftColor: "transparent",
-      borderRightColor: "transparent",
-      borderTopColor: colors.surface,
-    },
-
-    stepCounter: {
-      fontSize: 11,
-      color: colors.hint,
-      textAlign: "center",
-      letterSpacing: 1.4,
-      marginBottom: 8,
-      textTransform: "uppercase",
-    },
-
-    title: {
-      fontSize: 20,
-      fontWeight: "700",
-      color: colors.text,
-      textAlign: "center",
-      letterSpacing: 0.4,
-      marginBottom: 12,
-    },
-
-    rule: {
-      height: 1,
-      backgroundColor: "rgba(167, 55, 253, 0.26)",
-      marginBottom: 12,
-    },
-
-    bodyScroll: {
-      maxHeight: H * 0.3,
-    },
-
-    body: {
-      fontSize: 17,
-      color: colors.ink,
-      lineHeight: 26,
-      textAlign: "center",
-    },
-
-    dotsRow: {
-      flexDirection: "row",
-      justifyContent: "center",
-      alignItems: "center",
-      marginTop: 16,
-      marginBottom: 2,
-      gap: 5,
-    },
-
-    dot: {
-      width: 5,
-      height: 5,
-      borderRadius: 3,
-      backgroundColor: colors.divider,
-    },
-
-    dotActive: {
-      width: 16,
-      backgroundColor: seasonColor,
-    },
-
-    navRow: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      marginTop: 16,
-    },
-
-    backButton: {
-      flexDirection: "row",
-      alignItems: "center",
-      paddingHorizontal: 10,
-      paddingVertical: 8,
-      gap: 6,
-    },
-
-    backText: {
-      color: colors.caption,
-      fontSize: 14,
-    },
-
-    nextButton: {
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: seasonColor,
-      borderRadius: 12,
-      paddingHorizontal: 22,
-      paddingVertical: 11,
-    },
-
-    nextText: {
-      color: "#fff",
-      fontWeight: "700",
-      fontSize: 15,
-      letterSpacing: 0.3,
-    },
-  });
+// Exported so tests can check the step list without copying it.
+export const TUTORIAL_STEP_COUNT = STEPS.length;

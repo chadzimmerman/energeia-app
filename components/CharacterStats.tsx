@@ -1,6 +1,8 @@
 import type { Palette } from "@/constants/Colors";
 import React, { useRef, useState } from "react";
 import { useTheme, useThemedStyles } from "@/components/useTheme";
+import TutorialTarget from "@/components/TutorialTarget";
+import { TUTORIAL_TARGET } from "@/constants/tutorialTargets";
 import {
   Animated,
   Dimensions,
@@ -229,25 +231,33 @@ const CharacterStats: React.FC<CharacterStatsProps> = ({
       {/* 2. Character Stats Card Area */}
       <View style={styles.card}>
         {/* 3. Character Image + Equipment Overlays — tappable to open modal */}
-        <TouchableOpacity
-          activeOpacity={0.85}
-          onPress={() => setModalVisible(true)}
-          style={styles.characterTouchable}
-        >
-          {/* Two-tone room background: lighter wall on top, darker floor on bottom */}
-          <View style={styles.characterBg}>
-            <View style={[styles.characterBgWall, { backgroundColor: characterBgColors.wall }]} />
-            <View style={[styles.characterBgFloor, { backgroundColor: characterBgColors.floor }]} />
-          </View>
-          {/* Pixelated ground shadow — stacked rectangles, wide to narrow */}
-          <View style={[styles.characterShadowPx, { width: 80, bottom: 2, left: 32 }]} />
-          <View style={[styles.characterShadowPx, { width: 64, bottom: 6, left: 40 }]} />
-          <View style={[styles.characterShadowPx, { width: 48, bottom: 10, left: 48 }]} />
-          <Image source={characterSrc} style={styles.characterImage} />
-          {equippedOverlays.map((src, i) => (
-            <Image key={i} source={src} style={[styles.characterImage, styles.equipmentOverlay]} />
-          ))}
-        </TouchableOpacity>
+        <TutorialTarget id={TUTORIAL_TARGET.character} style={styles.characterFrame}>
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={() => setModalVisible(true)}
+            style={styles.characterTouchable}
+          >
+            {/* Two-tone room background: lighter wall on top, darker floor on bottom */}
+            <View style={styles.characterBg}>
+              <View style={[styles.characterBgWall, { backgroundColor: characterBgColors.wall }]} />
+              <View
+                style={[styles.characterBgFloor, { backgroundColor: characterBgColors.floor }]}
+              />
+            </View>
+            {/* Pixelated ground shadow — stacked rectangles, wide to narrow */}
+            <View style={[styles.characterShadowPx, { width: 80, bottom: 2, left: 32 }]} />
+            <View style={[styles.characterShadowPx, { width: 64, bottom: 6, left: 40 }]} />
+            <View style={[styles.characterShadowPx, { width: 48, bottom: 10, left: 48 }]} />
+            <Image source={characterSrc} style={styles.characterImage} />
+            {equippedOverlays.map((src, i) => (
+              <Image
+                key={i}
+                source={src}
+                style={[styles.characterImage, styles.equipmentOverlay]}
+              />
+            ))}
+          </TouchableOpacity>
+        </TutorialTarget>
 
         {animalCompanion && (
           <AnimalCompanion
@@ -301,37 +311,39 @@ const CharacterStats: React.FC<CharacterStatsProps> = ({
         />
 
         {/* 4. Stats Bars Container */}
-        <View style={styles.statsContainer}>
-          {/* Health Bar (Red) */}
-          <View style={styles.barWrapper}>
-            <View
-              style={[
-                styles.barBackground,
-                { height: 35, backgroundColor: "rgba(197, 197, 197, 0.5)" },
-              ]}
-            >
-              <View style={[styles.healthBar, { width: `${healthPercent}%` }]} />
+        <TutorialTarget id={TUTORIAL_TARGET.statBars} style={styles.statsFrame}>
+          <View style={styles.statsContainer}>
+            {/* Health Bar (Red) */}
+            <View style={styles.barWrapper}>
+              <View
+                style={[
+                  styles.barBackground,
+                  { height: 35, backgroundColor: "rgba(197, 197, 197, 0.5)" },
+                ]}
+              >
+                <View style={[styles.healthBar, { width: `${healthPercent}%` }]} />
+              </View>
+              <Text style={styles.statLabel}>
+                Health: {currentHealth}/{maxHealth}
+              </Text>
             </View>
-            <Text style={styles.statLabel}>
-              Health: {currentHealth}/{maxHealth}
-            </Text>
-          </View>
 
-          {/* Energy Bar (Gold/Yellow) */}
-          <View style={[styles.barWrapper, { marginTop: 10 }]}>
-            <View style={[styles.barBackground, { height: 25 }]}>
-              <View style={[styles.energyBar, { width: `${energyPercent}%` }]} />
+            {/* Energy Bar (Gold/Yellow) */}
+            <View style={[styles.barWrapper, { marginTop: 10 }]}>
+              <View style={[styles.barBackground, { height: 25 }]}>
+                <View style={[styles.energyBar, { width: `${energyPercent}%` }]} />
+              </View>
+              <Text style={styles.statLabel}>
+                Energeia: {currentEnergy}/{maxEnergy}
+              </Text>
             </View>
-            <Text style={styles.statLabel}>
-              Energeia: {currentEnergy}/{maxEnergy}
-            </Text>
-          </View>
 
-          {/* Level Display */}
-          <View style={styles.levelBadge}>
-            <Text style={styles.levelText}>Lv. {level}</Text>
+            {/* Level Display */}
+            <View style={styles.levelBadge}>
+              <Text style={styles.levelText}>Lv. {level}</Text>
+            </View>
           </View>
-        </View>
+        </TutorialTarget>
       </View>
     </View>
   );
@@ -409,15 +421,18 @@ const makeStyles = (colors: Palette) =>
       borderColor: "transparent",
       zIndex: 21,
     },
-    statsContainer: {
+    statsFrame: {
       position: "absolute",
       left: 0,
       right: 0,
       top: -3,
       height: 130,
+      zIndex: 10,
+    },
+    statsContainer: {
+      flex: 1,
       justifyContent: "space-between",
       paddingVertical: 5,
-      zIndex: 10,
     },
     statIcon: {
       width: 30, // Make the icons slightly larger for visibility
@@ -553,13 +568,17 @@ const makeStyles = (colors: Palette) =>
       height: 32,
       zIndex: 23,
     },
-    characterTouchable: {
+    characterFrame: {
       position: "absolute",
       left: 0,
       top: CHAR_TOP,
       width: 144,
       height: 144,
       zIndex: 20,
+    },
+    characterTouchable: {
+      width: 144,
+      height: 144,
     },
     darkBannerTint: {
       position: "absolute",
