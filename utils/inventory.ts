@@ -26,6 +26,8 @@ export interface Item {
     stat: "energeia" | "defense" | "health" | "currency";
     buff: number;
   };
+  /** Hours a consumable's buff lasts after use, or null for an instant consumable. */
+  buffHours: number | null;
 }
 
 export interface InventoryMasterRow {
@@ -42,6 +44,7 @@ export interface InventoryMasterRow {
   hidden_buff_value: number;
   required_class: string | null;
   gender: string | null;
+  buff_hours?: number | null;
 }
 
 export interface InventoryRow {
@@ -79,6 +82,7 @@ function toItem(
     requiredClass: master.required_class,
     requiredGender: master.gender,
     hiddenBonus: { stat: master.hidden_stat_type, buff: master.hidden_buff_value },
+    buffHours: master.buff_hours ?? null,
   };
 }
 
@@ -146,7 +150,11 @@ export function bonusCaption(
   stat: string,
   buff: number,
   equippedLabel: string,
+  buffHours: number | null = null,
 ): string {
+  if (type === "consumable" && buffHours !== null) {
+    return `+1 XP and +1 coin per habit for ${buffHours} hours when used`;
+  }
   if (type === "consumable") {
     return `+${buff} ${CONSUMABLE_BONUS_LABELS[stat] ?? stat} when used`;
   }

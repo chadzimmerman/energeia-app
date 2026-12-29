@@ -25,6 +25,8 @@ export interface Profile {
   player_class: string;
   group_id: string | null;
   data_version: number;
+  /** When the candle buff ends, ISO time. Null or past means no buff. */
+  buff_until?: string | null;
 }
 
 async function readProfile(userId: string): Promise<Profile | null> {

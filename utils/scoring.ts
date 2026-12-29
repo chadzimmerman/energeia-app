@@ -86,6 +86,8 @@ export interface ScoredProfile {
   level: number;
   energeia_currency: number;
   player_class: string | null;
+  /** When a consumable buff ends, ISO time. Null or past means no buff. */
+  buff_until?: string | null;
 }
 
 /** Totals across equipped gear. */
@@ -96,6 +98,25 @@ export interface GearBonus {
 }
 
 export const NO_GEAR: GearBonus = { energeia: 0, health: 0, currency: 0 };
+
+/** Extra energeia and coin per positive press while a consumable buff is running. */
+export const HABIT_BUFF = 1;
+
+/** Whether a buff ending at `until` still runs at `now`. The end instant itself is over. */
+export function isBuffActive(until: string | null | undefined, now: Date): boolean {
+  if (!until) return false;
+  return new Date(until).getTime() > now.getTime();
+}
+
+/** Adds the buff to gear while it runs. Gear bonus and buff are plain sums. */
+export function withBuff(gear: GearBonus, until: string | null | undefined, now: Date): GearBonus {
+  if (!isBuffActive(until, now)) return gear;
+  return {
+    ...gear,
+    energeia: gear.energeia + HABIT_BUFF,
+    currency: gear.currency + HABIT_BUFF,
+  };
+}
 
 /** Ten percent on top of what was earned, before gear. Monks in XP, nobles in coin. */
 function classBonus(playerClass: string | null, earned: number) {

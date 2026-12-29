@@ -1,11 +1,14 @@
 import {
+  HABIT_BUFF,
   NO_GEAR,
   anniversaryAchievements,
   applyStatChange,
+  isBuffActive,
   periodStart,
   scoreAchievements,
   statChange,
   streakAfter,
+  withBuff,
   type ScoredProfile,
 } from "../scoring";
 
@@ -247,5 +250,48 @@ describe("anniversaryAchievements", () => {
     ["2030-01-01T00:00:00Z", ["year_1", "year_2", "year_3"]],
   ])("by %s has granted %p", (now, granted) => {
     expect(anniversaryAchievements(created, new Date(now))).toEqual(granted);
+  });
+});
+
+describe("the consumable buff", () => {
+  const now = new Date("2026-04-15T12:00:00Z");
+  const later = "2026-04-16T12:00:00Z";
+  const earlier = "2026-04-14T12:00:00Z";
+
+  it("is active only before its end, and not at the exact end instant", () => {
+    expect(isBuffActive(later, now)).toBe(true);
+    expect(isBuffActive(earlier, now)).toBe(false);
+    expect(isBuffActive(now.toISOString(), now)).toBe(false);
+  });
+
+  it("is inactive when there is no end time", () => {
+    expect(isBuffActive(null, now)).toBe(false);
+    expect(isBuffActive(undefined, now)).toBe(false);
+  });
+
+  it("adds one energeia and one coin to gear while active", () => {
+    const gear = { energeia: 2, health: 5, currency: 3 };
+    expect(withBuff(gear, later, now)).toEqual({
+      energeia: 2 + HABIT_BUFF,
+      health: 5,
+      currency: 3 + HABIT_BUFF,
+    });
+  });
+
+  it("leaves gear alone once expired", () => {
+    const gear = { energeia: 2, health: 5, currency: 3 };
+    expect(withBuff(gear, earlier, now)).toBe(gear);
+  });
+
+  it("does not multiply the class bonus, which is worked out before gear", () => {
+    const after = applyStatChange(
+      profile({ player_class: "Monk", current_energeia: 0, energeia_currency: 10 }),
+      { health: 0, energeia: 10 },
+      withBuff(NO_GEAR, later, now),
+    );
+    // Energeia: 10 earned, plus a monk's 1 (a tenth of the 10 earned), plus the buff's 1.
+    expect(after.current_energeia).toBe(12);
+    // Coin: 10 starting, plus the 10 earned, plus the buff's 1. No class bonus for a monk.
+    expect(after.energeia_currency).toBe(21);
   });
 });

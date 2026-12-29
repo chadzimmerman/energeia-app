@@ -19,6 +19,7 @@ import {
 } from "@/utils/inventory";
 import { resetCharacter } from "@/utils/classReset";
 import { spendItem } from "@/utils/spendItem";
+import { consumeBuffItem } from "@/utils/consumeBuffItem";
 import { energeiaForLevel } from "@/utils/leveling";
 import { wearerFromProfile, wearerTitle } from "@/utils/playerIdentity";
 import ItemPicture from "@/components/ItemPicture";
@@ -134,6 +135,7 @@ const ItemDetailsModal: React.FC<{
                   item.hiddenBonus.stat,
                   item.hiddenBonus.buff,
                   `+${item.hiddenBonus.buff} ${STAT_LABELS[item.hiddenBonus.stat] ?? item.hiddenBonus.stat}`,
+                  item.buffHours,
                 )}
               </ThemedText>
             </View>
@@ -313,6 +315,7 @@ export default function ItemsTabScreen() {
             is_quest_reward,
             hidden_stat_type,
             hidden_buff_value,
+            buff_hours,
             required_class,
             gender
         )
@@ -476,7 +479,25 @@ export default function ItemsTabScreen() {
       ],
     );
 
+  /**
+   * A buff item goes through the server in one call. If that call fails, the change
+   * may still have landed, so this does not say whether it did. The bag is reloaded
+   * after it either way.
+   */
+  const spendBuffItem = async (item: Item) => {
+    try {
+      await consumeBuffItem(item.id);
+    } catch (e: any) {
+      console.error("Buff Use Error:", e.message);
+      Alert.alert(
+        "Check Your Bag",
+        `We could not confirm that ${item.name} was used. Your bag has been refreshed.`,
+      );
+    }
+  };
+
   const consume = async (item: Item) => {
+    if (item.buffHours !== null) return spendBuffItem(item);
     const effect = profile && consumableEffect(item.hiddenBonus, profile);
     if (!effect || !userId) return;
     if (!(await spendItem(userId, item.id, effect))) {
