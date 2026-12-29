@@ -49,3 +49,12 @@ export function useTheme(): Theme {
     return { scheme, colors: Colors[scheme], ...accents };
   }, [scheme, season, lightAccent, lightAccentDeep]);
 }
+
+/**
+ * Builds a StyleSheet from the active palette. `make` must be a module-level
+ * function so the memo holds across renders; it is re-run only when the colours change.
+ */
+export function useThemedStyles<T>(make: (colors: Palette, scheme: Scheme) => T): T {
+  const { colors, scheme } = useTheme();
+  return useMemo(() => make(colors, scheme), [colors, scheme, make]);
+}

@@ -20,7 +20,7 @@ describe("palette", () => {
   it("uses only #rrggbb values", () => {
     for (const palette of [Colors.light, Colors.dark]) {
       for (const value of Object.values(palette)) {
-        expect(value).toMatch(/^#[0-9A-Fa-f]{6}$|^#fff$|^#000$/);
+        expect(value).toMatch(/^#[0-9A-Fa-f]{6}$|^#fff$|^#000$|^rgba\(.+\)$/);
       }
     }
   });
@@ -30,6 +30,15 @@ describe("palette", () => {
     expect(Colors.light.text).toBe("#000");
     expect(Colors.light.tint).toBe("#2f95dc");
     expect(Colors.light.tabIconDefault).toBe("#CCCCCC");
+  });
+
+  it("keeps the new neutral tokens in both schemes", () => {
+    expect(Colors.light.divider).toBe("#DCDCDC");
+    expect(Colors.light.surfaceMuted).toBe("#F0F0F0");
+    expect(Colors.light.untracked).toBe("#ECF0F1");
+    expect(Colors.dark.surfaceMuted).not.toBe(Colors.light.surfaceMuted);
+    expect(Colors.dark.untracked).toBe("#2B3350");
+    expect(Colors.dark.scrim).toMatch(/^rgba\(0,0,0,0\.6\)$/);
   });
 
   it("pins the midnight indigo dark tokens", () => {
@@ -56,7 +65,7 @@ describe("palette", () => {
 
 describe("dark text contrast (WCAG AA 4.5:1)", () => {
   const surfaces: (keyof Palette)[] = ["background", "surface", "surfaceRaised"];
-  const textKeys: (keyof Palette)[] = ["text", "textMuted"];
+  const textKeys: (keyof Palette)[] = ["text", "textMuted", "ink", "inkSoft"];
 
   for (const text of textKeys) {
     for (const surface of surfaces) {
