@@ -573,7 +573,7 @@ const makeMarketStyles = (colors: Palette) =>
   StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: Colors.light.background, // Match light background
+      backgroundColor: colors.background,
     },
     // --- Header Image ---
     headerImageContainer: {

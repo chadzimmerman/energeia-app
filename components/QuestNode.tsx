@@ -128,7 +128,7 @@ const makeStyles = (colors: Palette) =>
     row: { flexDirection: "row", alignItems: "center" },
     thumb: { width: 50, height: 50, borderRadius: 8, marginRight: 15 },
     textContainer: { flex: 1 },
-    nodeTitle: { fontSize: 18, fontWeight: "bold" },
+    nodeTitle: { fontSize: 18, fontWeight: "bold", color: colors.text },
     subtext: { color: colors.textMuted },
     progressSection: { marginTop: 15 },
     descriptionBox: {
