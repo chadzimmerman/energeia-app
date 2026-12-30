@@ -1,4 +1,10 @@
+import type { Palette } from "@/constants/Colors";
+import { useTheme, useThemedStyles } from "@/components/useTheme";
 import { supabase } from "@/utils/supabase";
+import { DUPLICATE_NAME_MESSAGE, isDuplicateNameError } from "@/utils/profileErrors";
+import { editableMaxLength } from "@/utils/textLimits";
+import { MAX_USERNAME_LENGTH, validateUsername } from "@/utils/username";
+import { useSeason } from "@/contexts/SeasonContext";
 import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
@@ -12,6 +18,9 @@ import {
 } from "react-native";
 
 export default function UsernameScreen() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
+  const { seasonColor } = useSeason();
   const router = useRouter();
   const [currentUsername, setCurrentUsername] = useState("");
   const [newUsername, setNewUsername] = useState("");
@@ -21,7 +30,9 @@ export default function UsernameScreen() {
 
   useEffect(() => {
     const load = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       if (!session?.user) return;
       setUserId(session.user.id);
 
@@ -41,41 +52,32 @@ export default function UsernameScreen() {
   }, []);
 
   const handleSave = async () => {
-    const trimmed = newUsername.trim();
-    if (!trimmed) {
-      Alert.alert("Invalid Name", "Username cannot be empty.");
-      return;
-    }
-    if (trimmed === currentUsername) {
+    if (newUsername.trim() === currentUsername) {
       router.back();
       return;
     }
-    if (trimmed.length < 3) {
-      Alert.alert("Too Short", "Username must be at least 3 characters.");
+    const name = validateUsername(newUsername);
+    if (!name.valid) {
+      Alert.alert(name.title, name.error);
       return;
     }
 
     setSaving(true);
     try {
-      // Check uniqueness — does any OTHER user already have this name?
-      const { data: existing } = await supabase
-        .from("profiles")
-        .select("id")
-        .ilike("username", trimmed)
-        .neq("id", userId!)
-        .maybeSingle();
-
-      if (existing) {
-        Alert.alert("Name Taken", "That username is already in use. Please choose another.");
-        return;
-      }
-
-      const handle = trimmed.toLowerCase().replace(/\s+/g, "_");
+      // No pre-check. A SELECT followed by an UPDATE cannot enforce uniqueness:
+      // two players saving the same name at once both see it free, and the
+      // query only finds anything if it can read other users' rows at all. The
+      // unique indexes on lower(username) and lower(handle) are the authority,
+      // so the write is the check.
       const { error } = await supabase
         .from("profiles")
-        .update({ username: trimmed, handle })
+        .update({ username: name.username, handle: name.handle })
         .eq("id", userId!);
 
+      if (isDuplicateNameError(error)) {
+        Alert.alert("Name Taken", DUPLICATE_NAME_MESSAGE);
+        return;
+      }
       if (error) throw error;
 
       Alert.alert("Updated", "Your username has been changed.", [
@@ -100,8 +102,8 @@ export default function UsernameScreen() {
             value={newUsername}
             onChangeText={setNewUsername}
             placeholder="Enter new username"
-            placeholderTextColor="#aaa"
-            maxLength={30}
+            placeholderTextColor={colors.hint}
+            maxLength={editableMaxLength(MAX_USERNAME_LENGTH, newUsername)}
             autoCapitalize="words"
             autoCorrect={false}
             autoFocus
@@ -113,7 +115,11 @@ export default function UsernameScreen() {
       </View>
 
       <TouchableOpacity
-        style={[styles.saveButton, saving && styles.saveButtonDisabled]}
+        style={[
+          styles.saveButton,
+          { backgroundColor: seasonColor },
+          saving && styles.saveButtonDisabled,
+        ]}
         onPress={handleSave}
         disabled={saving}
       >
@@ -127,56 +133,54 @@ export default function UsernameScreen() {
   );
 }
 
-const PURPLE = "#A737FD";
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F0F0F0",
-    padding: 20,
-  },
-  section: {
-    marginBottom: 30,
-  },
-  sectionLabel: {
-    fontSize: 12,
-    fontWeight: "bold",
-    color: "#888",
-    letterSpacing: 1.5,
-    marginBottom: 8,
-    textTransform: "uppercase",
-  },
-  inputCard: {
-    backgroundColor: "#fff",
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "#ddd",
-    overflow: "hidden",
-  },
-  input: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    fontSize: 16,
-    color: "#000",
-  },
-  hint: {
-    fontSize: 13,
-    color: "#888",
-    marginTop: 8,
-    marginLeft: 4,
-  },
-  saveButton: {
-    backgroundColor: PURPLE,
-    borderRadius: 12,
-    paddingVertical: 16,
-    alignItems: "center",
-  },
-  saveButtonDisabled: {
-    opacity: 0.5,
-  },
-  saveButtonText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "bold",
-  },
-});
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.surfaceMuted,
+      padding: 20,
+    },
+    section: {
+      marginBottom: 30,
+    },
+    sectionLabel: {
+      fontSize: 12,
+      fontWeight: "bold",
+      color: colors.caption,
+      letterSpacing: 1.5,
+      marginBottom: 8,
+      textTransform: "uppercase",
+    },
+    inputCard: {
+      backgroundColor: colors.surface,
+      borderRadius: 10,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.divider,
+      overflow: "hidden",
+    },
+    input: {
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      fontSize: 16,
+      color: colors.text,
+    },
+    hint: {
+      fontSize: 13,
+      color: colors.caption,
+      marginTop: 8,
+      marginLeft: 4,
+    },
+    saveButton: {
+      borderRadius: 12,
+      paddingVertical: 16,
+      alignItems: "center",
+    },
+    saveButtonDisabled: {
+      opacity: 0.5,
+    },
+    saveButtonText: {
+      color: "#fff",
+      fontSize: 16,
+      fontWeight: "bold",
+    },
+  });

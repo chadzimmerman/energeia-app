@@ -1,4 +1,5 @@
 import React from "react";
+import { useSeason } from "@/contexts/SeasonContext";
 import {
   Dimensions,
   Image,
@@ -33,6 +34,7 @@ interface Props {
 }
 
 export default function DeathModal({ visible, gender, lostItemName, onRise }: Props) {
+  const { seasonColor } = useSeason();
   const address = gender === "female" ? "sister" : "brother";
 
   return (
@@ -40,11 +42,7 @@ export default function DeathModal({ visible, gender, lostItemName, onRise }: Pr
       <View style={styles.container}>
         {/* ── Angel Image ── */}
         <View style={styles.imageSection}>
-          <Image
-            source={ANGEL_IMAGES[gender]}
-            style={styles.angelImage}
-            resizeMode="cover"
-          />
+          <Image source={ANGEL_IMAGES[gender]} style={styles.angelImage} resizeMode="cover" />
           {/* Dark fade at bottom of image bleeding into the text panel */}
           <View style={styles.imageFade} />
         </View>
@@ -69,16 +67,14 @@ export default function DeathModal({ visible, gender, lostItemName, onRise }: Pr
           </View>
 
           <TouchableOpacity
-            style={styles.riseButton}
+            style={[styles.riseButton, { backgroundColor: seasonColor }]}
             onPress={onRise}
             activeOpacity={0.8}
           >
             <Text style={styles.riseButtonText}>Rise Again</Text>
           </TouchableOpacity>
 
-          <Text style={styles.scripture}>
-            — Proverbs 24:16
-          </Text>
+          <Text style={styles.scripture}>— Proverbs 24:16</Text>
         </ScrollView>
       </View>
     </Modal>
@@ -166,7 +162,6 @@ const styles = StyleSheet.create({
 
   // Rise button
   riseButton: {
-    backgroundColor: "#A737FD",
     borderRadius: 14,
     paddingVertical: 18,
     paddingHorizontal: 60,

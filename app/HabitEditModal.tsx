@@ -1,17 +1,14 @@
-import { Text, View } from "@/components/Themed";
+import type { Palette } from "@/constants/Colors";
+import { useTheme } from "@/components/useTheme";
+import { Screen, Text, View } from "@/components/Themed";
 import Colors from "@/constants/Colors";
+import { MAX_HABIT_TITLE_LENGTH, editableMaxLength } from "@/utils/textLimits";
 import { supabase } from "@/utils/supabase";
+import { useSeason } from "@/contexts/SeasonContext";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { StatusBar } from "expo-status-bar";
-import React, { useEffect, useState } from "react";
-import {
-  Alert,
-  Modal,
-  Platform,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
-} from "react-native";
+import React, { useEffect, useMemo, useState } from "react";
+import { Alert, Modal, Platform, StyleSheet, TextInput, TouchableOpacity } from "react-native";
 
 interface Habit {
   id: string;
@@ -20,6 +17,7 @@ interface Habit {
   is_negative: boolean;
   streak_level: number;
   difficulty: number;
+  reset_frequency: string;
 }
 
 interface HabitEditModalProps {
@@ -42,16 +40,47 @@ function snapDifficulty(value: number): number {
   return 10;
 }
 
+/** Whether the habit can be scored up, or down. A habit can be both. */
+const SignToggle = ({
+  label,
+  icon,
+  isActive,
+  onToggle,
+  styles,
+}: {
+  label: string;
+  icon: "plus" | "minus";
+  isActive: boolean;
+  onToggle: () => void;
+  styles: ReturnType<typeof makeStyles>;
+}) => (
+  <TouchableOpacity
+    style={[styles.controlButton, isActive && styles.activeControl]}
+    onPress={onToggle}
+  >
+    <FontAwesome name={icon} size={30} color={isActive ? "#fff" : Colors.light.tint} />
+    <Text style={[styles.controlText, isActive && styles.activeControlText]}>{label}</Text>
+  </TouchableOpacity>
+);
+
 export default function HabitEditModal({
   isVisible,
   onClose,
   habitToEdit,
   onHabitChange,
 }: HabitEditModalProps) {
+  const { seasonColor, seasonDarkColor } = useSeason();
+  const { colors } = useTheme();
+  const styles = useMemo(
+    () => makeStyles(colors, seasonColor, seasonDarkColor),
+    [colors, seasonColor, seasonDarkColor],
+  );
+
   const [title, setTitle] = useState("");
   const [isPositive, setIsPositive] = useState(true);
   const [isNegative, setIsNegative] = useState(false);
   const [difficulty, setDifficulty] = useState(1);
+  const [reset, setReset] = useState("Daily");
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
@@ -60,11 +89,13 @@ export default function HabitEditModal({
       setIsPositive(habitToEdit.is_positive);
       setIsNegative(habitToEdit.is_negative);
       setDifficulty(snapDifficulty(habitToEdit.difficulty));
+      setReset(habitToEdit.reset_frequency ?? "Daily");
     } else if (isVisible && !habitToEdit) {
       setTitle("");
       setIsPositive(true);
       setIsNegative(false);
       setDifficulty(1);
+      setReset("Daily");
     }
   }, [isVisible, habitToEdit]);
 
@@ -78,10 +109,7 @@ export default function HabitEditModal({
       return;
     }
     if (!isPositive && !isNegative) {
-      Alert.alert(
-        "Error",
-        "A habit must be either Positive, Negative, or both."
-      );
+      Alert.alert("Error", "A habit must be either Positive, Negative, or both.");
       return;
     }
 
@@ -94,6 +122,7 @@ export default function HabitEditModal({
           is_positive: isPositive,
           is_negative: isNegative,
           difficulty: difficulty,
+          reset_frequency: reset,
         })
         .eq("id", habitToEdit.id);
 
@@ -103,10 +132,7 @@ export default function HabitEditModal({
       onClose();
     } catch (e: any) {
       console.error("Habit Update Error:", e.message);
-      Alert.alert(
-        "Error Saving Habit",
-        "Could not save changes. Please try again."
-      );
+      Alert.alert("Error Saving Habit", "Could not save changes. Please try again.");
     } finally {
       setIsSaving(false);
     }
@@ -135,27 +161,19 @@ export default function HabitEditModal({
               onClose();
             } catch (e: any) {
               console.error("Habit Delete Error:", e.message);
-              Alert.alert(
-                "Error Deleting Habit",
-                "Could not delete habit. Please try again."
-              );
+              Alert.alert("Error Deleting Habit", "Could not delete habit. Please try again.");
             } finally {
               setIsSaving(false);
             }
           },
         },
-      ]
+      ],
     );
   };
 
   return (
-    <Modal
-      animationType="slide"
-      transparent={false}
-      visible={isVisible}
-      onRequestClose={onClose}
-    >
-      <View style={styles.container}>
+    <Modal animationType="slide" transparent={false} visible={isVisible} onRequestClose={onClose}>
+      <Screen style={styles.container}>
         {/* 1. Header */}
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} disabled={isSaving}>
@@ -174,6 +192,7 @@ export default function HabitEditModal({
           <TextInput
             value={title}
             onChangeText={setTitle}
+            maxLength={editableMaxLength(MAX_HABIT_TITLE_LENGTH, title)}
             placeholder="Habit Title"
             placeholderTextColor="#D0C2F2"
             style={[styles.textInput, styles.titleInput]}
@@ -184,47 +203,42 @@ export default function HabitEditModal({
         <View style={styles.controlSection}>
           <Text style={styles.sectionTitle}>CONTROLS</Text>
           <View style={styles.controlRow}>
-            <TouchableOpacity
-              style={[styles.controlButton, isPositive && styles.activeControl]}
-              onPress={() => setIsPositive((prev) => !prev)}
-            >
-              <FontAwesome
-                name="plus"
-                size={30}
-                color={isPositive ? "#fff" : Colors.light.tint}
-              />
-              <Text
-                style={[
-                  styles.controlText,
-                  isPositive && styles.activeControlText,
-                ]}
-              >
-                Positive
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.controlButton, isNegative && styles.activeControl]}
-              onPress={() => setIsNegative((prev) => !prev)}
-            >
-              <FontAwesome
-                name="minus"
-                size={30}
-                color={isNegative ? "#fff" : Colors.light.tint}
-              />
-              <Text
-                style={[
-                  styles.controlText,
-                  isNegative && styles.activeControlText,
-                ]}
-              >
-                Negative
-              </Text>
-            </TouchableOpacity>
+            <SignToggle
+              label="Positive"
+              icon="plus"
+              isActive={isPositive}
+              onToggle={() => setIsPositive((prev) => !prev)}
+              styles={styles}
+            />
+            <SignToggle
+              label="Negative"
+              icon="minus"
+              isActive={isNegative}
+              onToggle={() => setIsNegative((prev) => !prev)}
+              styles={styles}
+            />
           </View>
         </View>
 
-        {/* 4. Difficulty Selector */}
+        {/* 4. Reset Counter */}
+        <View style={styles.controlSection}>
+          <Text style={styles.sectionTitle}>RESET COUNTER</Text>
+          <View style={styles.resetRow}>
+            {["Daily", "Weekly", "Monthly"].map((option) => (
+              <TouchableOpacity
+                key={option}
+                style={[styles.resetButton, reset === option && styles.activeReset]}
+                onPress={() => setReset(option)}
+              >
+                <Text style={[styles.resetText, reset === option && styles.activeResetText]}>
+                  {option}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+
+        {/* 5. Difficulty Selector */}
         <View style={styles.controlSection}>
           <Text style={styles.sectionTitle}>DIFFICULTY</Text>
           <View style={styles.difficultyRow}>
@@ -259,145 +273,168 @@ export default function HabitEditModal({
         {/* 5. Danger Zone */}
         <View style={styles.controlSection}>
           <Text style={styles.sectionTitle}>DANGER ZONE</Text>
-          <TouchableOpacity
-            style={styles.deleteButton}
-            onPress={handleDelete}
-            disabled={isSaving}
-          >
+          <TouchableOpacity style={styles.deleteButton} onPress={handleDelete} disabled={isSaving}>
             <FontAwesome name="trash" size={16} color="#fff" />
             <Text style={styles.deleteButtonText}>Delete This Habit</Text>
           </TouchableOpacity>
         </View>
 
         <StatusBar style={Platform.OS === "ios" ? "light" : "auto"} />
-      </View>
+      </Screen>
     </Modal>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F0F0F0",
-  },
+const makeStyles = (colors: Palette, seasonColor: string, seasonDarkColor: string) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.surfaceMuted,
+    },
 
-  // --- Header ---
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: "#A737FD",
-    paddingHorizontal: 15,
-    paddingBottom: 15,
-    paddingTop: Platform.OS === "ios" ? 55 : 15,
-  },
-  headerTitle: {
-    color: "#fff",
-    fontSize: 18,
-    fontWeight: "bold",
-  },
-  headerAction: {
-    color: "#fff",
-    fontSize: 16,
-    minWidth: 60,
-  },
-  headerActionBold: {
-    fontWeight: "bold",
-    textAlign: "right",
-  },
+    // --- Header ---
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      backgroundColor: seasonColor,
+      paddingHorizontal: 15,
+      paddingBottom: 15,
+      paddingTop: Platform.OS === "ios" ? 55 : 15,
+    },
+    headerTitle: {
+      color: "#fff",
+      fontSize: 18,
+      fontWeight: "bold",
+    },
+    headerAction: {
+      color: "#fff",
+      fontSize: 16,
+      minWidth: 60,
+    },
+    headerActionBold: {
+      fontWeight: "bold",
+      textAlign: "right",
+    },
 
-  // --- Input Section ---
-  inputSection: {
-    paddingHorizontal: 15,
-    paddingVertical: 15,
-    backgroundColor: "#A737FD",
-  },
-  textInput: {
-    backgroundColor: "#7A22BD",
-    color: "#fff",
-    borderRadius: 8,
-    padding: 15,
-    fontSize: 16,
-  },
-  titleInput: {
-    height: 50,
-  },
+    // --- Input Section ---
+    inputSection: {
+      paddingHorizontal: 15,
+      paddingVertical: 15,
+      backgroundColor: seasonColor,
+    },
+    textInput: {
+      backgroundColor: seasonDarkColor,
+      color: "#fff",
+      borderRadius: 8,
+      padding: 15,
+      fontSize: 16,
+    },
+    titleInput: {
+      height: 50,
+    },
 
-  // --- Controls Section ---
-  controlSection: {
-    paddingHorizontal: 15,
-    paddingVertical: 10,
-  },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: "bold",
-    color: "#A9A9A9",
-    marginBottom: 8,
-  },
+    // --- Controls Section ---
+    controlSection: {
+      paddingHorizontal: 15,
+      paddingVertical: 10,
+    },
+    sectionTitle: {
+      fontSize: 13,
+      fontWeight: "bold",
+      color: colors.hint,
+      marginBottom: 8,
+    },
 
-  // Controls Row (Positive/Negative)
-  controlRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    backgroundColor: "#fff",
-    borderRadius: 10,
-    overflow: "hidden",
-  },
-  controlButton: {
-    flex: 1,
-    alignItems: "center",
-    paddingVertical: 20,
-    backgroundColor: "#fff",
-  },
-  activeControl: {
-    backgroundColor: Colors.light.tint,
-  },
-  controlText: {
-    marginTop: 5,
-    fontWeight: "600",
-    color: Colors.light.tint,
-  },
-  activeControlText: {
-    color: "#fff",
-  },
+    // Controls Row (Positive/Negative)
+    controlRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      backgroundColor: colors.surface,
+      borderRadius: 10,
+      overflow: "hidden",
+    },
+    controlButton: {
+      flex: 1,
+      alignItems: "center",
+      paddingVertical: 20,
+      backgroundColor: colors.surface,
+    },
+    activeControl: {
+      backgroundColor: Colors.light.tint,
+    },
+    controlText: {
+      marginTop: 5,
+      fontWeight: "600",
+      color: Colors.light.tint,
+    },
+    activeControlText: {
+      color: "#fff",
+    },
 
-  // Difficulty Row
-  difficultyRow: {
-    flexDirection: "row",
-    justifyContent: "space-around",
-    backgroundColor: "#fff",
-    borderRadius: 10,
-    overflow: "hidden",
-    paddingVertical: 10,
-  },
-  difficultyButton: {
-    flex: 1,
-    alignItems: "center",
-    paddingVertical: 5,
-  },
-  difficultyLabel: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#555",
-  },
-  starContainer: {
-    flexDirection: "row",
-    marginTop: 4,
-  },
+    // Difficulty Row
+    difficultyRow: {
+      flexDirection: "row",
+      justifyContent: "space-around",
+      backgroundColor: colors.surface,
+      borderRadius: 10,
+      overflow: "hidden",
+      paddingVertical: 10,
+    },
+    difficultyButton: {
+      flex: 1,
+      alignItems: "center",
+      paddingVertical: 5,
+    },
+    difficultyLabel: {
+      fontSize: 14,
+      fontWeight: "600",
+      color: colors.inkSoft,
+    },
+    starContainer: {
+      flexDirection: "row",
+      marginTop: 4,
+    },
 
-  // Danger Zone
-  deleteButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#E74C3C",
-    padding: 15,
-    borderRadius: 10,
-    gap: 8,
-  },
-  deleteButtonText: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: "#fff",
-  },
-});
+    // Danger Zone
+    deleteButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: "#E74C3C",
+      padding: 15,
+      borderRadius: 10,
+      gap: 8,
+    },
+    deleteButtonText: {
+      fontSize: 16,
+      fontWeight: "bold",
+      color: "#fff",
+    },
+    resetRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      gap: 8,
+    },
+    resetButton: {
+      flex: 1,
+      paddingVertical: 10,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: colors.divider,
+      alignItems: "center",
+      backgroundColor: colors.surface,
+    },
+    activeReset: {
+      backgroundColor: seasonColor,
+      borderColor: seasonColor,
+    },
+    resetText: {
+      fontSize: 14,
+      color: colors.textMuted,
+    },
+    activeResetText: {
+      color: "#fff",
+      fontWeight: "600",
+    },
+  });

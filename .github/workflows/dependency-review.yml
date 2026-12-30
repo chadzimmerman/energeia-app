@@ -1,0 +1,31 @@
+name: Dependency review
+
+# Looks only at what a pull request adds, so an advisory in a package that is
+# already here cannot block it. `npm run audit` covers those.
+on:
+  pull_request:
+    branches: [development, main]
+
+concurrency:
+  group: dependency-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    name: Review added dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          # Same two build-time node-forge advisories allowlisted in audit-ci.jsonc.
+          # The fix (#65) is blocked by the 7-day cooldown until about 2027-01-03.
+          # Remove this line when that merges.
+          allow-ghsas: GHSA-9qhm-wq3j-j774, GHSA-q5xr-2c22-5qfr

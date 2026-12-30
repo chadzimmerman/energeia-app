@@ -1,0 +1,38 @@
+{
+  "$schema": "https://github.com/IBM/audit-ci/raw/main/docs/schema.json",
+  // High and critical advisories fail the build. Moderate ones do not.
+  "high": true,
+  "report-type": "summary",
+  // Each entry needs a reason. Remove it when the reason stops being true.
+  "allowlist": [
+    // decode-uri-component, through expo-router and React Navigation. This one
+    // ships in the app: a hostile deep link could hang it on the phone that
+    // opened the link. No data is exposed. The fix needs a newer Expo SDK.
+    "GHSA-qr28-fpjm-wq7f",
+
+    // image-size, in Metro's bundler. It reads this repo's own images at build
+    // time and never sees a user's file.
+    "GHSA-5p2g-fcmc-qvqq",
+    "GHSA-w3rx-r6r6-pgpr",
+
+    // postcss, in Expo's Metro config. It reads this repo's own CSS at build
+    // time. The fix needs a newer Expo SDK.
+    "GHSA-6g55-p6wh-862q",
+    "GHSA-r28c-9q8g-f849",
+
+    // zod, in the Expo CLI. It validates the CLI's own config and is not in the
+    // app. The fix needs a newer Expo SDK.
+    "GHSA-mrhx-c7xc-m3w5",
+
+    // node-forge, in the Expo CLI (code-signing helpers). Build-time tooling that
+    // never ships in the app. The advisories are about forge.http and forge.xhr,
+    // which the CLI does not use. The fix is node-forge 1.5.0 (PR #65), which the
+    // 7-day cooldown holds back until about 2027-01-03. Remove these two entries
+    // when #65 merges.
+    "GHSA-9qhm-wq3j-j774",
+    "GHSA-q5xr-2c22-5qfr",
+
+    // parse5, in jsdom, which only jest-expo uses. Tests only.
+    "GHSA-wp8c-jm64-5g84",
+  ],
+}

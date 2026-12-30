@@ -1,4 +1,8 @@
+import type { Palette } from "@/constants/Colors";
+import { useTheme, useThemedStyles } from "@/components/useTheme";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import FontAwesome from "@expo/vector-icons/FontAwesome";
+import { useSeason } from "@/contexts/SeasonContext";
 import {
   Dimensions,
   Modal,
@@ -13,23 +17,62 @@ import {
 // Import for Icons
 
 import CharacterStats from "@/components/CharacterStats";
-import { View as ThemedView } from "@/components/Themed";
+import { Screen } from "@/components/Themed";
 import Colors from "@/constants/Colors";
 import { supabase } from "@/utils/supabase";
-import { getSeasonalBackground } from "@/utils/seasons";
 import { resolveCharacterImage } from "@/utils/resolveCharacterImage";
-import { useProfile } from "@/contexts/ProfileContext";
+import { recomputeStreak } from "@/utils/recomputeStreak";
+import { energeiaForLevel } from "@/utils/leveling";
+import { useProfile, type Profile } from "@/contexts/ProfileContext";
+import { hasTutorialBeenSeen } from "@/components/TutorialOverlay";
 import { useFocusEffect } from "expo-router";
 import DailyLogModal from "../calendar-modal";
+
+type HabitLogs = Record<string, { status: HabitStatus; notes: string }>;
+
+const buildTutorialMockLogs = (): HabitLogs => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const today = now.getDate();
+  const entries: [number, HabitStatus][] = [
+    [1, "green"],
+    [2, "green"],
+    [3, "orange"],
+    [4, "green"],
+    [5, "red"],
+    [6, "green"],
+    [7, "green"],
+    [8, "green"],
+    [9, "red"],
+    [10, "green"],
+    [11, "orange"],
+    [12, "green"],
+    [13, "green"],
+    [14, "green"],
+    [15, "red"],
+    [16, "green"],
+    [17, "green"],
+    [18, "orange"],
+    [19, "green"],
+    [20, "green"],
+  ];
+  return Object.fromEntries(
+    entries
+      .filter(([day]) => day <= today)
+      .map(([day, status]) => [
+        `${year}-${month}-${String(day).padStart(2, "0")}`,
+        { status, notes: "" },
+      ]),
+  );
+};
 
 // Get screen width for responsive sizing
 const screenWidth = Dimensions.get("window").width;
 // Calculate the size of a single day cell for a 7-column grid with padding
 const totalHorizontalPadding = 40; // 20px on each side of the main calendar container
 const gap = 5; // Gap between days
-const dayCellSize = Math.floor(
-  (screenWidth - totalHorizontalPadding - 6 * gap) / 7,
-);
+const dayCellSize = Math.floor((screenWidth - totalHorizontalPadding - 6 * gap) / 7);
 
 // --- MOCK DATA & TYPES ---
 
@@ -50,18 +93,11 @@ const STATUS_COLORS = {
   green: "#2ECC71", // Positive/Success
   orange: "#E67E22", // Difficult/Partial
   red: "#E74C3C", // Failure/Missed
-  grey: "#ECF0F1", // Untracked/Blank
 };
-
-
-
-const DEFAULT_IMAGE_PATH =
-  "../../assets/sprites/characters/monk/novice-monk-male.png";
 
 // --- UTILITY FUNCTIONS ---
 
-const getMonthName = (date: Date) =>
-  date.toLocaleString("default", { month: "long" });
+const getMonthName = (date: Date) => date.toLocaleString("default", { month: "long" });
 
 /**
  * Calculates the day structure for the given month/year.
@@ -108,20 +144,14 @@ interface DayCellProps {
 /**
  * Renders a single calendar day cell.
  */
-const DayCell: React.FC<DayCellProps> = ({
-  day,
-  year,
-  month,
-  status,
-  onDayPress,
-}) => {
+const DayCell: React.FC<DayCellProps> = ({ day, year, month, status, onDayPress }) => {
+  const { colors } = useTheme();
+  const calendarStyles = useThemedStyles(makeCalendarStyles);
   if (day === null) {
     return <View style={calendarStyles.dayCellBlank} />;
   }
 
-  // Format key to match mock data (e.g., '2026-3-15')
-  const dateKey = `${year}-${month + 1}-${day}`;
-  const color = STATUS_COLORS[status];
+  const color = status === "grey" ? colors.untracked : STATUS_COLORS[status];
 
   // Convert day/month/year to a full Date object
   const fullDate = new Date(year, month, day);
@@ -139,9 +169,7 @@ const DayCell: React.FC<DayCellProps> = ({
 
   const isToday = fullDate.toDateString() === new Date().toDateString();
   const textColor =
-    status === "grey"
-      ? calendarStyles.dayText_grey.color
-      : calendarStyles.dayText.color;
+    status === "grey" ? calendarStyles.dayText_grey.color : calendarStyles.dayText.color;
 
   return (
     <TouchableOpacity
@@ -163,32 +191,27 @@ const DayCell: React.FC<DayCellProps> = ({
 // Interface for CalendarView props
 interface CalendarViewProps {
   onDayPress: (dayData: HabitDay) => void;
-  habitLogs: { [key: string]: { status: HabitStatus; notes: string } };
+  habitLogs: HabitLogs;
 }
 
 /**
  * Main calendar view with month navigation.
  */
-const CalendarView: React.FC<CalendarViewProps> = ({
-  onDayPress,
-  habitLogs,
-}) => {
+const CalendarView: React.FC<CalendarViewProps> = ({ onDayPress, habitLogs }) => {
+  const { colors } = useTheme();
+  const calendarStyles = useThemedStyles(makeCalendarStyles);
   // Start date (March 2026 as seen in the screenshot)
-  const [currentDate, setCurrentDate] = useState(new Date(2026, 2, 1));
+  const [currentDate, setCurrentDate] = useState(new Date());
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
 
   const handlePrevMonth = () => {
-    setCurrentDate(
-      (prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1),
-    );
+    setCurrentDate((prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1));
   };
 
   const handleNextMonth = () => {
-    setCurrentDate(
-      (prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1),
-    );
+    setCurrentDate((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1));
   };
 
   // Memoize the day calculation to avoid unnecessary re-renders
@@ -201,18 +224,12 @@ const CalendarView: React.FC<CalendarViewProps> = ({
     <View style={calendarStyles.calendarContainer}>
       {/* Month/Year Header with Navigation */}
       <View style={calendarStyles.monthHeader}>
-        <TouchableOpacity
-          onPress={handlePrevMonth}
-          style={calendarStyles.navButton}
-        >
-          <Text style={calendarStyles.navText}>{"<"}</Text>
+        <TouchableOpacity onPress={handlePrevMonth} style={calendarStyles.navButton}>
+          <FontAwesome name="caret-left" size={24} color={colors.ink} />
         </TouchableOpacity>
         <Text style={calendarStyles.monthTitle}>{monthYearString}</Text>
-        <TouchableOpacity
-          onPress={handleNextMonth}
-          style={calendarStyles.navButton}
-        >
-          <Text style={calendarStyles.navText}>{">"}</Text>
+        <TouchableOpacity onPress={handleNextMonth} style={calendarStyles.navButton}>
+          <FontAwesome name="caret-right" size={24} color={colors.ink} />
         </TouchableOpacity>
       </View>
 
@@ -258,52 +275,128 @@ const HabitTrackerSection: React.FC<{ title: string; onPress: () => void }> = ({
   title,
   onPress,
 }) => {
+  const calendarStyles = useThemedStyles(makeCalendarStyles);
   return (
     <TouchableOpacity style={calendarStyles.habitTrackerBox} onPress={onPress}>
       <Text style={calendarStyles.habitTrackerLabel}>Tracking Habit:</Text>
       <Text style={calendarStyles.habitTrackerName}>{title}</Text>
-      <Text style={{ color: Colors.light.tint, marginTop: 5, fontSize: 12 }}>
-        Tap to change
-      </Text>
+      <Text style={{ color: Colors.light.tint, marginTop: 5, fontSize: 12 }}>Tap to change</Text>
     </TouchableOpacity>
   );
 };
 
-// ----------------------------------------------------------------------
-// DAILY LOG MODAL COMPONENT (Embedded for single-file fix)
-// ----------------------------------------------------------------------
-
-// Habit Status/Color Constants for Modal
-const STATUS_OPTIONS: { label: string; status: HabitStatus; color: string }[] =
-  [
-    { label: "Successful", status: "green", color: "#2ECC71" },
-    { label: "Partial/Difficult", status: "orange", color: "#E67E22" },
-    { label: "Missed/Failed", status: "red", color: "#E74C3C" },
-    { label: "Untracked (Reset)", status: "grey", color: "#B0BEC5" },
-  ];
-
-interface DailyLogModalProps {
-  isVisible: boolean;
+/** Full-screen list for choosing which habit the calendar tracks. */
+const HabitPicker: React.FC<{
+  visible: boolean;
+  habits: any[];
+  headerColor: string;
   onClose: () => void;
-  date: Date | null;
-  initialStatus: HabitStatus;
-  habitTitle: string;
-  onSave: (status: HabitStatus, notes: string, logDate: Date) => void;
-}
+  onPick: (habit: any) => void;
+}> = ({ visible, habits, headerColor, onClose, onPick }) => {
+  const pickerStyles = useThemedStyles(makePickerStyles);
+  return (
+    <Modal visible={visible} animationType="slide" transparent={false} onRequestClose={onClose}>
+      <View style={pickerStyles.container}>
+        {/* Header */}
+        <View style={[pickerStyles.header, { backgroundColor: headerColor }]}>
+          <TouchableOpacity onPress={onClose}>
+            <Text style={pickerStyles.headerCancel}>Cancel</Text>
+          </TouchableOpacity>
+          <Text style={pickerStyles.headerTitle}>Select a Habit</Text>
+          <View style={{ width: 60 }} />
+        </View>
+
+        {/* Habit List */}
+        <View style={pickerStyles.controlSection}>
+          <Text style={pickerStyles.sectionTitle}>YOUR HABITS</Text>
+          <View style={pickerStyles.listContainer}>
+            <ScrollView>
+              {habits.map((habit, index) => (
+                <TouchableOpacity
+                  key={habit.id}
+                  style={[
+                    pickerStyles.habitRow,
+                    index < habits.length - 1 && pickerStyles.habitRowBorder,
+                  ]}
+                  onPress={() => onPick(habit)}
+                >
+                  <Text style={pickerStyles.habitTitle}>{habit.title}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+};
+
+/** Numbers for the character header, with placeholders until the profile loads. */
+const headerStats = (profile: Profile | null) => {
+  const level = profile?.level ?? 1;
+  return {
+    level,
+    currentHealth: profile?.current_health ?? 0,
+    maxHealth: profile?.max_health ?? 100,
+    currentEnergy: profile?.current_energeia ?? 0,
+    maxEnergy: energeiaForLevel(level),
+  };
+};
+
+/** The tutorial fills an empty calendar with sample days, and never hides real ones. */
+const logsToShow = (logs: HabitLogs, isTutorial: boolean) =>
+  isTutorial && Object.keys(logs).length === 0 ? buildTutorialMockLogs() : logs;
+
+const NO_DAY: Omit<HabitDay, "dateString"> = { status: "grey" };
 
 // --- MAIN TAB SCREEN ---
 
 export default function CalendarTabScreen() {
+  const { seasonColor, seasonBackground } = useSeason();
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [selectedDayData, setSelectedDayData] = useState<HabitDay | null>(null);
   const [myHabits, setMyHabits] = useState<any[]>([]);
   const [selectedHabit, setSelectedHabit] = useState<any>(null);
-  const [habitLogs, setHabitLogs] = useState<{
-    [key: string]: { status: HabitStatus; notes: string };
-  }>({});
+  const [habitLogs, setHabitLogs] = useState<HabitLogs>({});
   const [userId, setUserId] = useState<string | null>(null);
   const [isPickerVisible, setIsPickerVisible] = useState(false);
-  const { profile, equippedOverlays, animalCompanion, wallItems, floorItems, refreshProfile } = useProfile();
+  const [showTutorialMocks, setShowTutorialMocks] = useState(false);
+  const {
+    profile,
+    equippedCharacterSet,
+    equippedOverlays,
+    animalCompanion,
+    petName,
+    petTappedToday,
+    handlePetTap,
+    wallItems,
+    floorItems,
+    handItems,
+    characterBgColors,
+    refreshProfile,
+  } = useProfile();
+
+  // Keyed on the id rather than the habit object. refreshData() refetches the
+  // habit list on every focus, and while setSelectedHabit((prev) => prev ?? ...)
+  // happens to preserve the existing object today, that is incidental — any
+  // change that reassigns the selection from the fresh list would start
+  // refetching logs on every focus. The id says what this actually depends on.
+  const selectedHabitId = selectedHabit?.id ?? null;
+
+  const fetchLogs = useCallback(async () => {
+    if (!selectedHabitId) return;
+    const { data } = await supabase
+      .from("habit_logs")
+      .select("log_date, status, notes")
+      .eq("habit_id", selectedHabitId);
+
+    const logMap = data?.reduce((acc: any, curr: any) => {
+      // Store the whole object so we have status AND notes
+      acc[curr.log_date] = { status: curr.status, notes: curr.notes };
+      return acc;
+    }, {});
+    setHabitLogs(logMap || {});
+  }, [selectedHabitId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -318,32 +411,43 @@ export default function CalendarTabScreen() {
         if (id && isActive) {
           setUserId(id);
           refreshProfile();
+          hasTutorialBeenSeen(id).then((seen) => {
+            if (isActive) setShowTutorialMocks(!seen);
+          });
 
-          // ONLY fetch habits if we don't have them yet
-          if (myHabits.length === 0) {
-            const { data: habits } = await supabase
-              .from("user_habits")
-              .select("*");
-            if (habits && habits.length > 0 && isActive) {
-              setMyHabits(habits);
-              setSelectedHabit(habits[0]);
-            }
+          // Always refresh habit list to pick up reordering changes
+          const { data: habits } = await supabase
+            .from("user_habits")
+            .select("*")
+            .order("order_index", { ascending: true, nullsFirst: false })
+            .order("created_at", { ascending: false });
+          if (habits && habits.length > 0 && isActive) {
+            setMyHabits(habits);
+            // Only default to first habit on initial load — preserve selection after that
+            setSelectedHabit((prev: any) => prev ?? habits[0]);
           }
         }
       };
 
       refreshData();
+      // Logs are refetched on focus too, not just when the selection changes.
+      // Habits are scored on the Habits tab, so without this the calendar shows
+      // yesterday's colours until the habit is re-picked or the app restarts.
+      // Safe to call from a second effect only because fetchLogs is memoised —
+      // as a bare function it was recreated every render and would have looped.
+      fetchLogs();
       return () => {
         isActive = false;
       };
-    }, [refreshProfile]),
+    }, [refreshProfile, fetchLogs]),
   );
 
+  // Runs when the selected habit changes. fetchLogs has to be declared above
+  // this: a dependency array is evaluated during render, so naming a const
+  // defined further down would hit the temporal dead zone.
   useEffect(() => {
-    if (selectedHabit) {
-      fetchLogs();
-    }
-  }, [selectedHabit]); // This runs every time you "Tap to change" a habit
+    fetchLogs();
+  }, [fetchLogs]);
 
   //handles save logs
   const handleSaveLog = async (status: HabitStatus, notes: string) => {
@@ -374,36 +478,10 @@ export default function CalendarTabScreen() {
       await fetchLogs();
     } else {
       setIsModalVisible(false);
+      // Keep streak_level in sync with what the calendar shows
+      recomputeStreak(selectedHabit.id, userId, selectedHabit.reset_frequency);
     }
   };
-
-  //fetch logs
-  const fetchLogs = async () => {
-    if (!selectedHabit) return;
-    const { data } = await supabase
-      .from("habit_logs")
-      .select("log_date, status, notes") // 👈 Add notes here
-      .eq("habit_id", selectedHabit.id);
-
-    const logMap = data?.reduce((acc: any, curr: any) => {
-      // Store the whole object so we have status AND notes
-      acc[curr.log_date] = { status: curr.status, notes: curr.notes };
-      return acc;
-    }, {});
-    setHabitLogs(logMap || {});
-  };
-
-  //Fetch your habits on mount
-  useEffect(() => {
-    const loadHabits = async () => {
-      const { data } = await supabase.from("user_habits").select("*");
-      if (data && data.length > 0) {
-        setMyHabits(data);
-        setSelectedHabit(data[0]); // Default to the first habit (e.g., "Kiss Wife")
-      }
-    };
-    loadHabits();
-  }, []);
 
   /**
    * Handler function called when a calendar day is pressed.
@@ -429,33 +507,37 @@ export default function CalendarTabScreen() {
     setSelectedDayData(null);
   };
 
-  // Destructure selected day data safely for props
-  const date = selectedDayData?.date || null;
-  const initialStatus = selectedDayData?.status || "grey";
+  const selectedDay = selectedDayData ?? NO_DAY;
+  const habitTitle = selectedHabit?.title || MOCK_HABIT_TITLE;
 
   return (
-    <ThemedView style={styles.container}>
+    <Screen style={styles.container}>
       {/* 1. Character Stats Header */}
       <CharacterStats
-        backgroundImageSource={getSeasonalBackground()}
+        backgroundImageSource={seasonBackground}
         characterImageSource={resolveCharacterImage(profile?.character_image_path)}
-        currentHealth={profile?.current_health ?? 0}
-        maxHealth={profile?.max_health ?? 100}
-        currentEnergy={profile?.current_energeia ?? 0}
-        maxEnergy={100 + ((profile?.level ?? 1) - 1) * 20}
-        level={profile?.level ?? 1}
+        equippedCharacterSet={equippedCharacterSet}
+        {...headerStats(profile)}
         equippedOverlays={equippedOverlays}
         animalCompanion={animalCompanion}
+        petName={petName}
+        petTappedToday={petTappedToday}
+        onPetTap={handlePetTap}
         wallItems={wallItems}
         floorItems={floorItems}
+        handItems={handItems}
+        characterBgColors={characterBgColors}
       />
 
       {/* 2. Scrollable Content (Calendar and Habit Tracker) */}
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        <CalendarView onDayPress={handleDayPress} habitLogs={habitLogs} />
+        <CalendarView
+          onDayPress={handleDayPress}
+          habitLogs={logsToShow(habitLogs, showTutorialMocks)}
+        />
         <HabitTrackerSection
           // This ensures the title at the bottom matches the habit you're actually viewing
-          title={selectedHabit?.title || "Daily 30-Minute Run"}
+          title={habitTitle}
           onPress={() => setIsPickerVisible(true)}
         />
       </ScrollView>
@@ -464,55 +546,25 @@ export default function CalendarTabScreen() {
       <DailyLogModal
         isVisible={isModalVisible}
         onClose={handleModalClose}
-        date={date}
-        initialStatus={initialStatus}
+        date={selectedDay.date ?? null}
+        initialStatus={selectedDay.status}
         // 🔥 FIX: Pass the notes from your state to the modal
-        initialNotes={selectedDayData?.notes || ""}
-        habitTitle={selectedHabit?.title || MOCK_HABIT_TITLE}
+        initialNotes={selectedDay.notes ?? ""}
+        habitTitle={habitTitle}
         onSave={handleSaveLog}
       />
       {/* Habit Selection Modal */}
-      <Modal
+      <HabitPicker
         visible={isPickerVisible}
-        animationType="slide"
-        transparent={false}
-        onRequestClose={() => setIsPickerVisible(false)}
-      >
-        <View style={pickerStyles.container}>
-          {/* Header */}
-          <View style={pickerStyles.header}>
-            <Text style={pickerStyles.headerTitle}>Select a Habit</Text>
-            <TouchableOpacity onPress={() => setIsPickerVisible(false)}>
-              <Text style={pickerStyles.headerCancel}>Cancel</Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* Habit List */}
-          <View style={pickerStyles.controlSection}>
-            <Text style={pickerStyles.sectionTitle}>YOUR HABITS</Text>
-            <View style={pickerStyles.listContainer}>
-              <ScrollView>
-                {myHabits.map((habit, index) => (
-                  <TouchableOpacity
-                    key={habit.id}
-                    style={[
-                      pickerStyles.habitRow,
-                      index < myHabits.length - 1 && pickerStyles.habitRowBorder,
-                    ]}
-                    onPress={() => {
-                      setSelectedHabit(habit);
-                      setIsPickerVisible(false);
-                    }}
-                  >
-                    <Text style={pickerStyles.habitTitle}>{habit.title}</Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            </View>
-          </View>
-        </View>
-      </Modal>
-    </ThemedView>
+        habits={myHabits}
+        headerColor={seasonColor}
+        onClose={() => setIsPickerVisible(false)}
+        onPick={(habit) => {
+          setSelectedHabit(habit);
+          setIsPickerVisible(false);
+        }}
+      />
+    </Screen>
   );
 }
 
@@ -535,150 +587,151 @@ const styles = StyleSheet.create({
   },
 });
 
-const calendarStyles = StyleSheet.create({
-  calendarContainer: {
-    width: "100%",
-    paddingHorizontal: 10,
-    paddingTop: 10,
-    backgroundColor: "transparent",
-  },
-  // --- Header ---
-  monthHeader: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 20,
-  },
-  monthTitle: {
-    fontSize: 26,
-    fontWeight: "bold",
-    color: "#333",
-    marginHorizontal: 10,
-  },
-  navButton: {
-    padding: 10,
-  },
-  navText: {
-    fontSize: 24,
-    fontWeight: "bold",
-    color: "#333",
-  },
-  // --- Day Labels ---
-  dayLabelsRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingHorizontal: 0,
-    marginBottom: 5,
-  },
-  dayLabelText: {
-    width: dayCellSize,
-    textAlign: "center",
-    fontWeight: "bold",
-    color: "#666",
-  },
-  // --- Day Grid ---
-  dayGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    columnGap: gap,
-    rowGap: gap,
-  },
-  dayCell: {
-    width: dayCellSize,
-    height: dayCellSize,
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 1,
-    elevation: 1,
-  },
-  dayCellBlank: {
-    width: dayCellSize,
-    height: dayCellSize,
-    backgroundColor: "transparent",
-  },
-  dayText: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: "white",
-  },
-  // Override for grey/untracked days to have dark text
-  dayText_grey: {
-    color: "#333",
-  },
-  // --- Habit Tracker ---
-  habitTrackerBox: {
-    marginTop: 30,
-    padding: 20,
-    width: "90%",
-    alignItems: "center",
-  },
-  habitTrackerLabel: {
-    fontSize: 14,
-    color: "#666",
-    marginBottom: 5,
-  },
-  habitTrackerName: {
-    fontSize: 24,
-    fontWeight: "bold",
-    color: "#333",
-  },
-});
+const makeCalendarStyles = (colors: Palette) =>
+  StyleSheet.create({
+    calendarContainer: {
+      width: "100%",
+      paddingHorizontal: 10,
+      paddingTop: 10,
+      backgroundColor: "transparent",
+    },
+    // --- Header ---
+    monthHeader: {
+      flexDirection: "row",
+      justifyContent: "center",
+      alignItems: "center",
+      marginBottom: 8,
+    },
+    monthTitle: {
+      fontSize: 26,
+      fontWeight: "bold",
+      color: colors.ink,
+      marginHorizontal: 10,
+    },
+    navButton: {
+      padding: 10,
+    },
+    navText: {
+      fontSize: 24,
+      fontWeight: "bold",
+      color: colors.ink,
+    },
+    // --- Day Labels ---
+    dayLabelsRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      paddingHorizontal: 0,
+      marginBottom: 5,
+    },
+    dayLabelText: {
+      width: dayCellSize,
+      textAlign: "center",
+      fontWeight: "bold",
+      color: colors.textMuted,
+    },
+    // --- Day Grid ---
+    dayGrid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "space-between",
+      columnGap: gap,
+      rowGap: gap,
+    },
+    dayCell: {
+      width: dayCellSize,
+      height: dayCellSize,
+      borderRadius: 8,
+      alignItems: "center",
+      justifyContent: "center",
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.1,
+      shadowRadius: 1,
+      elevation: 1,
+    },
+    dayCellBlank: {
+      width: dayCellSize,
+      height: dayCellSize,
+      backgroundColor: "transparent",
+    },
+    dayText: {
+      fontSize: 18,
+      fontWeight: "bold",
+      color: "white",
+    },
+    // Override for grey/untracked days to have dark text
+    dayText_grey: {
+      color: colors.ink,
+    },
+    // --- Habit Tracker ---
+    habitTrackerBox: {
+      marginTop: 10,
+      padding: 10,
+      width: "90%",
+      alignItems: "center",
+    },
+    habitTrackerLabel: {
+      fontSize: 11,
+      color: colors.textMuted,
+      marginBottom: 3,
+    },
+    habitTrackerName: {
+      fontSize: 20,
+      fontWeight: "bold",
+      color: colors.ink,
+    },
+  });
 
 // --- HABIT PICKER MODAL STYLES ---
-const pickerStyles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F0F0F0",
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: "#A737FD",
-    paddingHorizontal: 15,
-    paddingBottom: 15,
-    paddingTop: Platform.OS === "ios" ? 55 : 15,
-  },
-  headerTitle: {
-    color: "#fff",
-    fontSize: 18,
-    fontWeight: "bold",
-  },
-  headerCancel: {
-    color: "#fff",
-    fontSize: 16,
-  },
-  controlSection: {
-    paddingHorizontal: 15,
-    paddingVertical: 10,
-  },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: "bold",
-    color: "#A9A9A9",
-    marginBottom: 8,
-  },
-  listContainer: {
-    backgroundColor: "#fff",
-    borderRadius: 10,
-    overflow: "hidden",
-  },
-  habitRow: {
-    paddingVertical: 18,
-    paddingHorizontal: 15,
-  },
-  habitRowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: "#F0F0F0",
-  },
-  habitTitle: {
-    fontSize: 18,
-    color: "#333",
-    fontWeight: "500",
-  },
-});
+const makePickerStyles = (colors: Palette) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.surfaceMuted,
+    },
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: 15,
+      paddingBottom: 15,
+      paddingTop: Platform.OS === "ios" ? 55 : 15,
+    },
+    headerTitle: {
+      color: "#fff",
+      fontSize: 18,
+      fontWeight: "bold",
+    },
+    headerCancel: {
+      color: "#fff",
+      fontSize: 16,
+    },
+    controlSection: {
+      paddingHorizontal: 15,
+      paddingVertical: 10,
+    },
+    sectionTitle: {
+      fontSize: 13,
+      fontWeight: "bold",
+      color: colors.hint,
+      marginBottom: 8,
+    },
+    listContainer: {
+      backgroundColor: colors.surface,
+      borderRadius: 10,
+      overflow: "hidden",
+    },
+    habitRow: {
+      paddingVertical: 18,
+      paddingHorizontal: 15,
+    },
+    habitRowBorder: {
+      borderBottomWidth: 1,
+      borderBottomColor: colors.divider,
+    },
+    habitTitle: {
+      fontSize: 18,
+      color: colors.ink,
+      fontWeight: "500",
+    },
+  });

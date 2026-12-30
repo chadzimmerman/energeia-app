@@ -31,6 +31,9 @@ yarn-error.*
 *.pem
 
 # local env files
+# .env is listed too: EXPO_PUBLIC_* values are inlined into the bundle and
+# are not secrets, but the file is the natural place a real key ends up.
+.env
 .env*.local
 .env.local
 
@@ -40,3 +43,16 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Test output
+coverage/
+reports/
+.stryker-tmp/
+
+# Supabase CLI state
+supabase/.temp/
+
+# Claude Code: personal development setup, not part of the app
+CLAUDE.md
+CLAUDE.local.md
+.claude/
