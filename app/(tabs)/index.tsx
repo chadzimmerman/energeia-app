@@ -3,7 +3,7 @@ import HabitList from "@/components/HabitList";
 import { Screen } from "@/components/Themed";
 import { Theme, useTheme } from "@/components/useTheme";
 import { useFocusEffect, useRouter } from "expo-router";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text } from "react-native";
 import { supabase } from "../../utils/supabase";
 import { useSeason } from "@/contexts/SeasonContext";
@@ -175,8 +175,14 @@ export default function HabitScreen() {
   }, [profile, router]);
 
   // --- Show tutorial on first ever visit (after profile is ready) ---
+  // The profile object changes whenever another tab refreshes it (the Calendar
+  // tab does, mid-tour), so check once per user. Otherwise the tour restarts at
+  // step 1 every time it switches tabs, because it is only marked seen at the end.
+  const tutorialCheckedFor = useRef<string | null>(null);
   useEffect(() => {
     if (!userId || !profile || !profile.player_class) return;
+    if (tutorialCheckedFor.current === userId) return;
+    tutorialCheckedFor.current = userId;
     hasTutorialBeenSeen(userId).then((seen) => {
       if (!seen) startTutorial({ userId, playerClass: profile.player_class ?? "" });
     });
